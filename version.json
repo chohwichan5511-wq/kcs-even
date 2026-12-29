@@ -1,1 +1,1 @@
-{"version":"2.0.2","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"말머리 뱃지 줄바꿈 시 왼쪽 끝 정렬 보정 (margin-left 제거 및 공백 처리)"}
+{"version":"2.0.3","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"페이지 이동 시 부드러운 카드 진입 애니메이션, 스켈레톤 쉬머, rAF 배치 로딩 및 PC 상단 스크롤 수정"}
