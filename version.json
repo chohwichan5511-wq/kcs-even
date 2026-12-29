@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.25",
-    "updatedAt":  "2026-12-29T17:31:08+09:00",
-    "notes":  "정산액 그래프 하단 남은 금액(969,100원) 강조 색상을 파란색(#1b64da)으로 통일",
+    "version":  "1.58.26",
+    "updatedAt":  "2026-12-29T17:31:59+09:00",
+    "notes":  "상단 검색창 높이를 헤더 아이콘·버튼 비율에 맞춰 슬림하게 조정 (44px → 36px)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
