@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      1.58.16
+// @version      1.58.17
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.16';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.17';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6130,13 +6130,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.16';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '1.58.16';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6176,7 +6176,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '1.58.16';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6285,7 +6285,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '1.58.16';
+      const cur = normVerStr(SCRIPT_VER) || '1.58.17';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6310,7 +6310,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.16';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.17';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6359,7 +6359,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.16';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6375,7 +6375,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.16';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6387,7 +6387,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.16';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6719,7 +6719,7 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '1.58.16', bestV = bestVerOf();
+  const curV = normVerStr(SCRIPT_VER) || '1.58.17', bestV = bestVerOf();
   const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
@@ -17910,7 +17910,7 @@ function renderBmCardHTML(forMobile) {
         const titleTxt = it.hd ? `[${it.hd}] ${it.sub}` : it.sub;
         const metaTxt = [it.w, it.ts ? fmtShortTime(it.ts) : '', '#' + it.id].filter(Boolean).join(' · ');
         const gripHTML = canReorder ? `<span class="ka-bm-grip" title="드래그하여 순서 변경" aria-hidden="true">${icGrip}</span>` : '';
-        return `<div class="ka-bm-item" data-bm-item="${esc(it.id)}"${canReorder ? ' draggable="true"' : ''}>${gripHTML}<i class="ka-bm-dot${sCls}"></i><a class="ka-bm-a" href="${artHref(it.id)}" title="${esc(titleTxt)}"><span class="ka-bm-tit">${esc(titleTxt)}</span><span class="ka-bm-sub">${esc(metaTxt)}</span></a><button type="button" class="ka-bm-del" data-bm="${esc(it.id)}" title="북마크 해제" aria-label="북마크 해제">✕</button></div>`;
+        return `<div class="ka-bm-item" data-bm-item="${esc(it.id)}"${canReorder ? ' draggable="true"' : ''}>${gripHTML}<i class="ka-bm-dot${sCls}"></i><a class="ka-bm-a" href="${artHref(it.id)}" target="_blank" rel="noopener" title="${esc(titleTxt)}"><span class="ka-bm-tit">${esc(titleTxt)}</span><span class="ka-bm-sub">${esc(metaTxt)}</span></a><button type="button" class="ka-bm-del" data-bm="${esc(it.id)}" title="북마크 해제" aria-label="북마크 해제">✕</button></div>`;
       }).join('')}</div>`
     : '<div class="ka-bm-empty">게시글 제목의 북마크 버튼을 눌러<br>중요한 글을 모아볼 수 있습니다.</div>';
   return `<div class="ka-card ka-scard ka-bm-card">
@@ -18618,7 +18618,7 @@ function renderAppBoard(force) {
       const bmBtn = `<button type="button" class="ka-bm-btn${bmOn ? ' on' : ''}" data-bm="${sid}" title="${bmOn ? '북마크 해제' : '북마크'}" aria-label="${bmOn ? '북마크 해제' : '북마크'}" aria-pressed="${bmOn ? 'true' : 'false'}">${IC_BM}</button>`;
       const barCell = isOdd ? '<span class="ka-meta">—</span>' : `<div class="kcs-holder" data-id="${sid}" style="position:static;transform:none;padding:0;display:inline-block">${barHTML(d, '', it.c)}</div>`;
       const rowHref = esc(APP.searchMode ? withNoAiParam(artHref(id)) : artHref(id));
-      return `<tr class="${cls}"><td class="ka-num">${sid}</td><td class="ka-tit-cell"><div class="ka-tit-in">${bmBtn}${hd}<a class="ka-link" href="${rowHref}"${APP.searchMode ? ' target="_blank" rel="noopener"' : ''} title="${esc(it.sub)}">${esc(it.sub)}</a>${imgIco}${aiB}${cmt}${like}</div></td><td class="ka-meta">${esc(it.w || '')}</td><td class="ka-meta">${fmtShortTime(it.t)}</td><td class="ka-meta c">${it.r !== undefined ? esc(String(it.r)) : ''}</td><td class="c">${barCell}</td></tr>`;
+      return `<tr class="${cls}"><td class="ka-num">${sid}</td><td class="ka-tit-cell"><div class="ka-tit-in">${bmBtn}${hd}<a class="ka-link" href="${rowHref}" target="_blank" rel="noopener" title="${esc(it.sub)}">${esc(it.sub)}</a>${imgIco}${aiB}${cmt}${like}</div></td><td class="ka-meta">${esc(it.w || '')}</td><td class="ka-meta">${fmtShortTime(it.t)}</td><td class="ka-meta c">${it.r !== undefined ? esc(String(it.r)) : ''}</td><td class="c">${barCell}</td></tr>`;
     }).join('') : `<tr><td colspan="6" class="ka-empty">${APP.loading ? '게시글을 불러오고 있습니다...' : esc(APP.err || '표시할 게시글이 없습니다.')}</td></tr>`) : '';
 
     const rowsMob = narrowBoard ? (prepared.length ? prepared.map(({ it, id, isOdd, d }) => {
@@ -18635,7 +18635,7 @@ function renderAppBoard(force) {
       const meta = [it.w, fmtShortTime(it.t), it.r !== undefined ? `조회 ${it.r}` : ''].filter(Boolean).join(' · ');
       const barEl = isOdd ? '' : `<div class="kcs-holder kcs-act" data-id="${sid}" style="margin:0">${barHTML(d, '', it.c)}</div>`;
       const rowHref = esc(APP.searchMode ? withNoAiParam(artHref(id)) : artHref(id));
-      return `<div class="${cls}">${bmBtn}<div class="ka-mrow-main"><div class="ka-tit-in">${hd}<a class="ka-mrow-top" href="${rowHref}"${APP.searchMode ? ' target="_blank" rel="noopener"' : ''} style="flex:0 1 auto;min-width:0">${esc(it.sub)}</a>${imgIco}${aiB}${cmt}${like}</div><div class="ka-mrow-meta">${esc(meta)}</div></div>${barEl}</div>`;
+      return `<div class="${cls}">${bmBtn}<div class="ka-mrow-main"><div class="ka-tit-in">${hd}<a class="ka-mrow-top" href="${rowHref}" target="_blank" rel="noopener" style="flex:0 1 auto;min-width:0">${esc(it.sub)}</a>${imgIco}${aiB}${cmt}${like}</div><div class="ka-mrow-meta">${esc(meta)}</div></div>${barEl}</div>`;
     }).join('') : `<div class="ka-empty">${APP.loading ? '게시글을 불러오고 있습니다...' : esc(APP.err || '표시할 게시글이 없습니다.')}</div>`) : '';
 
     const grp = Math.floor((APP.page - 1) / 5) * 5;
