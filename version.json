@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.61",
-    "updatedAt":  "2026-12-29T19:25:56+09:00",
-    "notes":  "PC 게시글 상세창 상단 검색창 옆 신호등·원래 카페 아이콘 제거 (검색창 100% 풀폭)",
+    "version":  "1.58.62",
+    "updatedAt":  "2026-12-29T19:28:28+09:00",
+    "notes":  "게시글 상세창 검색창을 좌측 게시글 본문 카드 상단 너비에 맞춰 배치하고, 답변 상태별 상단 소프트 그라데이션 배경(1안: 빨강·노랑·초록) 적용",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
