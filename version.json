@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.37",
-    "updatedAt":  "2026-12-29T18:04:18+09:00",
-    "notes":  "PC 메인창 2안(좌측 화이트 도킹 사이드바 + 우측 그레이 캔버스) 적용 및 메인 목록 북마크 버튼 숨김(게시글 상세창에서만 북마크 등록)",
+    "version":  "1.58.38",
+    "updatedAt":  "2026-12-29T18:06:51+09:00",
+    "notes":  "PC 좌측 사이드바 답변할 글 N개 배너를 회색 둥근 도형으로 감싸고, 각 영역(정산액·통계·북마크·메모·게시판) 세로 여백 확대(18px → 26px)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
