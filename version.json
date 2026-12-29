@@ -1,1 +1,1 @@
-{"version":"2.3.7","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"아이폰 상단 시계 영역 상태 색상 복원 + 하단 고정 #f8f9fb 캡(.kaa-ios-bot-cap)으로 하단 주소창 색상 분리"}
+{"version":"2.3.8","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"모바일 하단 짤림 제거(.kaa-ios-bot-cap 2px 축소) 및 상단 여백 축소"}
