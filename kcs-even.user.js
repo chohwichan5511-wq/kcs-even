@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      1.58.1
+// @version      1.58.2
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.1';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.2';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6132,13 +6132,13 @@ function updFetchRaw(url) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.1';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.2';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '1.58.1';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.2';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6179,7 +6179,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '1.58.1';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.2';
   const rem = UPD.remoteVer || bestVerOf();
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const isSame = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) >= 0);
@@ -6282,7 +6282,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '1.58.1';
+      const cur = normVerStr(SCRIPT_VER) || '1.58.2';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 바로 설치할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6310,7 +6310,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${r.status || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.1';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.2';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6359,7 +6359,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.1';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.2';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6375,7 +6375,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.1';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.2';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6387,7 +6387,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.1';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.2';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6719,7 +6719,7 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '1.58.1', bestV = bestVerOf();
+  const curV = normVerStr(SCRIPT_VER) || '1.58.2', bestV = bestVerOf();
   const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
@@ -7382,7 +7382,7 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
   #kcs-app .ka-brand{display:none!important}
   #kcs-art-app .ka-b-ver{margin-left:3px;font-size:10px;flex:none}
   #kcs-app .ka-pc-only{display:none!important}
-  #kcs-app #ka-mhead-pend{display:inline-flex;position:absolute;left:50%;top:0;height:56px;transform:translateX(-50%);align-items:center;justify-content:center;gap:6px;max-width:calc(100% - 168px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19.5px;letter-spacing:-0.04em;line-height:1;z-index:1;-webkit-tap-highlight-color:transparent}
+  #kcs-app #ka-mhead-pend{display:inline-flex;position:absolute;left:50%;top:0;height:56px;transform:translateX(-50%);align-items:center;justify-content:center;gap:6px;max-width:calc(100% - 216px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19.5px;letter-spacing:-0.04em;line-height:1;z-index:1;-webkit-tap-highlight-color:transparent}
   #kcs-app .ka-mhead-lbl{color:#191f28;font-weight:600}
   #kcs-app .ka-mhead-cnt{font-weight:700;font-variant-numeric:tabular-nums}
   #kcs-app .ka-mhead-cnt.red{color:#e03e3e}
@@ -7397,10 +7397,12 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
   #kcs-app #ka-mdrawer-btn,#kcs-app #ka-mdrawer-btn:hover,#kcs-app #ka-mdrawer-btn:active,#kcs-app #ka-mdrawer-btn:focus,#kcs-app #ka-mdrawer-btn.on{position:relative;z-index:2;width:36px;height:56px;justify-content:flex-start;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:#191f28;-webkit-tap-highlight-color:transparent}
   #kcs-app #ka-mdrawer-btn.on{color:#3182f6}
   #kcs-app #ka-mdrawer-btn svg{width:22px;height:22px}
-  #kcs-app #ka-msearch-btn,#kcs-app #ka-msearch-btn:hover,#kcs-app #ka-msearch-btn:active,#kcs-app #ka-msearch-btn:focus,#kcs-app #ka-msearch-btn.on,#kcs-app .ka-ib[data-ka="refresh"],#kcs-app .ka-ib[data-ka="refresh"]:hover,#kcs-app .ka-ib[data-ka="refresh"]:active,#kcs-app .ka-ib[data-ka="refresh"]:focus{width:34px;height:56px;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:#191f28;-webkit-tap-highlight-color:transparent}
+  #kcs-app #ka-msearch-btn,#kcs-app #ka-msearch-btn:hover,#kcs-app #ka-msearch-btn:active,#kcs-app #ka-msearch-btn:focus,#kcs-app #ka-msearch-btn.on,#kcs-app .ka-ib[data-ka="refresh"],#kcs-app .ka-ib[data-ka="refresh"]:hover,#kcs-app .ka-ib[data-ka="refresh"]:active,#kcs-app .ka-ib[data-ka="refresh"]:focus,#kcs-app .ka-ib.ka-upd-btn,#kcs-app .ka-ib.ka-upd-btn:hover,#kcs-app .ka-ib.ka-upd-btn:active,#kcs-app .ka-ib.ka-upd-btn:focus{width:34px;height:56px;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:#191f28;-webkit-tap-highlight-color:transparent}
+  #kcs-app .ka-ib.ka-upd-btn.has-upd{color:#3182f6!important}
+  #kcs-app .ka-ib.ka-upd-btn .ka-upd-dot{top:14px!important;right:4px!important}
   #kcs-app #ka-msearch-btn.on{color:#3182f6!important}
   #kcs-app #ka-msearch-btn svg{width:21px;height:21px}
-  #kcs-app .ka-ib[data-ka="refresh"] svg{width:20px;height:20px}
+  #kcs-app .ka-ib[data-ka="refresh"] svg,#kcs-app .ka-ib.ka-upd-btn svg{width:20px;height:20px}
   #kcs-app .ka-nlink{height:30px;padding:0 8px;border-radius:9px;background:#f2f4f6;color:#4e5968;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
   #kcs-app .ka-search{display:none;order:3;flex:0 0 100%;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;height:38px;margin:0 0 10px;padding:0 14px;gap:8px;border-radius:11px}
   #kcs-app .ka-search svg{width:16px;height:16px}
@@ -7455,14 +7457,14 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 }
 @media (max-width:430px){
   #kcs-app .ka-nav{padding:0 12px}
-  #kcs-app #ka-mhead-pend{font-size:19px;gap:5px;max-width:calc(100% - 152px)}
+  #kcs-app #ka-mhead-pend{font-size:19px;gap:5px;max-width:calc(100% - 196px)}
   #kcs-app .ka-nav-r{gap:4px}
   #kcs-app .ka-ib{width:30px;height:30px;border-radius:9px}
   #kcs-app #ka-mdrawer-btn{width:34px;height:56px;border-radius:0!important}
   #kcs-app #ka-mdrawer-btn svg{width:21px;height:21px}
-  #kcs-app #ka-msearch-btn,#kcs-app .ka-ib[data-ka="refresh"]{width:32px;height:56px;border-radius:0!important}
+  #kcs-app #ka-msearch-btn,#kcs-app .ka-ib[data-ka="refresh"],#kcs-app .ka-ib.ka-upd-btn{width:30px;height:56px;border-radius:0!important}
   #kcs-app #ka-msearch-btn svg{width:20px;height:20px}
-  #kcs-app .ka-ib[data-ka="refresh"] svg{width:19px;height:19px}
+  #kcs-app .ka-ib[data-ka="refresh"] svg,#kcs-app .ka-ib.ka-upd-btn svg{width:19px;height:19px}
   #kcs-art-app .ka-brand{font-size:15px;letter-spacing:-0.045em;gap:3px}
 }
 
@@ -18462,9 +18464,9 @@ function renderAppBoard(force) {
       </form>
       <div class="ka-nav-r">
         <button type="button" class="ka-ib ka-m-only" id="ka-msearch-btn" data-ka="toggle-msearch" title="검색" aria-label="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
-        <button type="button" class="ka-ib ka-pc-only ka-upd-btn" data-ka="open-update" title="업데이트 · 새 버전 다운로드" aria-label="업데이트 확인 및 다운로드">${IC_DOWNLOAD}<span class="ka-upd-dot"></span></button>
         <button type="button" class="ka-ib ka-pc-only${moreOpen ? ' on' : ''}${st.sync ? ' synced' : ''}" id="ka-sync-btn" data-ka="toggle-sync-pop" title="동기화 · 상세 정보" aria-label="동기화 및 상세 정보">${IC_SYNC_INFO}</button>
         <button type="button" class="ka-ib" data-ka="refresh" title="새로고침" aria-label="새로고침">${IC_REFRESH}</button>
+        <button type="button" class="ka-ib ka-upd-btn" data-ka="open-update" title="업데이트 · 새 버전 다운로드" aria-label="업데이트 확인 및 다운로드">${IC_DOWNLOAD}<span class="ka-upd-dot"></span></button>
         <button type="button" class="ka-nlink ka-pc-only" data-ka="toggle-ui"><span class="ka-pc-lbl">원래 카페 ↗</span><span class="ka-mob-lbl">카페↗</span></button>
       </div>
     </header>
@@ -18480,7 +18482,6 @@ function renderAppBoard(force) {
         <div class="ka-card">
           <div class="ka-md-sech"><span>동기화 · 설정</span><span id="ka-mver-slot" class="ka-ver-chip"></span></div>
           <div class="ka-md-acts">
-            <button type="button" class="ka-md-actrow" data-ka="open-update"><span>버전 업데이트 · 다운로드</span><span class="ka-md-act-ic ka-upd-mob-st">v${esc(normVerStr(SCRIPT_VER) || '1.58.1')}</span></button>
             <button type="button" class="ka-md-actrow" data-ka="toggle-ui"><span>원래 네이버 카페로 보기</span><span class="ka-md-act-ic">↗</span></button>
           </div>
           <div id="ka-msync-slot"></div>
