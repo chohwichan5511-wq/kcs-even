@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.31",
-    "updatedAt":  "2026-12-29T17:50:00+09:00",
-    "notes":  "게시판 표를 3안(화이트 표 + 좌측 3색 글번호 칩 + 우측 3색 상태 캡슐, 홀수 글 톤다운)으로 변경",
+    "version":  "1.58.32",
+    "updatedAt":  "2026-12-29T17:51:42+09:00",
+    "notes":  "게시판 표를 4안(기존 구조 유지 + 3색 파스텔 톤 정제 + 3px 좌측 바 + 글번호 색 통일 + 홀수 톤다운)으로 변경",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
