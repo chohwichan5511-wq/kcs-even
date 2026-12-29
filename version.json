@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.4",
-    "updatedAt":  "2026-12-29T13:45:37+09:00",
-    "notes":  "업데이트 기능 테스트용 배포 (코드 변경 없음)",
+    "version":  "1.58.5",
+    "updatedAt":  "2026-12-29T13:49:54+09:00",
+    "notes":  "GitHub API 실시간 버전 감지 적용(CDN 5분 캐시 지연 해결), 원클릭 설치 버튼 제거 및 .user.js 파일 저장 중심으로 개편",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
