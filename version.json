@@ -1,1 +1,1 @@
-{"version":"2.2.0","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"게시글 상세창 하단 플로팅 독 검색창(평소 152px -> 호버/포커스 시 440px 확장) 및 위로 열리는 검색 드롭다운"}
+{"version":"2.2.1","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"게시글 상세창 하단 검색 독 축소 시 아이콘·텍스트 가운데 정렬"}
