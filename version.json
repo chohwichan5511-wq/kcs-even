@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.21",
-    "updatedAt":  "2026-12-29T17:09:07+09:00",
-    "notes":  "기존 디자인은 유지하면서 메인 화면 전체 여백 개선 (컬럼 간격·카드 간격·패딩·게시글 행 높이 확대)",
+    "version":  "1.58.22",
+    "updatedAt":  "2026-12-29T17:11:41+09:00",
+    "notes":  "게시판 표 여백·행 높이를 이전 규격(42px)으로 복원 (사이드바·전체 레이아웃 여백은 유지)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
