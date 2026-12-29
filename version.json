@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.9",
-    "updatedAt":  "2026-12-29T14:18:38+09:00",
-    "notes":  "AI 질문 요약 해시태그 제거, 제목·본문 글씨 크기 복원(14.5px), 요약 헤더 및 질문 간 여백 확대",
+    "version":  "1.58.10",
+    "updatedAt":  "2026-12-29T14:21:49+09:00",
+    "notes":  "유사 질문 패널 해시태그(#키워드) 칩 제거",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
