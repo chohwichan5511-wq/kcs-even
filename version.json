@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.50",
-    "updatedAt":  "2026-12-29T18:56:17+09:00",
-    "notes":  "카드 그리드 3색 윤곽선 농도를 더 선명하게 조정",
+    "version":  "1.58.51",
+    "updatedAt":  "2026-12-29T18:58:01+09:00",
+    "notes":  "카드 그리드 윤곽선을 선명한 2px 솔리드 3색 테두리(#e03e3e / #f2b400 / #1b9664)로 변경 (홀수 카드 1.5px #cfd6e0)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
