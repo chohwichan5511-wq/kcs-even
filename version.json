@@ -1,1 +1,1 @@
-{"version":"2.0.5","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"설정창 3탭(기본/AI/정산) 개편, 중복 버전 표기/미니멀 토글 제거, 메인 새로고침 버튼 설정창 이동"}
+{"version":"2.0.6","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"정산 설정 탭과 이번 달 정산액 카드 톱니 아이콘 연동 및 기존 입력값 자동 반영"}
