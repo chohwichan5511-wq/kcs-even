@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      1.58.19
+// @version      1.58.20
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.19';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.20';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -794,10 +794,10 @@ const PDF_DB_NAME = 'kcs-pdf-rag-v1';
 const AI_MODELS = [
   ['gemini-2.5-flash', 'Gemini 2.5 Flash (추천·균형)'],
   ['gemini-2.5-flash-lite', 'Gemini 2.5 Flash-Lite (초고속·경량)'],
-  ['gemini-2.5-pro', 'Gemini 2.5 Pro (정밀·심층)'],
+  ['gemini-3-flash-preview', 'Gemini 3 Flash Preview'],
   ['gemini-3.1-pro-preview', 'Gemini 3.1 Pro Preview'],
-  ['gemini-2.0-flash', 'Gemini 2.0 Flash'],
-  ['gemini-2.0-flash-lite', 'Gemini 2.0 Flash-Lite']
+  ['gemini-2.5-pro', 'Gemini 2.5 Pro (정밀·심층)'],
+  ['gemini-2.0-flash', 'Gemini 2.0 Flash']
 ];
 const AI_NO_JSON_MODELS = new Set();
 const AI_NO_SYS_MODELS = new Set();
@@ -2219,16 +2219,19 @@ function getFastAiModel() {
 function pickFallbackAiModel(curMdl, triedSet, preferJson) {
   const skip = id => !id || id === curMdl || !isUsableTextAiModel(id) || AI_BAD_MODELS.has(id) || (triedSet && triedSet.has(id));
   const liveIds = AI_MODELS_LIVE.map(m => m && m[0]).filter(id => !skip(id));
-  const builtinIds = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.5-pro'].filter(id => !skip(id));
+  const builtinIds = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview', 'gemini-2.0-flash', 'gemini-3.1-pro-preview'].filter(id => !skip(id));
   const merged = [...new Set([...liveIds, ...builtinIds])];
   const pool = preferJson ? merged.filter(id => /^gemini-/i.test(id) && !AI_NO_JSON_MODELS.has(id)) : merged;
   const searchPool = pool.length ? pool : merged;
-  return searchPool.find(id => /^gemini-/i.test(id) && /flash/i.test(id) && !/preview|exp|thinking/i.test(id))
+  return searchPool.find(id => /^gemini-/i.test(id) && /flash-lite/i.test(id) && !/preview|exp|thinking/i.test(id))
+    || searchPool.find(id => /^gemini-/i.test(id) && /flash/i.test(id) && !/preview|exp|thinking/i.test(id))
     || searchPool.find(id => /^gemini-/i.test(id) && /flash/i.test(id))
+    || searchPool.find(id => /^gemini-/i.test(id) && !/preview|exp/i.test(id))
     || searchPool.find(id => /^gemini-/i.test(id))
     || searchPool[0]
     || '';
 }
+let AI_LIVE_MODELS_AUTO_TRIED = false;
 async function callGemini({ parts, systemText, model, jsonMode, kind, _fallback, _retry, _tried, _noJson, _noSys }) {
   const key = (AI_CFG.apiKey || '').trim();
   if (!key) throw new Error('Gemini API 키가 설정되지 않았습니다.');
@@ -2289,8 +2292,24 @@ async function callGemini({ parts, systemText, model, jsonMode, kind, _fallback,
     return callGemini({ parts, systemText, model: mdl, jsonMode, kind, _fallback, _retry: (_retry || 0) + 1, _tried: tried, _noJson, _noSys });
   }
   const fbCount = typeof _fallback === 'number' ? _fallback : (_fallback ? 1 : 0);
-  if (res.status === 404) AI_BAD_MODELS.add(mdl);
-  if ((res.status === 404 || res.status === 503 || res.status === 504) && fbCount < 3) {
+  const rawErrMsg = String((j && j.error && j.error.message) || '');
+  const isModelDead = res.status === 404 || /no\s+longer\s+available|not\s+available\s+to\s+new\s+users|deprecated|update\s+your\s+code|retired|shut\s*down|model\s+not\s+found/i.test(rawErrMsg);
+  if (isModelDead) {
+    AI_BAD_MODELS.add(mdl);
+    if (!AI_LIVE_MODELS_AUTO_TRIED) {
+      AI_LIVE_MODELS_AUTO_TRIED = true;
+      try { await fetchGeminiModels(true); } catch (e) {}
+    }
+    const alt = pickFallbackAiModel(mdl, tried, !!jsonMode);
+    if (alt && alt !== mdl && fbCount < 5) {
+      if (mdl === AI_CFG.model && !model) {
+        AI_CFG.model = alt;
+        saveAiCfg();
+      }
+      return callGemini({ parts, systemText, model: alt, jsonMode, kind, _fallback: fbCount + 1, _retry: 0, _tried: tried });
+    }
+  }
+  if ((res.status === 503 || res.status === 504) && fbCount < 5) {
     const alt = pickFallbackAiModel(mdl, tried, !!jsonMode);
     if (alt && alt !== mdl) return callGemini({ parts, systemText, model: alt, jsonMode, kind, _fallback: fbCount + 1, _retry: 0, _tried: tried });
   }
@@ -6184,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.20';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.20';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6230,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.20';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6339,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '1.58.19';
+      const cur = normVerStr(SCRIPT_VER) || '1.58.20';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6364,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.19';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.20';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6413,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.20';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6429,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.20';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6441,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.20';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6773,7 +6792,7 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '1.58.19', bestV = bestVerOf();
+  const curV = normVerStr(SCRIPT_VER) || '1.58.20', bestV = bestVerOf();
   const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
