@@ -1,1 +1,1 @@
-{"version":"1.58.64","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"카드 글씨 흐림 현상 수정 (will-change/scale 제거, hover translateY(-3px) 전환)"}
+{"version":"1.58.65","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"메인창 PC 검색창 가로 축소(640px 가운데), 세로 확대(48px), 게시글 영역 간격 확대(32px)"}
