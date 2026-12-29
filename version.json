@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.38",
-    "updatedAt":  "2026-12-29T18:06:51+09:00",
-    "notes":  "PC 좌측 사이드바 답변할 글 N개 배너를 회색 둥근 도형으로 감싸고, 각 영역(정산액·통계·북마크·메모·게시판) 세로 여백 확대(18px → 26px)",
+    "version":  "1.58.39",
+    "updatedAt":  "2026-12-29T18:09:57+09:00",
+    "notes":  "PC 메인창 레이아웃을 4안(경계선 없는 투톤 배경 분리: 좌측 #ebeff5 / 우측 #f8f9fb + 화이트 카드)으로 변경",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
