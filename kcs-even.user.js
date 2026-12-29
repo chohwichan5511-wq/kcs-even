@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.1.2
+// @version      2.1.3
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.2';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.3';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.1.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.1.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6358,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.1.2';
+      const cur = normVerStr(SCRIPT_VER) || '2.1.3';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6383,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.2';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.3';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6432,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6448,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6460,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7187,8 +7187,9 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
   #kcs-app .ka-pc-tools .ka-ib.on{background:#eaf2ff;color:#1b64da}
   #kcs-app .ka-pc-tools .ka-ib[data-ka="refresh"]:hover{background:#f2f4f6!important;border-radius:10px!important}
   #kcs-app .ka-pc-tools .ka-upd-dot{top:6px;right:12px}
-  #kcs-app .ka-sync-pop,#kcs-app .ka-prof-pop{left:18px;right:auto;top:128px}
-  #kcs-upd-modal{left:18px!important;right:auto!important;top:128px!important}
+  #kcs-app .ka-sync-pop,#kcs-app .ka-prof-pop{left:16px;right:auto;top:126px;width:268px;box-sizing:border-box}
+  #kcs-upd-modal{left:16px!important;right:auto!important;top:126px!important;width:268px!important;max-width:268px!important}
+  #kcs-upd-modal .kcs-upd-box{width:100%!important;max-width:100%!important;gap:8px!important;padding:10px 10px 10px 12px!important}
   #kcs-app .ka-wrap > main{height:100%;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;background:#f8f9fb;padding:20px 24px 96px;margin:0;scrollbar-width:none;-ms-overflow-style:none}
   #kcs-app .ka-wrap > main::-webkit-scrollbar{display:none}
   #kcs-app .ka-board{max-width:1360px;margin:0 auto;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
@@ -7211,14 +7212,14 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 #ka-money-slot button.kcs-ib.kcs-sm,#ka-sync-pop button.kcs-ib.kcs-sm,#ka-msync-slot button.kcs-ib.kcs-sm{width:28px;height:28px;border-radius:8px;background:transparent;color:#8b95a1;flex:none}
 #ka-money-slot button.kcs-ib.kcs-sm:hover,#ka-sync-pop button.kcs-ib.kcs-sm:hover,#ka-msync-slot button.kcs-ib.kcs-sm:hover{background:#e5e8eb;color:#191f28}
 #ka-money-slot button.kcs-ib.kcs-sm.on,#ka-sync-pop button.kcs-ib.kcs-sm.on,#ka-msync-slot button.kcs-ib.kcs-sm.on{background:#3182f6;color:#fff}
-#ka-money-slot button.kcs-btn,#ka-sync-pop button.kcs-btn,#ka-msync-slot button.kcs-btn{border:1px solid #e0e4ea;background:#fff;color:#333d4b;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:500;cursor:pointer;transition:background-color .15s,color .15s}
+#ka-money-slot button.kcs-btn,#ka-sync-pop button.kcs-btn,#ka-msync-slot button.kcs-btn{border:1px solid #e0e4ea;background:#fff;color:#333d4b;border-radius:8px;padding:5px 8px;font-size:11.5px;font-weight:500;cursor:pointer;transition:background-color .15s,color .15s}
 #ka-money-slot button.kcs-btn:hover,#ka-sync-pop button.kcs-btn:hover,#ka-msync-slot button.kcs-btn:hover{background:#f2f4f6}
 #ka-money-slot button.kcs-btn.pri,#ka-sync-pop button.kcs-btn.pri,#ka-msync-slot button.kcs-btn.pri{background:#3182f6;border-color:#3182f6;color:#fff;font-weight:600}
 #ka-money-slot button.kcs-btn.pri:hover,#ka-sync-pop button.kcs-btn.pri:hover,#ka-msync-slot button.kcs-btn.pri:hover{background:#1b64da;border-color:#1b64da}
 #ka-sync-btn,#ka-prof-btn{position:relative}
 #ka-sync-btn.on,#ka-prof-btn.on{background:#eaf2ff;color:#1b64da}
-.ka-sync-pop,.ka-prof-pop{position:fixed;top:58px;right:18px;width:320px;max-width:calc(100vw - 24px);max-height:calc(100vh - 74px);overflow-y:auto;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:15px 16px;box-shadow:0 16px 40px rgba(15,23,42,.16),0 2px 8px rgba(15,23,42,.06);z-index:2147483645;color:#191f28;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-.ka-prof-pop{width:292px;padding:16px 20px 20px;border-radius:22px}
+.ka-sync-pop,.ka-prof-pop{position:fixed;top:58px;right:18px;width:268px;max-width:calc(100vw - 24px);max-height:calc(100vh - 74px);overflow-y:auto;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:14px 14px;box-shadow:0 16px 40px rgba(15,23,42,.16),0 2px 8px rgba(15,23,42,.06);z-index:2147483645;color:#191f28;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;box-sizing:border-box}
+.ka-prof-pop{width:268px;padding:16px 16px 18px;border-radius:20px}
 .ka-prof-pop .ka-prof-card{padding:0;border:0;border-radius:0;box-shadow:none;background:transparent}
 .ka-id-top{display:flex;flex-direction:column;align-items:center;margin-bottom:14px}
 .ka-id-slot{display:block;width:44px;height:7px;border-radius:999px;background:#e5e8eb;box-shadow:inset 0 1px 2px rgba(15,23,42,.16)}
