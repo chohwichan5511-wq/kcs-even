@@ -1,1 +1,1 @@
-{"version":"2.1.19","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"게시글 상세창 상단 그라데이션 구간을 130px 고정 높이로 짧게 조정"}
+{"version":"2.1.20","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"게시글 상세창 상단 여백 확대(32px), 전체 너비 보정(1240px/gap 32px), 유사 질문 스크롤바 숨김"}
