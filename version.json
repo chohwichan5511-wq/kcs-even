@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.53",
-    "updatedAt":  "2026-12-29T19:05:50+09:00",
-    "notes":  "PC 카드 그리드를 내용·사진 유무에 따른 자연스러운 높이 + 지그재그(매소너리) 배치로 변경 (column-width: 290px)",
+    "version":  "1.58.54",
+    "updatedAt":  "2026-12-29T19:07:20+09:00",
+    "notes":  "카드 그리드 작성 시간을 작성자 아래로 이동, 작성자 굵기 SemiBold(600), 말머리 배지·글번호 우측 끝 정렬 보정",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
