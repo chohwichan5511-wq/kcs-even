@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.11",
-    "updatedAt":  "2026-12-29T14:23:08+09:00",
-    "notes":  "게시판 표 여백 개선: 번호·작성자·작성일·조회·답변 상태 열 및 셀 좌우 패딩 축소로 제목 열 너비 약 78px 확장",
+    "version":  "1.58.12",
+    "updatedAt":  "2026-12-29T14:28:47+09:00",
+    "notes":  "답변 상태 열 말줄임(...) 버그 수정 및 표 열 너비 균형 재조정 (제목 약 +26px 확장)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
