@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.42",
-    "updatedAt":  "2026-12-29T18:23:02+09:00",
-    "notes":  "PC 우측 상단 프로필 팝오버를 미니멀 세로 사원증 스타일(목걸이 슬롯·78px 큰 프로필 사진·파란 띠/바코드/STAFF PASS 제거)로 변경",
+    "version":  "1.58.43",
+    "updatedAt":  "2026-12-29T18:24:52+09:00",
+    "notes":  "사원증 프로필 팝오버 상단 문구 제거, 닉네임 확대(18px → 21px), 등급 배지를 닉네임 아래로 배치",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
