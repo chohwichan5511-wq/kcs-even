@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.3.27
+// @version      2.3.28
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.3.27';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.3.28';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6202,13 +6202,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.27';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.28';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.3.27';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.28';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6248,7 +6248,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.3.27';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.28';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6360,7 +6360,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.3.27';
+      const cur = normVerStr(SCRIPT_VER) || '2.3.28';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6385,7 +6385,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.3.27';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.3.28';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6434,7 +6434,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.27';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.28';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6450,7 +6450,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.27';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.28';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6462,7 +6462,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.27';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.28';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -8937,21 +8937,31 @@ function amIsSameAsSnip(cand, snip) {
   if (minLen >= 18 && (a.startsWith(b.slice(0, minLen)) || b.startsWith(a.slice(0, minLen)))) return true;
   return false;
 }
+function amStripTrailingTitle(snip, sub) {
+  const s = String(snip || '').replace(/\s+/g, ' ').trim();
+  const t = String(sub || '').replace(/\s+/g, ' ').trim();
+  if (!s || !t || t === '(제목 없음)' || t === '원문 제목 불러오는 중…' || /^게시글\s*#\d+$/.test(t)) return s;
+  if (s.length > t.length + 1 && s.endsWith(t)) {
+    const before = s.slice(0, -t.length);
+    if (/\s$/.test(before)) return before.trimEnd();
+  }
+  return s;
+}
 function amLookupCachedTitle(id) {
   if (!id) return '';
   const sid = String(id);
   const mc0 = AM_META_CACHE.get(sid);
-  if (mc0 && mc0.sub && !amIsCmtOnlyText(mc0.sub)) return mc0.sub;
-  if (typeof ART !== 'undefined' && ART && String(ART.id) === sid && ART.data && ART.data.sub && !amIsCmtOnlyText(ART.data.sub)) {
+  if (mc0 && mc0.sub) return mc0.sub;
+  if (typeof ART !== 'undefined' && ART && String(ART.id) === sid && ART.data && ART.data.sub) {
     return ART.data.sub;
   }
-  if (typeof API !== 'undefined' && API && API.map && API.map[sid] && API.map[sid].sub && !amIsCmtOnlyText(API.map[sid].sub)) {
+  if (typeof API !== 'undefined' && API && API.map && API.map[sid] && API.map[sid].sub) {
     return API.map[sid].sub;
   }
-  if (typeof SIM_DB !== 'undefined' && SIM_DB && SIM_DB.map && SIM_DB.map[sid] && SIM_DB.map[sid].sub && !amIsCmtOnlyText(SIM_DB.map[sid].sub)) {
+  if (typeof SIM_DB !== 'undefined' && SIM_DB && SIM_DB.map && SIM_DB.map[sid] && SIM_DB.map[sid].sub) {
     return SIM_DB.map[sid].sub;
   }
-  if (typeof TODAY_TITLE_CACHE !== 'undefined' && TODAY_TITLE_CACHE && TODAY_TITLE_CACHE[sid] && !amIsCmtOnlyText(TODAY_TITLE_CACHE[sid])) {
+  if (typeof TODAY_TITLE_CACHE !== 'undefined' && TODAY_TITLE_CACHE && TODAY_TITLE_CACHE[sid]) {
     return TODAY_TITLE_CACHE[sid];
   }
   return '';
@@ -9322,13 +9332,14 @@ function renderAuthorModal() {
       const cmtNum = Number(it.cmt);
       const cmtPill = (Number.isFinite(cmtNum) && cmtNum > 0 && cmtNum < 100000) ? `<span class="kcs-am-cmt">${cmtNum}</span>` : '';
       if (AM.tab === 'comments') {
-        const cmtBodyTxt = it.snip || '(내용 없음)';
+        const rawCmtTxt = it.snip || '(내용 없음)';
         const dateStr = fmtAmRowDate(it.ts, true);
         let origSub = it.sub || '';
-        if (!origSub || origSub === '(제목 없음)' || amIsSameAsSnip(origSub, cmtBodyTxt)) {
+        if (!origSub || origSub === '(제목 없음)' || amIsSameAsSnip(origSub, rawCmtTxt)) {
           const cachedSub = amLookupCachedTitle(it.id);
-          origSub = (cachedSub && !amIsSameAsSnip(cachedSub, cmtBodyTxt)) ? cachedSub : (it._titleTried ? `게시글 #${it.id}` : '원문 제목 불러오는 중…');
+          origSub = (cachedSub && !amIsSameAsSnip(cachedSub, rawCmtTxt)) ? cachedSub : (it._titleTried ? `게시글 #${it.id}` : '원문 제목 불러오는 중…');
         }
+        const cmtBodyTxt = amStripTrailingTitle(rawCmtTxt, origSub);
         return `<a class="kcs-am-row cmt-row${isCur ? ' cur' : ''}" href="${sddArtHref(it.id)}" target="_blank" rel="noopener">
           <div class="kcs-am-row-l">
             <div class="kcs-am-cmtbody">${qNorm ? sddHighlight(cmtBodyTxt, AM.query) : esc(cmtBodyTxt)}</div>
@@ -10287,6 +10298,7 @@ function amScrapeDomComments(doc) {
       const cachedSub = amLookupCachedTitle(id);
       sub = (cachedSub && !amIsSameAsSnip(cachedSub, snip)) ? cachedSub : '';
     }
+    if (sub) snip = amStripTrailingTitle(snip, sub);
     const rowKey = id + ':' + (ts || 0) + ':' + snip.slice(0, 40);
     if (seenRow.has(rowKey)) continue;
     seenRow.add(rowKey);
@@ -12059,7 +12071,7 @@ async function amHydrateMissingMeta(items, seq, tab) {
           });
           return;
         }
-        const cleanSub = (meta.sub && !amIsCmtOnlyText(meta.sub)) ? meta.sub : '';
+        const cleanSub = meta.sub ? String(meta.sub).replace(/\s+/g, ' ').trim() : '';
         const cleanC = (meta.c !== undefined && meta.c !== null && !isNaN(Number(meta.c))) ? Number(meta.c) : 0;
         const cleanR = (meta.r !== undefined && meta.r !== null && !isNaN(Number(meta.r))) ? Number(meta.r) : undefined;
         lruSet(AM_META_CACHE, sid, { sub: cleanSub, c: cleanC, r: cleanR, tried: true }, 300);
@@ -12068,7 +12080,11 @@ async function amHydrateMissingMeta(items, seq, tab) {
           if (!it || String(it.id) !== sid) return;
           if (cleanSub && (!it.sub || it.sub === '(제목 없음)' || amIsSameAsSnip(it.sub, it.snip))) {
             it.sub = cleanSub;
+            it.snip = amStripTrailingTitle(it.snip, cleanSub);
             updated = true;
+          } else if (cleanSub && it.snip) {
+            const trimmedSnip = amStripTrailingTitle(it.snip, cleanSub);
+            if (trimmedSnip !== it.snip) { it.snip = trimmedSnip; updated = true; }
           } else if (!it._titleTried && (!it.sub || it.sub === '(제목 없음)' || amIsSameAsSnip(it.sub, it.snip))) {
             it._titleTried = true;
             updated = true;
