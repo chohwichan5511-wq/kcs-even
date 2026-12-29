@@ -1,1 +1,1 @@
-{"version":"1.58.65","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"메인창 PC 검색창 가로 축소(640px 가운데), 세로 확대(48px), 게시글 영역 간격 확대(32px)"}
+{"version":"1.58.66","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"게시글 상세창 상태별 배경색을 메인창 카드 색상(#fff3f3/#fffbeb/#eefaf4 -> #f8f9fb)과 통일"}
