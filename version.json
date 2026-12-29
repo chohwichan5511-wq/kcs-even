@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.58",
-    "updatedAt":  "2026-12-29T19:15:05+09:00",
-    "notes":  "카드 하단 3점 신호등 게이지 크기 축소(17px 버튼 / 5px·11px 점), 좌측 사이드바 5개 카드 내부 패딩 축소(18px 20px → 14px 15px)",
+    "version":  "1.58.59",
+    "updatedAt":  "2026-12-29T19:19:47+09:00",
+    "notes":  "PC 메인창 상단 바 제거, 검색창을 우측 게시글 구역 상단으로 이동, 프로필·설정·새로고침·다운로드 버튼을 좌측 답변할 글 N개 아래 도구바로 배치, 게시글 상세창 검색창을 유사한 질문 위로 이동",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
