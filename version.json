@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.3",
-    "updatedAt":  "2026-12-29T13:43:24+09:00",
-    "notes":  "업데이트 버튼 클릭 시 모달이 투명하게 숨겨지던 CSS 버그 수정 (#kcs-upd-modal 노출 화이트리스트 추가)",
+    "version":  "1.58.4",
+    "updatedAt":  "2026-12-29T13:45:37+09:00",
+    "notes":  "업데이트 기능 테스트용 배포 (코드 변경 없음)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
