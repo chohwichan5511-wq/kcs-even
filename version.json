@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.12",
-    "updatedAt":  "2026-12-29T14:28:47+09:00",
-    "notes":  "답변 상태 열 말줄임(...) 버그 수정 및 표 열 너비 균형 재조정 (제목 약 +26px 확장)",
+    "version":  "1.58.13",
+    "updatedAt":  "2026-12-29T14:40:20+09:00",
+    "notes":  "게시글 창 좌·우 스크롤바 숨김 (마우스휠·터치 스크롤은 동일하게 유지)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
