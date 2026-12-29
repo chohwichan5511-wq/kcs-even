@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.55",
-    "updatedAt":  "2026-12-29T19:08:37+09:00",
-    "notes":  "PC 지그재그 카드 그리드를 업로드 순(좌→우: 1·2·3, 4·5·6...) flex 컬럼 매소너리로 변경 (브라우저 리사이즈 시 1~3열 자동 재배치)",
+    "version":  "1.58.56",
+    "updatedAt":  "2026-12-29T19:10:42+09:00",
+    "notes":  "카드 마우스 호버 시 제목 파란색 변경 제거, 부드러운 미세 확대(scale 1.018) 애니메이션 적용",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
