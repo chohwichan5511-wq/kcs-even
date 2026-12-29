@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.1.14
+// @version      2.1.15
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.14';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.15';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.14';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.15';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.1.14';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.15';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.1.14';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.15';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6361,7 +6361,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.1.14';
+      const cur = normVerStr(SCRIPT_VER) || '2.1.15';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6386,7 +6386,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.14';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.15';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6435,7 +6435,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.14';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.15';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6451,7 +6451,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.14';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.15';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6463,7 +6463,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.14';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.15';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7170,7 +7170,7 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .ka-pc-tools{display:none}
 .ka-main-search-bar{max-width:1360px;margin:0 auto 18px;display:flex;align-items:center}
 .ka-main-search-bar .ka-search{width:100%;max-width:100%;height:42px;background:#fff;border:1px solid #e5e8eb;box-shadow:0 2px 8px rgba(15,23,42,.03)}
-.kaa-top-search{width:100%;margin:0 0 14px;padding:0;display:flex;align-items:center;flex:none;box-sizing:border-box}
+.kaa-top-search{width:100%;margin:14px 0 0;padding:0;display:flex;align-items:center;flex:none;box-sizing:border-box}
 .kaa-top-search .ka-search{flex:1;width:100%;max-width:none;height:42px;background:rgba(255,255,255,.92);border:1px solid rgba(15,23,42,.08);box-shadow:0 2px 8px rgba(15,23,42,.03)}
 @media (min-width:861px){
   #kcs-art-app > .ka-nav{display:none!important}
@@ -16108,6 +16108,7 @@ function ensureArtShell(listUrl) {
   </header>
   <div class="kaa-grid">
     <div class="kaa-main">
+      <div id="kaa-art-slot"></div>
       <div class="kaa-top-search">
         <form class="ka-search" id="kaa-sform">
           <button type="button" class="ka-sscope${getSearchScope() === 'SUBJECT' ? ' is-subj' : ''}" id="kaa-sscope" data-ka="toggle-search-scope" data-scope="${getSearchScope()}" title="클릭하여 검색 범위 전환 (글+댓글 ↔ 제목)" aria-label="검색 범위 전환: 현재 ${searchScopeLabel()}"><span class="ka-sscope-t">${searchScopeLabel()}</span><svg class="ka-sscope-sw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 16-4-4 4-4"/><path d="M3 12h18"/><path d="m17 8 4 4-4 4"/></svg></button>
@@ -16115,7 +16116,6 @@ function ensureArtShell(listUrl) {
           <input id="kaa-sinput" type="text" size="1" placeholder="게시글 검색" value="${esc(APP.query)}">
         </form>
       </div>
-      <div id="kaa-art-slot"></div>
       <div id="kaa-mob-cmt-slot"></div>
     </div>
     <aside class="kaa-side">
