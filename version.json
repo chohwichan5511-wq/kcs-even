@@ -1,1 +1,1 @@
-{"version":"2.1.2","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"빈 슬롯(:empty) 숨김 처리로 도구바~이번 달 정산액 간격을 다른 카드들과 동일하게(12px) 보정"}
+{"version":"2.1.3","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"프로필·설정·다운로드 팝오버 너비와 좌측 위치를 도구바 도형(268px, left 16px)과 일치시킴"}
