@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.30",
-    "updatedAt":  "2026-12-29T17:47:09+09:00",
-    "notes":  "게시판 1안(라운드 플로팅 행 + 3색 둥근 포인트 바) 적용, 사이드바 5개 카드 패딩(18×20px)·제목 아이콘(메모·카페 게시판 포함) 완전 통일, PC 프로필을 우측 상단 아이콘 팝오버로 이동",
+    "version":  "1.58.31",
+    "updatedAt":  "2026-12-29T17:50:00+09:00",
+    "notes":  "게시판 표를 3안(화이트 표 + 좌측 3색 글번호 칩 + 우측 3색 상태 캡슐, 홀수 글 톤다운)으로 변경",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
