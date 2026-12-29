@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.47",
-    "updatedAt":  "2026-12-29T18:47:21+09:00",
-    "notes":  "PC 메인 게시판을 커리어리 스타일 자동 2~3열 카드 그리드(2안 기반 + 상단 빨강·노랑·파랑 라인, 제목 위 말머리 배지, 작성자 확대, 본문·첨부사진 미리보기)로 전면 업그레이드",
+    "version":  "1.58.48",
+    "updatedAt":  "2026-12-29T18:53:31+09:00",
+    "notes":  "카드 그리드 완료 상단 바 색상을 초록(#1b9664)으로 변경하고 카드 제목 크기 확대(15px → 17px)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
