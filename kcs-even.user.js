@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      1.58.54
+// @version      1.58.55
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.54';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.55';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.54';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.55';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '1.58.54';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.55';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '1.58.54';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.55';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6358,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '1.58.54';
+      const cur = normVerStr(SCRIPT_VER) || '1.58.55';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6383,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.54';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.55';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6432,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.54';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.55';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6448,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.54';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.55';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6460,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.54';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.55';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6792,7 +6792,7 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '1.58.54', bestV = bestVerOf();
+  const curV = normVerStr(SCRIPT_VER) || '1.58.55', bestV = bestVerOf();
   const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
@@ -7320,9 +7320,10 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .ka-tbl td{height:43.5px;padding:0 9px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ka-tbl thead th:first-child,.ka-tbl td:first-child{padding-left:12px}
 .ka-tbl thead th:last-child,.ka-tbl td:last-child{padding-right:10px;overflow:visible;text-overflow:clip}
-/* 커리어리 스타일 PC 카드 매소너리(지그재그) 그리드 (브라우저 너비에 따라 자동 1~3열) */
-.ka-grid{display:block;column-width:290px;column-gap:16px}
-.ka-gcard{position:relative;display:flex;flex-direction:column;gap:10px;width:100%;box-sizing:border-box;break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 16px;background:#fff;border:1px solid #e7ebf0;border-radius:16px;padding:18px 18px 14px;box-shadow:0 1px 4px rgba(15,23,42,.03);transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease,opacity .14s ease;overflow:hidden}
+/* 커리어리 스타일 PC 카드 지그재그(매소너리) — 업로드 순 좌→우 자동 1~3열 */
+.ka-grid{display:flex;align-items:flex-start;gap:16px}
+.ka-gcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px}
+.ka-gcard{position:relative;display:flex;flex-direction:column;gap:10px;width:100%;box-sizing:border-box;margin:0;background:#fff;border:1px solid #e7ebf0;border-radius:16px;padding:18px 18px 14px;box-shadow:0 1px 4px rgba(15,23,42,.03);transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease,opacity .14s ease;overflow:hidden}
 .ka-gcard:hover{transform:translateY(-2px);border-color:#d4dce6;box-shadow:0 8px 22px rgba(15,23,42,.06)}
 .ka-gcard.s0{border:1px solid rgba(224,62,62,.28)!important;background:linear-gradient(180deg,#fff3f3 0%,#ffffff 62%)}
 .ka-gcard.s1{border:1px solid rgba(230,168,0,.36)!important;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 62%)}
@@ -18531,6 +18532,47 @@ function closeMobDrawer() {
 }
 const CARD_IMG_CACHE = Object.create(null);
 let _cardHydrateSeq = 0;
+function getBoardCardColCount(gridEl) {
+  const w = (gridEl && gridEl.clientWidth) ? gridEl.clientWidth : Math.max(320, (window.innerWidth || 1280) - 372);
+  if (w >= 920) return 3;
+  if (w >= 600) return 2;
+  return 1;
+}
+function buildCardColsHTML(cardHtmlArr, colCount) {
+  if (!cardHtmlArr.length) return `<div class="ka-gc-empty">${APP.loading ? '게시글을 불러오고 있습니다...' : esc(APP.err || '표시할 게시글이 없습니다.')}</div>`;
+  const cols = Array.from({ length: colCount }, () => []);
+  for (let i = 0; i < cardHtmlArr.length; i++) cols[i % colCount].push(cardHtmlArr[i]);
+  return cols.map(arr => `<div class="ka-gcol">${arr.join('')}</div>`).join('');
+}
+function reflowBoardCardGrid() {
+  const gridEl = appRoot.querySelector('.ka-grid');
+  if (!gridEl) return;
+  const want = getBoardCardColCount(gridEl);
+  const cur = Number(gridEl.dataset.cols || 0);
+  if (want === cur) return;
+  const cards = Array.from(gridEl.querySelectorAll('.ka-gcard'));
+  if (!cards.length) return;
+  cards.sort((a, b) => Number(a.dataset.gcIdx || 0) - Number(b.dataset.gcIdx || 0));
+  const cols = Array.from({ length: want }, () => {
+    const d = document.createElement('div');
+    d.className = 'ka-gcol';
+    return d;
+  });
+  cards.forEach((c, i) => cols[i % want].appendChild(c));
+  gridEl.dataset.cols = String(want);
+  gridEl.innerHTML = '';
+  cols.forEach(c => gridEl.appendChild(c));
+}
+let _kaGridResizeBound = false;
+function bindBoardCardResize() {
+  if (_kaGridResizeBound) return;
+  _kaGridResizeBound = true;
+  let tm = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(tm);
+    tm = setTimeout(reflowBoardCardGrid, 100);
+  }, { passive: true });
+}
 async function hydrateBoardCardPreviews(ids) {
   const seq = ++_cardHydrateSeq;
   const targets = (ids || []).filter(id => id && (typeof BODY_CACHE === 'undefined' || BODY_CACHE[id] === undefined));
@@ -18802,7 +18844,7 @@ function renderAppBoard(force) {
     prepared.map(({ it, id, isOdd, d }) => `${id}:${isOdd ? ((APP.searchMode && (it._forcedOk || isStaffWriterNick(it.w))) ? 'og' : 'o') : d.s}:${d ? (d.a || 0) : 0}:${it.c || 0}:${it.l || 0}:${it.r || 0}:${aiDoneOf(id)}:${isBookmarked(id) ? 1 : 0}:${hasRowImg(it, id) ? 1 : 0}`).join(',');
   if (force || SLOT_KEYS.board !== boardKey) {
     SLOT_KEYS.board = boardKey;
-    const rowsPC = !narrowBoard ? (prepared.length ? prepared.map(({ it, id, isOdd, d }) => {
+    const cardsPC = !narrowBoard ? (prepared.length ? prepared.map(({ it, id, isOdd, d }, idx) => {
       const sid = esc(id);
       const oddGreen = isOdd && APP.searchMode && (!!it._forcedOk || isStaffWriterNick(it.w));
       const cls = isOdd ? (oddGreen ? 'ka-gcard ka-odd s2' : 'ka-gcard ka-odd') : (`ka-gcard ka-even s${d.s}`);
@@ -18820,12 +18862,12 @@ function renderAppBoard(force) {
       const cachedImg = (typeof CARD_IMG_CACHE !== 'undefined' && CARD_IMG_CACHE[id]) ? CARD_IMG_CACHE[id] : '';
       const imgSlot = cachedImg ? `<div class="ka-gc-thumb" data-gc-img="${sid}"><img src="${esc(cachedImg)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>` : `<div class="ka-gc-thumb" data-gc-img="${sid}" hidden></div>`;
       const viewsTxt = it.r !== undefined ? `조회 ${esc(String(it.r))}` : '';
-      return `<article class="${cls}" data-gc-id="${sid}">` +
+      return `<article class="${cls}" data-gc-id="${sid}" data-gc-idx="${idx}">` +
         `<div class="ka-gc-top"><div class="ka-gc-who"><span class="ka-gc-ava">${avCh}</span><div class="ka-gc-who-meta"><span class="ka-gc-author">${esc(author)}</span><span class="ka-gc-time">${fmtShortTime(it.t)}</span></div></div><div class="ka-gc-top-r">${hd}<span class="ka-gc-id">#${sid}</span></div></div>` +
         `<a class="ka-gc-link" href="${rowHref}" target="_blank" rel="noopener" title="${esc(it.sub)}"><div class="ka-gc-tit">${esc(it.sub)}</div><div class="${bodyCls}" data-gc-body="${sid}">${bodyTxt}</div>${imgSlot}</a>` +
         `<div class="ka-gc-foot"><div class="ka-gc-meta">${viewsTxt ? `<span>${viewsTxt}</span>` : ''}${aiB}${cmt}${like}</div>${barCell}</div>` +
       `</article>`;
-    }).join('') : `<div class="ka-gc-empty">${APP.loading ? '게시글을 불러오고 있습니다...' : esc(APP.err || '표시할 게시글이 없습니다.')}</div>`) : '';
+    }) : []) : [];
 
     const rowsMob = narrowBoard ? (prepared.length ? prepared.map(({ it, id, isOdd, d }) => {
       const sid = esc(id);
@@ -18858,9 +18900,10 @@ function renderAppBoard(force) {
     const searchSubTxt = APP.searchAll
       ? `${searchScopeLabel(APP.searchScope)} · 전체 ${prepared.length}${APP.searchHasMore ? '+' : ''}건`
       : `${searchScopeLabel(APP.searchScope)} · ${prepared.length}건 / 전체 ${APP.searchList.length}${APP.searchHasMore ? '+' : ''}건`;
+    const initCols = !narrowBoard ? getBoardCardColCount(appRoot.querySelector('#ka-board-slot')) : 1;
     const listBodyHTML = narrowBoard
       ? `<div class="ka-mlist">${rowsMob}</div>`
-      : `<div class="ka-grid">${rowsPC}</div>`;
+      : `<div class="ka-grid" data-cols="${initCols}">${buildCardColsHTML(cardsPC, initCols)}</div>`;
     const boardHTML = `
       ${APP.searchMode ? `<div class="ka-btop"><div class="ka-btit"><span>검색 결과 "${esc(APP.query)}"</span><span class="ka-bsub">${esc(searchSubTxt)}</span></div><div class="ka-bact"><button type="button" class="ka-pill-btn" data-ka="toggle-search-scope" title="글+댓글 / 제목 전환">${esc(searchScopeLabel(APP.searchScope))} ⇄</button><button type="button" class="ka-pill-btn" data-ka="toggle-search-all">${APP.searchAll ? '내 질문만' : '전체 글 보기'}</button><button type="button" class="ka-pill-btn" data-ka="clear-search">목록으로</button></div></div>` : ''}
       ${listBodyHTML}
@@ -18869,7 +18912,11 @@ function renderAppBoard(force) {
     if (setSlot(appRoot.querySelector('#ka-board-slot'), boardHTML) && _prevAppSc > 0 && Math.abs(appRoot.scrollTop - _prevAppSc) > 2) {
       appRoot.scrollTop = _prevAppSc;
     }
-    if (!narrowBoard && prepared.length) hydrateBoardCardPreviews(prepared.map(x => x.id));
+    if (!narrowBoard && prepared.length) {
+      bindBoardCardResize();
+      reflowBoardCardGrid();
+      hydrateBoardCardPreviews(prepared.map(x => x.id));
+    }
   }
 
   lastBoardStats = { cnt: cnt.slice(), tot, cOK: tot };
