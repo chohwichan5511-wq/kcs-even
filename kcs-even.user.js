@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.3.3
+// @version      2.3.4
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.3.3';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.3.4';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.4';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.3.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.4';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.3.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.4';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6361,7 +6361,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.3.3';
+      const cur = normVerStr(SCRIPT_VER) || '2.3.4';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6386,7 +6386,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.3.3';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.3.4';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6435,7 +6435,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.4';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6451,7 +6451,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.4';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6463,7 +6463,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.4';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7717,9 +7717,9 @@ html[data-kcs-app="art"],html[data-kcs-app="art"] body{overflow:hidden!important
 html[data-kcs-app="art"][data-kcs-scroll-bg="1"],html[data-kcs-app="art"][data-kcs-scroll-bg="1"] body{overflow-y:auto!important}
 html[data-kcs-app="art"][data-kcs-scroll-bg="1"] body > :not(#kcs-app):not(#kcs-art-app):not(#kcs-panel):not(#kcs-lb):not(#kcs-sdd):not(#kcs-author-modal):not(#kcs-upd-modal):not(#kcs-ptr):not(#kcs-today-pop):not(#kcs-cmt-tip):not(.kcs-helper-ifr):not(input[type="file"]):not(style):not(script){visibility:visible!important;pointer-events:auto!important;opacity:0.01!important}
 #kcs-art-app{display:none!important;position:fixed!important;inset:0!important;z-index:2147481000!important;overflow:hidden!important;background:#f8f9fb!important;color:#191f28;font:14px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-0.03em;padding-bottom:0}
-#kcs-art-app[data-art-st="s0"]{background:linear-gradient(180deg,rgba(224,62,62,.36) 0px,rgba(224,62,62,.16) 72px,rgba(224,62,62,.05) 140px,#f8f9fb 210px) #f8f9fb!important}
-#kcs-art-app[data-art-st="s1"]{background:linear-gradient(180deg,rgba(242,180,0,.40) 0px,rgba(242,180,0,.18) 72px,rgba(242,180,0,.06) 140px,#f8f9fb 210px) #f8f9fb!important}
-#kcs-art-app[data-art-st="s2"]{background:linear-gradient(180deg,rgba(27,150,100,.34) 0px,rgba(27,150,100,.15) 72px,rgba(27,150,100,.05) 140px,#f8f9fb 210px) #f8f9fb!important}
+#kcs-art-app[data-art-st="s0"]{background:linear-gradient(180deg,#f2b9ba 0px,#f6dadc 72px,#f8eff1 140px,#f8f9fb 210px,#f8f9fb 100%) #f2b9ba!important;background-color:#f2b9ba!important}
+#kcs-art-app[data-art-st="s1"]{background:linear-gradient(180deg,#f6dfa0 0px,#f8eccb 72px,#f8f4e8 140px,#f8f9fb 210px,#f8f9fb 100%) #f6dfa0!important;background-color:#f6dfa0!important}
+#kcs-art-app[data-art-st="s2"]{background:linear-gradient(180deg,#abd8c6 0px,#d7eae3 72px,#eef5f4 140px,#f8f9fb 210px,#f8f9fb 100%) #abd8c6!important;background-color:#abd8c6!important}
 html[data-kcs-app="art"] #kcs-art-app{display:flex!important;flex-direction:column}
 #kcs-art-app > .ka-nav{flex:0 0 62px;height:62px;min-height:62px}
 #kcs-art-app *{box-sizing:border-box}
@@ -8005,9 +8005,10 @@ button.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 #kcs-art-app .ka-m-only{display:none}
 #kcs-art-app .ka-mob-lbl{display:none}
 @media (max-width:860px){
-  html[data-kcs-app="art"],html[data-kcs-app="art"] body{background:var(--kcs-art-top,#f8f9fb)!important}
+  html[data-kcs-app="art"],html[data-kcs-app="art"] body{background:var(--kcs-art-top,#f8f9fb)!important;background-color:var(--kcs-art-top,#f8f9fb)!important}
+  #kcs-art-app{padding-top:env(safe-area-inset-top,0px)}
   #kcs-art-app > .ka-nav,#kcs-art-app .ka-nav{display:none!important}
-  #kcs-art-app .kaa-grid{margin-top:16px;padding:0 14px}
+  #kcs-art-app .kaa-grid{margin-top:12px;padding:0 14px}
   #kcs-art-app .ka-brand{height:58px;gap:5px;font-size:16.5px;letter-spacing:-0.045em;min-width:0}
   #kcs-art-app .ka-b-main{gap:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   #kcs-art-app .ka-b-par,#kcs-art-app .ka-b-sep{display:inline}
@@ -8026,7 +8027,7 @@ button.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
   #kcs-art-app .ka-search button.ka-sscope{height:26px;font-size:12px;padding:0 8px 0 9px;margin:0 0 0 -5px}
   #kcs-art-app .ka-search button.ka-sscope svg.ka-sscope-sw{width:11px;height:11px}
   #kcs-art-app .ka-search input{flex:1 1 0;width:0;min-width:0;max-width:100%;font-size:13.5px}
-  #kcs-art-app .kaa-top-search{display:flex;position:fixed;left:14px;bottom:calc(120px + env(safe-area-inset-bottom,0px));z-index:2147483641;width:auto;margin:0;padding:0;background:transparent;pointer-events:none}
+  #kcs-art-app .kaa-top-search{display:flex;position:sticky;top:calc(10px + env(safe-area-inset-top,0px));left:auto;right:auto;bottom:auto;z-index:2147483641;width:100%;margin:0;padding:12px 14px 0;justify-content:center;background:transparent;pointer-events:none}
   #kcs-art-app .kaa-top-search .ka-search{display:flex;pointer-events:auto;flex:none;width:42px;height:42px;margin:0;padding:0;gap:0;justify-content:center;border-radius:999px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(15,23,42,.1);box-shadow:0 8px 24px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06);overflow:hidden;cursor:pointer;transition:width .28s cubic-bezier(.22,1,.36,1),padding .22s ease,gap .22s ease,background-color .2s ease}
   #kcs-art-app .kaa-top-search .ka-search button.ka-sico{width:18px;height:18px;flex:none;color:#4e5968}
   #kcs-art-app .kaa-top-search .ka-search input{flex:0 0 0;width:0;min-width:0;max-width:0;opacity:0;padding:0;margin:0;pointer-events:none}
@@ -16210,9 +16211,19 @@ function renderArtApp(force) {
   }
   ROOT.style.setProperty('--kcs-art-top', artTopCol);
   try {
-    let tc = document.querySelector('meta[name="theme-color"]');
-    if (!tc && document.head) { tc = document.createElement('meta'); tc.name = 'theme-color'; document.head.appendChild(tc); }
-    if (tc && tc.content !== artTopCol) tc.content = artTopCol;
+    if (window.__kcsLastArtTheme !== artTopCol) {
+      window.__kcsLastArtTheme = artTopCol;
+      ROOT.style.backgroundColor = artTopCol;
+      if (document.body) document.body.style.backgroundColor = artTopCol;
+      if (document.head) {
+        document.head.querySelectorAll('meta[name="theme-color"]').forEach(m => m.remove());
+        const tc = document.createElement('meta');
+        tc.name = 'theme-color';
+        tc.content = artTopCol;
+        document.head.appendChild(tc);
+        window.__kcsTm = tc;
+      }
+    }
   } catch (e) {}
   setSlot(artRoot.querySelector('#kaa-hdr-status'), statusHTML);
   renderVerBadges();
@@ -19942,6 +19953,9 @@ document.addEventListener('click', e => {
     if (e.target.closest && !e.target.closest('#kcs-sdd,#ka-sform,#kaa-sform,#ka-msearch-btn,#kaa-msearch-btn')) {
       closeSearchDropdown();
     }
+  }
+  if (artRoot && artRoot.classList.contains('ka-ms-open') && e.target && e.target.closest && !e.target.closest('#kcs-sdd,#kaa-sform,#kaa-msearch-btn')) {
+    artRoot.classList.remove('ka-ms-open');
   }
   if (UPD.open && e.target && e.target.closest && !e.target.closest('#kcs-upd-modal,[data-ka="open-update"]')) {
     closeUpdateModal();
