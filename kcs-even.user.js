@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      1.58.7
+// @version      1.58.8
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.7';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.8';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -5465,17 +5465,21 @@ function renderSimPanel() {
         if (r && r.kind === 'sim') visRefs.push({ r, i });
         else if (r && bookShown < 5) { visRefs.push({ r, i }); bookShown++; }
       });
-      const refPillsHTML = visRefs.length
-        ? `<div class="kcs-kws" style="margin-bottom:7px">${visRefs.map(({ r, i }) => {
-            const isSim = r.kind === 'sim';
-            const icon = isSim ? '💬' : '📖';
-            return `<button type="button" class="kcs-ref-pill${isSim ? ' sim' : ''}${AI.openRefIdx === i ? ' on' : ''}" data-ref="${i}" title="${esc(r.sec || r.label)}">${icon} ${esc(r.label)}</button>`;
-          }).join('')}</div>`
+      const metaBits = [];
+      const imgCntNum = Number(AI.imgCount) || 0, imgTotNum = Number(AI.imgTotal) || 0, simAnsNum = Number(AI.simAnsCount) || 0;
+      if (!AI.pdfMeta) metaBits.push('기본서 미등록');
+      if (AI.fromCache && AI.cachedAt) metaBits.push(`캐시 ${fmtCacheTime(AI.cachedAt)}`);
+      if (imgCntNum) metaBits.push(imgTotNum && imgCntNum < imgTotNum ? `사진 ${imgCntNum}/${imgTotNum}` : `사진 ${imgCntNum}장`);
+      if (simAnsNum) metaBits.push(`댓글 ${simAnsNum}건 참고`);
+      const refPillsInline = visRefs.map(({ r, i }) => {
+        const isSim = r.kind === 'sim';
+        const shortLbl = isSim ? String(r.label || '').replace(/^유사질문\s*/, '유사 ') : String(r.label || '');
+        const icon = isSim ? '💬' : '📖';
+        return `<button type="button" class="kcs-ref-pill${isSim ? ' sim' : ''}${AI.openRefIdx === i ? ' on' : ''}" data-ref="${i}" title="${esc(r.sec || r.label)}">${icon} ${esc(shortLbl)}</button>`;
+      }).join('');
+      const meta1HTML = (refPillsInline || metaBits.length)
+        ? `<div class="kcs-ai-meta1">${refPillsInline}${metaBits.length ? `<span class="kcs-ai-meta1-txt">${esc((refPillsInline ? '· ' : '') + metaBits.join(' · '))}</span>` : ''}</div>`
         : '';
-      const noPdfHint = !AI.pdfMeta
-        ? `<div class="kcs-st" style="margin-bottom:6px">기본서 미등록(일반 모드) · <button type="button" class="kcs-link-btn" data-act="ai-pdf-pick">기본서 PDF 등록</button></div>`
-        : '';
-      const refHTML = refPillsHTML + noPdfHint;
       const curRef = (AI.openRefIdx >= 0 && AI.refs[AI.openRefIdx]) ? AI.refs[AI.openRefIdx] : null;
       const curRefIsSim = !!(curRef && curRef.kind === 'sim');
       const curRefId = (curRefIsSim && curRef.id && /^\d+$/.test(String(curRef.id))) ? String(curRef.id) : '';
@@ -5485,22 +5489,16 @@ function renderSimPanel() {
       const refPreview = curRef
         ? `<div class="kcs-ref-prev${curRefIsSim ? ' sim' : ''}"><div class="kcs-ref-pt"><span>${curRefIsSim ? '💬 ' : ''}${esc(curRef.label)}${curRef.sec ? ' · ' + esc(curRef.sec) : ''}</span>${curRefHref ? `<a class="kcs-ref-link" href="${esc(curRefHref)}" target="_blank" rel="noopener">원글 보기 ↗</a>` : ''}</div><div class="kcs-ref-pb">${esc(curRef.text.slice(0, 600))}${curRef.text.length > 600 ? '…' : ''}</div></div>`
         : '';
-      const metaBits = [];
-      const imgCntNum = Number(AI.imgCount) || 0, imgTotNum = Number(AI.imgTotal) || 0, simAnsNum = Number(AI.simAnsCount) || 0;
-      if (AI.fromCache && AI.cachedAt) metaBits.push(`저장된 결과 (${fmtCacheTime(AI.cachedAt)})`);
-      if (imgCntNum) metaBits.push(imgTotNum && imgCntNum < imgTotNum ? `첨부 사진 ${imgCntNum}/${imgTotNum}장 분석` : `첨부 사진 ${imgCntNum}장 분석`);
-      if (simAnsNum) metaBits.push(`유사글 답변 ${simAnsNum}건 참고`);
-      const metaBadge = metaBits.length ? `<div class="kcs-st" style="margin-bottom:5px">${esc(metaBits.join(' · '))}</div>` : '';
-      contentHTML = `${refHTML}${refPreview}${metaBadge}
+      contentHTML = `${meta1HTML}${refPreview}
         <textarea id="kcs-ai-draft" class="kcs-ai-ta" rows="8">${esc(AI.draft)}</textarea>
         <div class="kcs-row" style="margin-top:6px">
-          <button type="button" class="kcs-btn pri" data-act="ai-copy">${AI.copied ? '복사 완료 ✓' : '답변 복사'}</button>
-          <button type="button" class="kcs-btn" data-act="ai-insert">${AI.inserted ? '입력 완료 ✓' : '댓글창 넣기'}</button>
+          <button type="button" class="kcs-btn pri" data-act="ai-insert">${AI.inserted ? '입력 완료 ✓' : '댓글창 넣기'}</button>
+          <button type="button" class="kcs-btn" data-act="ai-copy">${AI.copied ? '복사 완료 ✓' : '복사'}</button>
           <button type="button" class="kcs-btn" data-act="ai-run">다시 생성</button>
         </div>
         <div class="kcs-ai-refbar">
           <input id="kcs-ai-refine" class="kcs-id" type="text" placeholder="수정 요청 (예: 더 짧게, 3권 p.152 반영)" value="${esc(AI.refineVal)}">
-          <button type="button" class="kcs-btn" data-act="ai-refine">수정</button>
+          <button type="button" class="kcs-btn kcs-ai-refgo" data-act="ai-refine" aria-label="수정 요청 적용" title="수정 요청 적용">↑</button>
         </div>`;
     }
   } else {
@@ -6135,13 +6133,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.7';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.8';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '1.58.7';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.8';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6181,7 +6179,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '1.58.7';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.8';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6290,7 +6288,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '1.58.7';
+      const cur = normVerStr(SCRIPT_VER) || '1.58.8';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6315,7 +6313,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.7';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.8';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6364,7 +6362,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.7';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.8';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6380,7 +6378,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.7';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.8';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6392,7 +6390,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.7';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.8';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6724,7 +6722,7 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '1.58.7', bestV = bestVerOf();
+  const curV = normVerStr(SCRIPT_VER) || '1.58.8', bestV = bestVerOf();
   const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
@@ -6979,9 +6977,12 @@ input[type="date"].kcs-id{-webkit-appearance:none;appearance:none;min-height:30p
 #kcs-panel button.kcs-ai-genbtn:hover{background:#1b64da}
 .kcs-ai-ta{width:100%;min-height:155px;max-height:240px;resize:vertical;font:12.5px/1.55 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#191f28;background:#f8f9fb;border:1px solid #e0e4ea;border-radius:11px;padding:9px 10px;outline:none}
 .kcs-ai-ta:focus{border-color:#3182f6;background:#fff}
+.kcs-ai-meta1{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:7px;font-size:11.5px;line-height:1.35;color:#6b7684}
+.kcs-ai-meta1-txt{color:#6b7684;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .kcs-ai-refbar{display:flex;gap:5px;margin-top:6px;align-items:center}
 .kcs-ai-refbar .kcs-id{flex:1;min-width:0;margin-top:0;height:30px;font-size:12px}
 .kcs-ai-refbar .kcs-btn{flex:none;height:30px;padding:0 10px}
+.kcs-ai-refbar .kcs-btn.kcs-ai-refgo{width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
 #kcs-panel button.kcs-ref-pill{border:1px solid #d7e5ff;background:#f0f6ff;color:#1b64da;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600}
 #kcs-panel button.kcs-ref-pill:hover,#kcs-panel button.kcs-ref-pill.on{background:#1b64da;border-color:#1b64da;color:#fff}
 #kcs-panel button.kcs-ref-pill.sim{border-color:#c6ebd8;background:#edfaf3;color:#0f7b4c}
@@ -7535,23 +7536,24 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kaa-img-wrap{border-radius:14px;border:1px solid rgba(15,23,42,.08);overflow:hidden;background:#fafbfc;cursor:zoom-in;box-shadow:0 2px 8px rgba(15,23,42,.04)}
 .kaa-img-wrap img{display:block;width:100%;height:auto;max-width:100%}
 /* 게시글 하단 자동 AI 질문 요약 카드 */
-.kaa-sum-card{margin:0 0 18px;background:#f6f9ff;border:1px solid #d7e5ff;border-radius:14px;box-shadow:none;padding:14px 16px}
-.kaa-sum-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
-.kaa-sum-tit{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;font-weight:800;color:#1b64da;letter-spacing:-0.035em}
-#kcs-art-app button.kaa-sum-re{border:0;background:#eef5ff;color:#1b64da;border-radius:7px;padding:3px 8px;font-size:11px;font-weight:600;line-height:1.25;height:auto}
-#kcs-art-app button.kaa-sum-re:hover{background:#dcebff}
+.kaa-sum-card{margin:0 0 16px;background:#f4f8ff;border:0;border-radius:12px;box-shadow:none;padding:12px 14px}
+.kaa-sum-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.kaa-sum-tl{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.kaa-sum-tit{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#1b64da;letter-spacing:-0.03em;white-space:nowrap}
+#kcs-art-app button.kaa-sum-re{border:0;background:transparent;color:#6b7684;border-radius:6px;padding:2px 6px;font-size:11.5px;font-weight:600;line-height:1.25;height:auto;flex:none}
+#kcs-art-app button.kaa-sum-re:hover{background:#e6f0ff;color:#1b64da}
 #kcs-art-app button.kaa-sum-re:disabled{opacity:.5;cursor:default}
-.kaa-sum-one{font-size:14.5px;font-weight:700;color:#191f28;line-height:1.5;margin-bottom:7px}
-.kaa-sum-qlist{display:flex;flex-direction:column;gap:6px;margin:0 0 9px}
+.kaa-sum-one{font-size:14px;font-weight:600;color:#191f28;line-height:1.45;margin-bottom:0}
+.kaa-sum-qlist{display:flex;flex-direction:column;gap:5px;margin:0}
 .kaa-sum-qitem{display:flex;align-items:flex-start;gap:7px;font-size:13.5px;line-height:1.48;color:#191f28}
-.kaa-sum-qbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:1px 7px;border-radius:6px;background:#dcebff;color:#1b64da;font-size:11px;font-weight:800;margin-top:1px;white-space:nowrap}
+.kaa-sum-qbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:1px 7px;border-radius:6px;background:#dcebff;color:#1b64da;font-size:11px;font-weight:700;margin-top:1px;white-space:nowrap}
 .kaa-sum-qbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.kaa-sum-qtxt{font-weight:700;color:#191f28;word-break:keep-all}
-.kaa-sum-qdetail{font-size:12.5px;line-height:1.56;color:#4e5968;font-weight:400;word-break:keep-all}
-.kaa-sum-one-wrap{margin-bottom:9px}
-.kaa-sum-one-wrap .kaa-sum-one{margin-bottom:4px}
-.kaa-sum-tags{display:flex;flex-wrap:wrap;gap:5px}
-.kaa-sum-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#eaf2ff;color:#1b64da;font-size:11.5px;font-weight:600}
+.kaa-sum-qtxt{font-weight:600;color:#191f28;word-break:keep-all}
+.kaa-sum-qdetail{font-size:12.5px;line-height:1.5;color:#4e5968;font-weight:400;word-break:keep-all}
+.kaa-sum-one-wrap{margin-bottom:0}
+.kaa-sum-one-wrap .kaa-sum-one{margin-bottom:2px}
+.kaa-sum-tags{display:inline-flex;flex-wrap:wrap;gap:4px}
+.kaa-sum-tag{display:inline-block;padding:1px 7px;border-radius:999px;background:#fff;color:#1b64da;font-size:11px;font-weight:600}
 .kaa-sum-st{font-size:13px;color:#6b7684;line-height:1.5}
 .kaa-sum-st.err{color:#e03e3e}
 
@@ -15897,7 +15899,6 @@ function ensureArtShell(listUrl) {
     <div class="ka-nav-r">
       <span id="kaa-hdr-status" style="display:inline-flex;align-items:center"></span>
       <button type="button" class="ka-ib ka-m-only" id="kaa-msearch-btn" data-ka="toggle-art-search" title="검색" aria-label="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
-      <button type="button" class="ka-ib ka-upd-btn" data-ka="open-update" title="업데이트 · 새 버전 다운로드" aria-label="업데이트 확인 및 다운로드">${IC_DOWNLOAD}<span class="ka-upd-dot"></span></button>
       <button type="button" class="ka-nlink" data-ka="toggle-ui"><span class="ka-pc-lbl">원래 카페 ↗</span><span class="ka-mob-lbl">원래</span></button>
     </div>
   </header>
@@ -16089,11 +16090,10 @@ function renderArtApp(force) {
       const tagsHTML = sd.issues && sd.issues.length ? `<div class="kaa-sum-tags">${sd.issues.map(t => `<span class="kaa-sum-tag">#${esc(t.replace(/^#/, ''))}</span>`).join('')}</div>` : '';
       sumHTML = `<section class="kaa-sum-card">
         <div class="kaa-sum-top">
-          <span class="kaa-sum-tit">✦ AI 질문 요약</span>
-          <button type="button" class="kaa-sum-re" data-kaa="sum-refresh"${ART.sumBusy ? ' disabled' : ''}>${ART.sumBusy ? '요약 중…' : '↻ 다시 요약'}</button>
+          <div class="kaa-sum-tl"><span class="kaa-sum-tit">✦ AI 질문 요약</span>${tagsHTML}</div>
+          <button type="button" class="kaa-sum-re" data-kaa="sum-refresh"${ART.sumBusy ? ' disabled' : ''}>${ART.sumBusy ? '요약 중…' : '↻ 다시'}</button>
         </div>
         ${bodyHTML}
-        ${tagsHTML}
       </section>`;
     }
   }
