@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.22",
-    "updatedAt":  "2026-12-29T17:11:41+09:00",
-    "notes":  "게시판 표 여백·행 높이를 이전 규격(42px)으로 복원 (사이드바·전체 레이아웃 여백은 유지)",
+    "version":  "1.58.23",
+    "updatedAt":  "2026-12-29T17:13:04+09:00",
+    "notes":  "게시판 표 여백을 소폭 확대 (행 높이 44px, 헤더 패딩 10px, 셀 좌우 패딩 10px)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
