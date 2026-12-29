@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.23",
-    "updatedAt":  "2026-12-29T17:13:04+09:00",
-    "notes":  "게시판 표 여백을 소폭 확대 (행 높이 44px, 헤더 패딩 10px, 셀 좌우 패딩 10px)",
+    "version":  "1.58.24",
+    "updatedAt":  "2026-12-29T17:28:09+09:00",
+    "notes":  "상단 로고를 워드마크 스타일(유도은 | 감정평가실무 + 블루 포인트 바)로 변경",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
