@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.39",
-    "updatedAt":  "2026-12-29T18:09:57+09:00",
-    "notes":  "PC 메인창 레이아웃을 4안(경계선 없는 투톤 배경 분리: 좌측 #ebeff5 / 우측 #f8f9fb + 화이트 카드)으로 변경",
+    "version":  "1.58.40",
+    "updatedAt":  "2026-12-29T18:16:06+09:00",
+    "notes":  "PC 메인창 투톤 영역 분리를 3안(좌측 #f2f4f7 + 안쪽 소프트 그림자 / 우측 #f9fafb)으로 개선",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
