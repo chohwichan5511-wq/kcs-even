@@ -1,1 +1,1 @@
-{"version":"2.3.2","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"모바일 게시글 상세창 상단 바 제거, 상태 그라데이션 노출, PC 동일 원형 플로팅 검색 버튼 추가"}
+{"version":"2.3.3","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"모바일 검색창-유사질문 겹침 해결(bottom 120px) 및 아이폰 상단 상태바(시계 영역) 상태 색상 연동"}
