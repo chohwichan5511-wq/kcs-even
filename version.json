@@ -1,1 +1,1 @@
-{"version":"2.0.1","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"게시글 말머리 뱃지를 제목 끝 글자 바로 오른쪽에 인라인 배치"}
+{"version":"2.0.2","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"말머리 뱃지 줄바꿈 시 왼쪽 끝 정렬 보정 (margin-left 제거 및 공백 처리)"}
