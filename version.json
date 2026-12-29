@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.18",
-    "updatedAt":  "2026-12-29T15:34:50+09:00",
-    "notes":  "동일 제목 중복 제거 시 유감사·실무조교 작성 글을 항상 최우선 노출하도록 수정 (검색 드롭다운·유사 질문 공통)",
+    "version":  "1.58.19",
+    "updatedAt":  "2026-12-29T16:29:42+09:00",
+    "notes":  "아이폰 Safari(Userscripts/Stay) 환경에서 AI 요약·AI 기능이 작동하지 않던 오류 수정 (localStorage API 키 백업 유지 및 비동기 GM.getValue 보정 로드, GM_xmlhttpRequest 실패 시 fetch ?key= 자동 폴백)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
