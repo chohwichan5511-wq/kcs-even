@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.2",
-    "updatedAt":  "2026-12-29T13:40:20+09:00",
-    "notes":  "PC·모바일 모두 상단 새로고침 버튼 바로 옆에 업데이트 알림 버튼 배치",
+    "version":  "1.58.3",
+    "updatedAt":  "2026-12-29T13:43:24+09:00",
+    "notes":  "업데이트 버튼 클릭 시 모달이 투명하게 숨겨지던 CSS 버그 수정 (#kcs-upd-modal 노출 화이트리스트 추가)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
