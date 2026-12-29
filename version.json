@@ -1,6 +1,1 @@
-{
-    "version":  "1.58.63",
-    "updatedAt":  "2026-12-29T19:30:47+09:00",
-    "notes":  "게시글 상세창 답변 상태별 상단 그라데이션 배경(1안)이 확실히 보이도록 CSS 위치 및 색 농도 보강",
-    "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
-}
+{"version":"1.58.64","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"카드 글씨 흐림 현상 수정 (will-change/scale 제거, hover translateY(-3px) 전환)"}
