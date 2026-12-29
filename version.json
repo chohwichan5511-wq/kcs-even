@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.17",
-    "updatedAt":  "2026-12-29T15:08:58+09:00",
-    "notes":  "메인 게시판(PC·모바일) 및 북마크 게시글 클릭 시 새 탭(target=\"_blank\")으로 열리도록 수정",
+    "version":  "1.58.18",
+    "updatedAt":  "2026-12-29T15:34:50+09:00",
+    "notes":  "동일 제목 중복 제거 시 유감사·실무조교 작성 글을 항상 최우선 노출하도록 수정 (검색 드롭다운·유사 질문 공통)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
