@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.3.22
+// @version      2.3.23
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.3.22';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.3.23';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -5418,7 +5418,6 @@ function renderAiCfgHTML() {
   const hasSavedKey = !!(AI_CFG.apiKey && AI_CFG.apiKey.trim());
   const keyPh = hasSavedKey ? '저장된 키 있음 (변경 시 새 키 입력)' : 'AIza...';
   return `<div class="kcs-ai-cfg">
-    <div class="kcs-ai-ch"><span>AI · 기본서 설정</span><button type="button" class="kcs-btn" data-act="ai-cfg-close">닫기</button></div>
     <label class="kcs-ai-lb">Gemini API 키 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">무료 발급 ↗</a>${hasSavedKey ? ' <button type="button" class="kcs-ai-lb-btn" data-act="ai-key-clear">키 삭제</button>' : ''}
       <input id="kcs-ai-key" class="kcs-id" type="password" autocomplete="off" placeholder="${esc(keyPh)}" value="">
     </label>
@@ -6203,13 +6202,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.22';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.23';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.3.22';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.23';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6248,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.3.22';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.23';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6361,7 +6360,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.3.22';
+      const cur = normVerStr(SCRIPT_VER) || '2.3.23';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6386,7 +6385,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.3.22';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.3.23';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6435,7 +6434,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.22';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.23';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6451,7 +6450,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.22';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.23';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6463,7 +6462,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.3.22';
+  const cur = normVerStr(SCRIPT_VER) || '2.3.23';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7076,7 +7075,7 @@ input[type="date"].kcs-id{-webkit-appearance:none;appearance:none;min-height:30p
 .kcs-sim-pct.mid{background:#eaf2ff;color:#1b64da}
 .kcs-sim-pct.lo{background:#f0f6ff;color:#4a7fd4}
 #kcs-panel button.kcs-link-btn{border:0;background:transparent;color:#3182f6;font-size:11.5px;font-weight:600;padding:0;text-decoration:underline}
-.kcs-ai-cfg{background:#f7f8fa;border-radius:12px;padding:10px 11px;max-height:360px;overflow-y:auto}
+.kcs-ai-cfg{background:transparent;border-radius:0;padding:2px 0 0;max-height:none;overflow:visible}
 /* 3안: 헤더 비용 배지 + 상세 드로어 + 월간 예산 막대 그래프 */
 #kcs-panel button.kcs-cost-pill{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 7px;border:0;border-radius:999px;background:#eaf2ff;color:#1b64da;font-size:11px;font-weight:700;white-space:nowrap}
 #kcs-panel button.kcs-cost-pill:hover{background:#dbeafe}
@@ -7115,7 +7114,6 @@ input[type="date"].kcs-id{-webkit-appearance:none;appearance:none;min-height:30p
   #kcs-panel.kcs-sim .kcs-title{font-size:15px;letter-spacing:-0.045em;white-space:nowrap}
   #kcs-panel.kcs-sim .kcs-tabs button{font-size:13px;height:31px;letter-spacing:-0.035em;white-space:nowrap}
   .kcs-ai-ta{min-height:115px;max-height:170px;font-size:13px}
-  .kcs-ai-cfg{max-height:46vh}
 }
 
 /* ===== 전면 리디자인 전용 UI (#kcs-app) — 토스/애플 미니멀 + 깔끔한 줄형 게시판 ===== */
@@ -7263,7 +7261,7 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .ka-cfg-tabs button{height:30px;border:0;border-radius:8px;background:transparent;color:#4e5968;font-size:12px;font-weight:600;cursor:pointer;transition:background-color .14s,color .14s,box-shadow .14s}
 .ka-cfg-tabs button:hover{color:#191f28}
 .ka-cfg-tabs button.on{background:#fff;color:#191f28;font-weight:700;box-shadow:0 1px 3px rgba(15,23,42,.1)}
-.ka-cfg-sec .kcs-ai-cfg{max-height:340px;padding:11px 12px}
+.ka-cfg-sec .kcs-ai-cfg{background:transparent;border-radius:0;max-height:none;overflow:visible;padding:0}
 .ka-cfg-money .kcs-ed{margin-top:0;padding-top:0;border-top:0}
 .ka-cfg-ref-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;height:34px;border-radius:9px!important;font-weight:600!important}
 .ka-cfg-ref-btn svg{width:14px;height:14px;display:block;flex:none}
