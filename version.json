@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.0",
-    "updatedAt":  "2026-12-29T13:28:28+09:00",
-    "notes":  "다크모드 제거 및 GitHub 원클릭 업데이트·다운로드 기능 추가, AI JSON 모드 자동 복구, 작성댓글 원문 제목 및 작성글 댓글 수 보강",
+    "version":  "1.58.1",
+    "updatedAt":  "2026-12-29T13:36:41+09:00",
+    "notes":  "사이드바·모바일 메뉴창 상단 업데이트 경고 배너 제거 (우측 상단 업데이트 버튼으로 일원화)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
