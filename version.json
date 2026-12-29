@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.13",
-    "updatedAt":  "2026-12-29T14:40:20+09:00",
-    "notes":  "게시글 창 좌·우 스크롤바 숨김 (마우스휠·터치 스크롤은 동일하게 유지)",
+    "version":  "1.58.14",
+    "updatedAt":  "2026-12-29T14:48:40+09:00",
+    "notes":  "게시글 말머리 배지 굵기 SemiBold(600), 제목 굵기 Bold(700)로 조정",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
