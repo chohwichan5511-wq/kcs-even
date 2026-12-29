@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.19",
-    "updatedAt":  "2026-12-29T16:29:42+09:00",
-    "notes":  "아이폰 Safari(Userscripts/Stay) 환경에서 AI 요약·AI 기능이 작동하지 않던 오류 수정 (localStorage API 키 백업 유지 및 비동기 GM.getValue 보정 로드, GM_xmlhttpRequest 실패 시 fetch ?key= 자동 폴백)",
+    "version":  "1.58.20",
+    "updatedAt":  "2026-12-29T16:32:50+09:00",
+    "notes":  "신규 API 키에서 지원 중단된 모델(gemini-2.5-pro 등) 호출 시 실제 사용 가능한 모델 목록을 자동 조회·전환하여 재시도하도록 수정",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
