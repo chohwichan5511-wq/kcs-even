@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.52",
-    "updatedAt":  "2026-12-29T19:04:48+09:00",
-    "notes":  "카드 윤곽선 1px 연한 톤으로 최소화, 말머리 배지를 우측 글번호 위로 이동, 카드 제목 크기 확대(17px → 19px)",
+    "version":  "1.58.53",
+    "updatedAt":  "2026-12-29T19:05:50+09:00",
+    "notes":  "PC 카드 그리드를 내용·사진 유무에 따른 자연스러운 높이 + 지그재그(매소너리) 배치로 변경 (column-width: 290px)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
