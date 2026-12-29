@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.0.5
+// @version      2.0.6
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.0.5';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.0.6';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.6';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.6';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.6';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6358,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.0.5';
+      const cur = normVerStr(SCRIPT_VER) || '2.0.6';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6383,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.0.5';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.0.6';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6432,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.6';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6448,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.6';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6460,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.6';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -19540,7 +19540,8 @@ function renderPanel(cnt, tot, cOK) {
   const cfgTab = APP.cfgTab || 'basic';
   const moneyEdFormHTML = `<div class="kcs-ed"><div class="kcs-two"><label>이전 댓글 수<input id="kcs-prev" class="kcs-id" type="text" inputmode="numeric" value="${esc(setVal)}"></label><label>댓글 제외<input id="kcs-ex" class="kcs-id" type="text" inputmode="numeric" placeholder="0" value="${esc(setEx)}"></label></div><div class="kcs-two"><label>기본금(원)<input id="kcs-base" class="kcs-id" type="text" inputmode="numeric" placeholder="200000" value="${esc(setBase)}"></label><label>정산일<input id="kcs-sd" class="kcs-id" type="date" value="${esc(setDate)}"></label></div><label style="margin-bottom:6px">저번 달 정산액(원)<input id="kcs-last" class="kcs-id" type="text" inputmode="numeric" placeholder="입력 시 그래프에 기준선 표시" value="${esc(setLast)}"></label><div class="kcs-row"><button type="button" class="kcs-btn pri" data-act="cfg-save">저장</button><button type="button" class="kcs-btn" data-act="cfg-cur" title="이전 댓글 수 = 현재 댓글 수, 댓글 제외 = 0, 정산일 = 오늘">지금 기준으로</button><button type="button" class="kcs-btn" data-act="cfg-close">닫기</button></div>${setErr ? '<div class="kcs-st kcs-er" style="margin-top:6px">' + esc(setErr) + '</div>' : ''}<div class="kcs-st" style="margin-top:6px">${cur !== undefined ? '현재 내가 쓴 댓글 ' + cur + '개 (' + fmtT(u.cur.t) + ')' : '현재 댓글 수를 아직 읽지 못했어요'}${mon !== undefined ? '<br>이번 달 = ' + cur + ' − ' + prev + ' − ' + ex + ' = ' + mon + '개' : ''}<br>기본금 ${base.toLocaleString('ko-KR')}원${lastWon ? ' · 저번 달 ' + lastWon.toLocaleString('ko-KR') + '원' : ''}${days !== undefined ? ' · 정산일로부터 ' + days + '일 경과' : ''}</div></div>`;
   const showInlineSet = setOpen && !(inPcDock && moreOpen && cfgTab === 'money');
-  const monthInner = `<div class="kcs-h-top"><span class="kcs-h-lab"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg><span>이번 달 정산액</span></span><span class="kcs-h-acts"><button type="button" class="kcs-ib kcs-sm${setOpen ? ' on' : ''}" data-act="cfg" title="정산 설정" aria-label="정산 설정">${IC_GEAR}</button>${mobCloseBtn}</span></div><div class="kcs-h-amt"><span class="kcs-h-amt-v">${won}</span>${todayEarnHTML}</div>${cmpHTML}<div class="kcs-h-chips"><span class="kcs-h-chip">댓글 ${mon !== undefined ? mon + '개' : '—'}</span>${dailyChip}${timeChip}</div>` +
+  const moneyGearOn = (!isNarrow() && moreOpen && cfgTab === 'money') || showInlineSet;
+  const monthInner = `<div class="kcs-h-top"><span class="kcs-h-lab"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg><span>이번 달 정산액</span></span><span class="kcs-h-acts"><button type="button" class="kcs-ib kcs-sm${moneyGearOn ? ' on' : ''}" data-act="cfg" title="정산 설정" aria-label="정산 설정">${IC_GEAR}</button>${mobCloseBtn}</span></div><div class="kcs-h-amt"><span class="kcs-h-amt-v">${won}</span>${todayEarnHTML}</div>${cmpHTML}<div class="kcs-h-chips"><span class="kcs-h-chip">댓글 ${mon !== undefined ? mon + '개' : '—'}</span>${dailyChip}${timeChip}</div>` +
     (hint && !showInlineSet ? `<div class="kcs-mh">${hint}</div>` : '') +
     (showInlineSet ? moneyEdFormHTML : '');
   const monthHTML = `<div class="kcs-card">${monthInner}</div>`;
@@ -19683,6 +19684,15 @@ function scan() {
 function schedule() { clearTimeout(tm); tm = setTimeout(scan, 250); }
 
 /* 이전 댓글 수 저장 */
+function loadCfgDraft() {
+  setErr = '';
+  setVal = st.u.prev === undefined ? '' : String(st.u.prev);
+  setEx = st.u.ex ? String(st.u.ex) : '';
+  setBase = String(Number.isInteger(st.u.base) && st.u.base >= 0 ? st.u.base : 200000);
+  setLastBase = Number.isInteger(st.u.lastBase) && st.u.lastBase >= 0 ? String(st.u.lastBase) : '';
+  setLast = Number.isInteger(st.u.lastWon) && st.u.lastWon > 0 ? String(st.u.lastWon) : '';
+  setDate = st.u.sd || '';
+}
 function saveCfg() {
   const i = document.getElementById('kcs-prev'), x = document.getElementById('kcs-ex'), d = document.getElementById('kcs-sd'), b = document.getElementById('kcs-base'), lb = document.getElementById('kcs-last-base'), l = document.getElementById('kcs-last');
   const t = String(i ? i.value : setVal).replace(/[,\s]/g, '');
@@ -19706,7 +19716,10 @@ function saveCfg() {
   const sdChanged = (st.u.sd || '') !== sd;
   if (sd === '') delete st.u.sd; else st.u.sd = sd;
   if (sdChanged) { delete st.u.dailyCmt; delete st.u.prevDailyCmt; }
-  setOpen = false; setVal = ''; setEx = ''; setBase = ''; setLastBase = ''; setLast = ''; setDate = ''; setErr = ''; st.u.cu = Date.now(); save(); scan();
+  setOpen = false;
+  if (!isNarrow() && moreOpen && APP.cfgTab === 'money') loadCfgDraft();
+  else { setVal = ''; setEx = ''; setBase = ''; setLastBase = ''; setLast = ''; setDate = ''; setErr = ''; }
+  st.u.cu = Date.now(); forceRender = true; save(); scan();
   if (sdChanged) loadTodayMyComments(true);
 }
 
@@ -20067,7 +20080,13 @@ document.addEventListener('click', e => {
   if (!b.closest('#kcs-panel,#ka-start-slot,#ka-money-slot,#ka-sync-pop,#ka-msync-slot')) return;
   e.preventDefault(); e.stopPropagation();
   const a = b.dataset.act, f = b.dataset.f;
-  if (b.dataset.cfgtab) { APP.cfgTab = b.dataset.cfgtab; forceRender = true; renderPanel(); return; }
+  if (b.dataset.cfgtab) {
+    APP.cfgTab = b.dataset.cfgtab;
+    if (APP.cfgTab === 'money') loadCfgDraft();
+    forceRender = true;
+    renderPanel();
+    return;
+  }
   if (b.dataset.aitab) { AI.tab = b.dataset.aitab; AI.cfgOpen = false; renderSimPanel(); return; }
   if (b.dataset.ref !== undefined) { const idx = +b.dataset.ref; AI.openRefIdx = AI.openRefIdx === idx ? -1 : idx; renderSimPanel(); return; }
   if (f !== undefined) {
@@ -20180,8 +20199,34 @@ document.addEventListener('click', e => {
     if (TODAY_POP.open && TODAY_POP.pinned) closeTodayPop();
     else openTodayPop(b, true);
   }
-  else if (a === 'cfg') { setOpen = !setOpen; setErr = ''; if (setOpen) { setVal = st.u.prev === undefined ? '' : String(st.u.prev); setEx = st.u.ex ? String(st.u.ex) : ''; setBase = String(Number.isInteger(st.u.base) && st.u.base >= 0 ? st.u.base : 200000); setLastBase = Number.isInteger(st.u.lastBase) && st.u.lastBase >= 0 ? String(st.u.lastBase) : ''; setLast = Number.isInteger(st.u.lastWon) && st.u.lastWon > 0 ? String(st.u.lastWon) : ''; setDate = st.u.sd || ''; } forceRender = true; scan(); const i = document.getElementById('kcs-prev'); if (i) i.focus(); }
-  else if (a === 'cfg-close') { setOpen = false; setErr = ''; scan(); }
+  else if (a === 'cfg') {
+    if (!isNarrow() && appRoot && appRoot.isConnected && appRoot.querySelector('#ka-sync-pop')) {
+      if (moreOpen && APP.cfgTab === 'money') {
+        moreOpen = false;
+      } else {
+        APP.profPopOpen = false;
+        const pp = appRoot.querySelector('#ka-prof-pop');
+        const pb = appRoot.querySelector('#ka-prof-btn');
+        if (pp) pp.hidden = true;
+        if (pb) pb.classList.remove('on');
+        APP.cfgTab = 'money';
+        moreOpen = true;
+        loadCfgDraft();
+      }
+      forceRender = true; scan();
+      if (moreOpen) { const i = document.getElementById('kcs-prev'); if (i) i.focus(); }
+    } else {
+      setOpen = !setOpen;
+      if (setOpen) loadCfgDraft(); else setErr = '';
+      forceRender = true; scan();
+      if (setOpen) { const i = document.getElementById('kcs-prev'); if (i) i.focus(); }
+    }
+  }
+  else if (a === 'cfg-close') {
+    setOpen = false; setErr = '';
+    if (!isNarrow() && moreOpen && APP.cfgTab === 'money') moreOpen = false;
+    forceRender = true; scan();
+  }
   else if (a === 'cfg-cur') {
     setDate = todayStr(); setErr = '';
     if (st.u.cur) { setVal = String(st.u.cur.n); setEx = ''; } else setErr = '현재 댓글 수를 아직 읽지 못해 정산일만 채웠어요';
