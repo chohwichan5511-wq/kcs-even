@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.43",
-    "updatedAt":  "2026-12-29T18:24:52+09:00",
-    "notes":  "사원증 프로필 팝오버 상단 문구 제거, 닉네임 확대(18px → 21px), 등급 배지를 닉네임 아래로 배치",
+    "version":  "1.58.44",
+    "updatedAt":  "2026-12-29T18:33:37+09:00",
+    "notes":  "PC 우측 전체 너비 표 유지하면서 내부 좌우 여백(28px)·헤더 상하 패딩(13px)·상단 고정 헤더 적용",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
