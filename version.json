@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.46",
-    "updatedAt":  "2026-12-29T18:38:01+09:00",
-    "notes":  "PC 메인창 좌측 구역과 우측 게시글 구역 사이 간격 추가(gap: 20px)",
+    "version":  "1.58.47",
+    "updatedAt":  "2026-12-29T18:47:21+09:00",
+    "notes":  "PC 메인 게시판을 커리어리 스타일 자동 2~3열 카드 그리드(2안 기반 + 상단 빨강·노랑·파랑 라인, 제목 위 말머리 배지, 작성자 확대, 본문·첨부사진 미리보기)로 전면 업그레이드",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
