@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.49",
-    "updatedAt":  "2026-12-29T18:54:28+09:00",
-    "notes":  "카드 그리드 3색(빨강·노랑·초록) 전체 윤곽선(1.5px) 및 연한 상단 그라데이션 배경 적용",
+    "version":  "1.58.50",
+    "updatedAt":  "2026-12-29T18:56:17+09:00",
+    "notes":  "카드 그리드 3색 윤곽선 농도를 더 선명하게 조정",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
