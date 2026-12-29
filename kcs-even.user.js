@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      1.58.18
+// @version      1.58.19
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.18';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.19';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -817,14 +817,17 @@ try {
     if (rawAi) fromLsAi = true;
   }
   if (rawAi) AI_CFG = Object.assign(AI_CFG, JSON.parse(rawAi));
-  /* 기존 localStorage에 남아있던 평문 Gemini API 키를 GM 저장소로 이전하고 localStorage에서는 제거 */
+  const keepLsKey = (typeof IS_SAFARI_MOBILE !== 'undefined' && IS_SAFARI_MOBILE);
+  /* 기존 localStorage에 남아있던 평문 Gemini API 키를 GM 저장소로 이전 (iOS Safari는 GM 저장소 불안정/비동기 이슈로 localStorage 백업 유지) */
   if (hasGM && fromLsAi && AI_CFG.apiKey) {
     try {
       GM_setValue(AI_CFG_KEY, JSON.stringify(AI_CFG));
-      const safeLs = Object.assign({}, AI_CFG, { apiKey: '' });
-      localStorage.setItem(AI_CFG_KEY, JSON.stringify(safeLs));
+      if (!keepLsKey) {
+        const safeLs = Object.assign({}, AI_CFG, { apiKey: '' });
+        localStorage.setItem(AI_CFG_KEY, JSON.stringify(safeLs));
+      }
     } catch (e) {}
-  } else if (hasGM) {
+  } else if (hasGM && !keepLsKey) {
     try {
       const lsRaw = localStorage.getItem(AI_CFG_KEY);
       if (lsRaw && lsRaw.includes('"apiKey"') && !lsRaw.includes('"apiKey":""')) {
@@ -835,6 +838,24 @@ try {
         }
       }
     } catch (e) {}
+  }
+  /* iOS Safari(Userscripts/Stay) 비동기 GM.getValue 보정 로드 */
+  if (!AI_CFG.apiKey && typeof GM !== 'undefined' && typeof GM.getValue === 'function') {
+    Promise.resolve(GM.getValue(AI_CFG_KEY, '')).then(v => {
+      if (typeof v !== 'string' || !v || AI_CFG.apiKey) return;
+      try {
+        const parsed = JSON.parse(v);
+        if (parsed && parsed.apiKey) {
+          AI_CFG = Object.assign(AI_CFG, parsed);
+          if (keepLsKey) { try { localStorage.setItem(AI_CFG_KEY, JSON.stringify(AI_CFG)); } catch (e) {} }
+          try { if (typeof renderCurrentPanel === 'function') renderCurrentPanel(); } catch (e) {}
+          try {
+            const mCur = location.pathname.match(/\/articles\/(\d+)/) || location.search.match(/articleid=(\d+)/);
+            if (mCur && typeof loadArtSummary === 'function') loadArtSummary(mCur[1], false);
+          } catch (e) {}
+        }
+      } catch (e) {}
+    }).catch(() => {});
   }
 } catch (e) {}
 if (!AI_CFG.model || typeof AI_CFG.model !== 'string' || !isUsableTextAiModel(AI_CFG.model)) { AI_CFG.model = 'gemini-2.5-flash'; }
@@ -910,9 +931,11 @@ function saveAiCfg() {
     : AI_CFG;
   const v = JSON.stringify(toSave);
   try { if (hasGM) GM_setValue(AI_CFG_KEY, v); } catch (e) {}
-  /* 보안: 호스트 페이지 localStorage에는 API 키를 제외하고 설정만 저장 */
+  try { if (typeof GM !== 'undefined' && typeof GM.setValue === 'function') Promise.resolve(GM.setValue(AI_CFG_KEY, v)).catch(() => {}); } catch (e) {}
+  /* 보안: 호스트 페이지 localStorage에는 API 키를 제외하고 설정만 저장 (단, iOS Safari는 GM 저장소 이슈로 백업 유지) */
   try {
-    const lsSafe = hasGM ? Object.assign({}, toSave, { apiKey: '' }) : toSave;
+    const keepLsKey = (typeof IS_SAFARI_MOBILE !== 'undefined' && IS_SAFARI_MOBILE);
+    const lsSafe = (hasGM && !keepLsKey) ? Object.assign({}, toSave, { apiKey: '' }) : toSave;
     localStorage.setItem(AI_CFG_KEY, JSON.stringify(lsSafe));
   } catch (e) {}
 }
@@ -2118,17 +2141,22 @@ async function fetchGeminiModels(force) {
     let pageToken = '';
     for (let pg = 0; pg < 5; pg++) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000${pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : ''}`;
+      const fetchUrl = `${url}&key=${encodeURIComponent(key)}`;
+      const viaFetch = () => fetch(fetchUrl, { method: 'GET' })
+        .then(r => r.text().then(t => ({ status: r.status, text: t })));
       const res = await new Promise((ok, no) => {
         if (gx) {
-          gx({
-            method: 'GET', url, timeout: 25000, headers: hdrs,
-            onload: r => ok({ status: r.status, text: r.responseText || '' }),
-            onerror: () => no(new Error('NETWORK_ERR')),
-            ontimeout: () => no(new Error('TIMEOUT_ERR'))
-          });
+          const fallback = () => viaFetch().then(ok).catch(() => no(new Error('NETWORK_ERR')));
+          try {
+            gx({
+              method: 'GET', url, timeout: 25000, headers: hdrs,
+              onload: r => (r && r.status) ? ok({ status: r.status, text: r.responseText || '' }) : fallback(),
+              onerror: fallback,
+              ontimeout: fallback
+            });
+          } catch (e) { fallback(); }
         } else {
-          fetch(url, { method: 'GET', headers: hdrs })
-            .then(r => r.text().then(t => ok({ status: r.status, text: t }))).catch(() => no(new Error('NETWORK_ERR')));
+          viaFetch().then(ok).catch(() => no(new Error('NETWORK_ERR')));
         }
       });
       let j = null;
@@ -2222,21 +2250,27 @@ async function callGemini({ parts, systemText, model, jsonMode, kind, _fallback,
   if (useJsonMode) body.generationConfig = { responseMimeType: 'application/json' };
 
   const hdrs = { 'Content-Type': 'application/json', 'x-goog-api-key': key };
+  const fetchUrl = `${url}?key=${encodeURIComponent(key)}`;
+  const bodyStr = JSON.stringify(body);
   const gx = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest : (typeof GM !== 'undefined' && GM.xmlHttpRequest ? GM.xmlHttpRequest : null);
   let res;
   try {
     res = await new Promise((ok, no) => {
+      const viaFetch = () => fetch(fetchUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: bodyStr })
+        .then(r => r.text().then(t => ({ status: r.status, text: t })));
       if (gx) {
-        gx({
-          method: 'POST', url, data: JSON.stringify(body), timeout: 300000, /* 지연되어도 끊기지 않도록 5분 대기 */
-          headers: hdrs,
-          onload: r => ok({ status: r.status, text: r.responseText || '' }),
-          onerror: () => no(new Error('NETWORK_ERR')),
-          ontimeout: () => no(new Error('TIMEOUT_ERR'))
-        });
+        const fallback = () => viaFetch().then(ok).catch(() => no(new Error('NETWORK_ERR')));
+        try {
+          gx({
+            method: 'POST', url, data: bodyStr, timeout: 300000, /* 지연되어도 끊기지 않도록 5분 대기 */
+            headers: hdrs,
+            onload: r => (r && r.status) ? ok({ status: r.status, text: r.responseText || '' }) : fallback(),
+            onerror: fallback,
+            ontimeout: () => no(new Error('TIMEOUT_ERR'))
+          });
+        } catch (e) { fallback(); }
       } else {
-        fetch(url, { method: 'POST', headers: hdrs, body: JSON.stringify(body) })
-          .then(r => r.text().then(t => ok({ status: r.status, text: t }))).catch(() => no(new Error('NETWORK_ERR')));
+        viaFetch().then(ok).catch(() => no(new Error('NETWORK_ERR')));
       }
     });
   } catch (err) {
@@ -6150,13 +6184,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6196,7 +6230,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6305,7 +6339,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '1.58.18';
+      const cur = normVerStr(SCRIPT_VER) || '1.58.19';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6330,7 +6364,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.18';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.19';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6379,7 +6413,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6395,7 +6429,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6407,7 +6441,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.19';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6739,7 +6773,7 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '1.58.18', bestV = bestVerOf();
+  const curV = normVerStr(SCRIPT_VER) || '1.58.19', bestV = bestVerOf();
   const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
