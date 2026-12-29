@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.0.2
+// @version      2.0.3
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.0.2';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.0.3';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.3';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.0.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.3';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.0.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.3';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6358,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.0.2';
+      const cur = normVerStr(SCRIPT_VER) || '2.0.3';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6383,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.0.2';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.0.3';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6432,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.3';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6448,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.3';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6460,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.3';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6792,7 +6792,7 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '2.0.2', bestV = bestVerOf();
+  const curV = normVerStr(SCRIPT_VER) || '2.0.3', bestV = bestVerOf();
   const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
@@ -7347,7 +7347,12 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 /* 커리어리 스타일 PC 카드 지그재그(매소너리) — 업로드 순 좌→우 자동 1~3열 */
 .ka-grid{display:flex;align-items:flex-start;gap:22px}
 .ka-gcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:22px}
-.ka-gcard{position:relative;display:flex;flex-direction:column;gap:16px;width:100%;box-sizing:border-box;margin:0;background:#fff;border:1px solid #e7ebf0;border-radius:18px;padding:22px 22px 18px;box-shadow:0 1px 4px rgba(15,23,42,.03);transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s ease,border-color .18s ease,opacity .14s ease;overflow:hidden}
+.ka-gcard{position:relative;display:flex;flex-direction:column;gap:16px;width:100%;box-sizing:border-box;margin:0;background:#fff;border:1px solid #e7ebf0;border-radius:18px;padding:22px 22px 18px;box-shadow:0 1px 4px rgba(15,23,42,.03);transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s ease,border-color .18s ease,opacity .14s ease;overflow:hidden;animation:ka-card-in .32s cubic-bezier(.22,1,.36,1) backwards;animation-delay:var(--gc-d,0ms)}
+@keyframes ka-card-in{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes ka-skel-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes ka-gc-fade{from{opacity:0}to{opacity:1}}
+#ka-board-slot{transition:opacity .18s ease}
+#ka-board-slot.is-loading{opacity:.42;pointer-events:none}
 .ka-gcard:hover{transform:translateY(-3px);z-index:2;border-color:#d4dce6;box-shadow:0 10px 26px rgba(15,23,42,.08)}
 .ka-gcard.s0{border:1px solid rgba(224,62,62,.28)!important;background:linear-gradient(180deg,#fff3f3 0%,#ffffff 62%)}
 .ka-gcard.s1{border:1px solid rgba(230,168,0,.36)!important;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 62%)}
@@ -7373,11 +7378,15 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .ka-gcard.ka-odd .ka-gc-tit{font-weight:600;color:#4e5968}
 .ka-gc-body{position:relative;font-size:13px;color:#4e5968;line-height:1.58;min-height:42px;max-height:84px;overflow:hidden;word-break:break-word;white-space:pre-line}
 .ka-gc-body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;background:linear-gradient(to bottom,rgba(255,255,255,0),#fff 92%);pointer-events:none}
-.ka-gc-body.loading{color:#adb5bd;font-size:12px}
+.ka-gc-body.loading{display:flex;flex-direction:column;gap:7px;min-height:42px;padding-top:2px}
+.ka-gc-body.reveal{animation:ka-gc-fade .26s ease both}
+.ka-gc-skel{display:block;height:12px;width:100%;border-radius:6px;background:linear-gradient(90deg,#f1f3f6 25%,#e7ebf0 50%,#f1f3f6 75%);background-size:200% 100%;animation:ka-skel-shimmer 1.35s ease-in-out infinite}
+.ka-gc-skel.s{width:68%}
 .ka-gc-body.loading::after,.ka-gc-body.empty::after{display:none}
 .ka-gc-body.empty{color:#adb5bd;font-size:12px;min-height:20px}
 .ka-gc-thumb{width:100%;height:124px;border-radius:10px;overflow:hidden;background:#f4f6f9;border:1px solid #eef1f5;margin-top:4px}
-.ka-gc-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ka-gc-thumb img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .28s ease}
+.ka-gc-thumb img.loaded{opacity:1}
 .ka-gc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:14px;border-top:1px solid #f2f4f6;font-size:11.5px;color:#8b95a1;font-variant-numeric:tabular-nums}
 .ka-gcard .kcs-holder .kcs-bar{gap:2px;padding:2px 4px}
 .ka-gcard .kcs-holder .kcs-bar button{width:17px!important;min-width:17px!important;max-width:17px!important;height:17px!important;min-height:17px!important;max-height:17px!important}
@@ -18617,9 +18626,11 @@ async function hydrateBoardCardPreviews(ids) {
   const seq = ++_cardHydrateSeq;
   const targets = (ids || []).filter(id => id && (typeof BODY_CACHE === 'undefined' || BODY_CACHE[id] === undefined));
   if (!targets.length || typeof fetchArticleMeta !== 'function') return;
-  for (let i = 0; i < targets.length; i += 5) {
+  const batchSize = 6;
+  for (let i = 0; i < targets.length; i += batchSize) {
     if (seq !== _cardHydrateSeq || !appRoot.isConnected) return;
-    const batch = targets.slice(i, i + 5);
+    const batch = targets.slice(i, i + batchSize);
+    const updates = [];
     await Promise.all(batch.map(async id => {
       try {
         const meta = await fetchArticleMeta(id);
@@ -18631,20 +18642,42 @@ async function hydrateBoardCardPreviews(ids) {
         }
         const firstImg = meta && Array.isArray(meta.imgs) && meta.imgs.length ? String(meta.imgs[0] || '') : '';
         if (firstImg) CARD_IMG_CACHE[id] = firstImg;
-        const bodyEl = appRoot.querySelector(`[data-gc-body="${CSS.escape(String(id))}"]`);
-        if (bodyEl) {
-          bodyEl.className = body ? 'ka-gc-body' : 'ka-gc-body empty';
-          bodyEl.textContent = body ? body.slice(0, 220) : '본문 내용 없음';
-        }
-        if (firstImg) {
-          const imgWrap = appRoot.querySelector(`[data-gc-img="${CSS.escape(String(id))}"]`);
-          if (imgWrap) {
-            imgWrap.hidden = false;
-            imgWrap.innerHTML = `<img src="${esc(firstImg)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
-          }
-        }
+        updates.push({ id, body, firstImg });
       } catch (e) {}
     }));
+    if (seq !== _cardHydrateSeq || !appRoot.isConnected) return;
+    if (updates.length) {
+      await new Promise(resolve => requestAnimationFrame(() => {
+        if (seq !== _cardHydrateSeq || !appRoot.isConnected) { resolve(); return; }
+        updates.forEach(({ id, body, firstImg }) => {
+          const escId = CSS.escape(String(id));
+          const bodyEl = appRoot.querySelector(`[data-gc-body="${escId}"]`);
+          if (bodyEl) {
+            bodyEl.className = body ? 'ka-gc-body reveal' : 'ka-gc-body empty reveal';
+            bodyEl.textContent = body ? body.slice(0, 220) : '본문 내용 없음';
+          }
+          if (firstImg) {
+            const imgWrap = appRoot.querySelector(`[data-gc-img="${escId}"]`);
+            if (imgWrap) {
+              imgWrap.hidden = false;
+              const img = document.createElement('img');
+              img.alt = '';
+              img.loading = 'lazy';
+              img.decoding = 'async';
+              img.referrerPolicy = 'no-referrer';
+              img.addEventListener('load', () => img.classList.add('loaded'), { once: true });
+              img.addEventListener('error', () => { imgWrap.hidden = true; }, { once: true });
+              img.src = firstImg;
+              if (img.complete && img.naturalWidth > 0) img.classList.add('loaded');
+              imgWrap.innerHTML = '';
+              imgWrap.appendChild(img);
+            }
+          }
+        });
+        resolve();
+      }));
+    }
+    if (i >= batchSize * 2) await new Promise(r => setTimeout(r, 20));
   }
 }
 const SLOT_KEYS = { prof: '', menus: '', board: '', mbar: '', mbadge: '' };
@@ -18905,11 +18938,12 @@ function renderAppBoard(force) {
       const rowHref = esc(APP.searchMode ? withNoAiParam(artHref(id)) : artHref(id));
       const cachedBody = typeof BODY_CACHE !== 'undefined' && BODY_CACHE[id] !== undefined ? String(BODY_CACHE[id] || '').trim() : null;
       const bodyCls = cachedBody === null ? 'ka-gc-body loading' : (cachedBody ? 'ka-gc-body' : 'ka-gc-body empty');
-      const bodyTxt = cachedBody === null ? '본문 불러오는 중…' : (cachedBody ? esc(cachedBody.slice(0, 220)) : '본문 내용 없음');
+      const bodyTxt = cachedBody === null ? '<span class="ka-gc-skel"></span><span class="ka-gc-skel s"></span>' : (cachedBody ? esc(cachedBody.slice(0, 220)) : '본문 내용 없음');
       const cachedImg = (typeof CARD_IMG_CACHE !== 'undefined' && CARD_IMG_CACHE[id]) ? CARD_IMG_CACHE[id] : '';
-      const imgSlot = cachedImg ? `<div class="ka-gc-thumb" data-gc-img="${sid}"><img src="${esc(cachedImg)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>` : `<div class="ka-gc-thumb" data-gc-img="${sid}" hidden></div>`;
+      const imgSlot = cachedImg ? `<div class="ka-gc-thumb" data-gc-img="${sid}"><img class="loaded" src="${esc(cachedImg)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>` : `<div class="ka-gc-thumb" data-gc-img="${sid}" hidden></div>`;
       const viewsTxt = it.r !== undefined ? `조회 ${esc(String(it.r))}` : '';
-      return `<article class="${cls}" data-gc-id="${sid}" data-gc-idx="${idx}">` +
+      const staggerMs = Math.min(idx, 12) * 24;
+      return `<article class="${cls}" data-gc-id="${sid}" data-gc-idx="${idx}" style="--gc-d:${staggerMs}ms">` +
         `<div class="ka-gc-top"><div class="ka-gc-who"><span class="ka-gc-ava">${avCh}</span><div class="ka-gc-who-meta"><span class="ka-gc-author">${esc(author)}</span><span class="ka-gc-time">${fmtShortTime(it.t)}</span></div></div><span class="ka-gc-id">#${sid}</span></div>` +
         `<a class="ka-gc-link" href="${rowHref}" target="_blank" rel="noopener" title="${esc(it.sub)}"><div class="ka-gc-tit">${esc(it.sub)}${hd ? ' ' + hd : ''}</div><div class="${bodyCls}" data-gc-body="${sid}">${bodyTxt}</div>${imgSlot}</a>` +
         `<div class="ka-gc-foot"><div class="ka-gc-meta">${viewsTxt ? `<span>${viewsTxt}</span>` : ''}${aiB}${cmt}${like}</div>${barCell}</div>` +
@@ -18955,14 +18989,16 @@ function renderAppBoard(force) {
       ${APP.searchMode ? `<div class="ka-btop"><div class="ka-btit"><span>검색 결과 "${esc(APP.query)}"</span><span class="ka-bsub">${esc(searchSubTxt)}</span></div><div class="ka-bact"><button type="button" class="ka-pill-btn" data-ka="toggle-search-scope" title="글+댓글 / 제목 전환">${esc(searchScopeLabel(APP.searchScope))} ⇄</button><button type="button" class="ka-pill-btn" data-ka="toggle-search-all">${APP.searchAll ? '내 질문만' : '전체 글 보기'}</button><button type="button" class="ka-pill-btn" data-ka="clear-search">목록으로</button></div></div>` : ''}
       ${listBodyHTML}
       ${pager}`;
+    const boardSlotEl = appRoot.querySelector('#ka-board-slot');
+    if (boardSlotEl) boardSlotEl.classList.toggle('is-loading', !!APP.loading);
     const _prevAppSc = appRoot.scrollTop;
-    if (setSlot(appRoot.querySelector('#ka-board-slot'), boardHTML) && _prevAppSc > 0 && Math.abs(appRoot.scrollTop - _prevAppSc) > 2) {
+    if (setSlot(boardSlotEl, boardHTML) && _prevAppSc > 0 && Math.abs(appRoot.scrollTop - _prevAppSc) > 2) {
       appRoot.scrollTop = _prevAppSc;
     }
     if (!narrowBoard && prepared.length) {
       bindBoardCardResize();
       reflowBoardCardGrid();
-      hydrateBoardCardPreviews(prepared.map(x => x.id));
+      if (!APP.loading) hydrateBoardCardPreviews(prepared.map(x => x.id));
     }
   }
 
@@ -19913,7 +19949,9 @@ document.addEventListener('click', e => {
       save(); renderAppBoard(); if (curArtId()) renderArtApp(true); scan();
     } else if (kap !== undefined) {
       loadAppPage(+kap, true);
-      appRoot.scrollTo({ top: 0, behavior: 'smooth' });
+      const mainPane = appRoot.querySelector('.ka-wrap > main');
+      if (mainPane && mainPane.scrollTop > 0) mainPane.scrollTo({ top: 0, behavior: 'smooth' });
+      else appRoot.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (ka === 'open-my-prof') {
       closeMobDrawer();
       if (APP.profPopOpen) {
