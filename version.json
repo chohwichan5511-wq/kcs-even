@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.40",
-    "updatedAt":  "2026-12-29T18:16:06+09:00",
-    "notes":  "PC 메인창 투톤 영역 분리를 3안(좌측 #f2f4f7 + 안쪽 소프트 그림자 / 우측 #f9fafb)으로 개선",
+    "version":  "1.58.41",
+    "updatedAt":  "2026-12-29T18:18:22+09:00",
+    "notes":  "PC 메인창 우측 게시판 카드 테두리·둥근 모서리·바깥 여백 제거 (전체 너비 표만 깔끔하게 표시)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
