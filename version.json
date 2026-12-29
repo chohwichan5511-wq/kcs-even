@@ -1,1 +1,1 @@
-{"version":"2.2.4","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"모바일 카드 상하 여백(20px·내부 패딩) 및 글씨 크기 확대 (PC 영향 없음)"}
+{"version":"2.3.0","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"모바일 상단 바 제거 및 하단 독 메뉴(배지 포함) 통합, 드로어 내 프로필(사원증)·설정·다운로드 창 PC 동일 구성"}
