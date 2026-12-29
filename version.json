@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.44",
-    "updatedAt":  "2026-12-29T18:33:37+09:00",
-    "notes":  "PC 우측 전체 너비 표 유지하면서 내부 좌우 여백(28px)·헤더 상하 패딩(13px)·상단 고정 헤더 적용",
+    "version":  "1.58.45",
+    "updatedAt":  "2026-12-29T18:35:38+09:00",
+    "notes":  "v1.58.44의 표 내부 여백·고정 헤더 변경 되돌림 (v1.58.43 상태로 복원)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
