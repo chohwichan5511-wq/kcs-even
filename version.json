@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.15",
-    "updatedAt":  "2026-12-29T14:50:40+09:00",
-    "notes":  "AI 질문 요약 제목 굵기 Bold(700)로 조정",
+    "version":  "1.58.16",
+    "updatedAt":  "2026-12-29T14:59:35+09:00",
+    "notes":  "전체 폰트 굵기 정돈: ExtraBold 11곳을 Bold(700) / SemiBold(600)로 조정",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
