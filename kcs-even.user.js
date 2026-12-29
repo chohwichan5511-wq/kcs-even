@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.1.3
+// @version      2.1.4
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.3';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.4';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6358,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.1.3';
+      const cur = normVerStr(SCRIPT_VER) || '2.1.4';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6383,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.3';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.4';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6432,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6448,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6460,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -17966,14 +17966,14 @@ function extractNativeSidebar() {
     }
   }
   const root = scope || document.body;
-  /* 회원 수 및 채팅 링크 추출 */
+  /* 회원 수 추출 */
   if (scope) {
     const txt = scope.textContent || '';
     const mm = txt.match(/([0-9]{1,3}(?:,[0-9]{3})+)\s*(?:명|초대)?/);
     if (mm && !APP.memberCnt) APP.memberCnt = mm[1];
     scope.querySelectorAll('a[href]').forEach(a => {
       const t = (a.textContent || '').replace(/\s+/g, '');
-      if (!APP.chatHref && /카페채팅/.test(t)) APP.chatHref = a.href;
+      /* 카페채팅 링크 제거됨 */
     });
   }
   root.querySelectorAll('a[href]').forEach(a => {
@@ -18746,7 +18746,6 @@ function renderAppBoard(force) {
   }
   const u = st.u;
   const cur = u.cur ? u.cur.n : undefined;
-  const writeUrl = 'https://cafe.naver.com/ca-fe/cafes/26860714/articles/write?boardType=L';
   const artHref = id => MOBILE ? `https://m.cafe.naver.com/ca-fe/web/cafes/${CAFE}/articles/${id}` : `https://cafe.naver.com/f-e/cafes/${CAFE}/articles/${id}`;
 
   const listUrl = MOBILE ? `https://m.cafe.naver.com/ca-fe/web/cafes/${CAFE}/menus/${MENU}` : `https://cafe.naver.com/f-e/cafes/${CAFE}/menus/${MENU}`;
@@ -18839,7 +18838,7 @@ function renderAppBoard(force) {
   const nick = mp.nick || '실무조교';
   const lvl = mp.level || '감정평가사';
   const cmtVal = cur !== undefined ? cur : mp.cmt;
-  const profKey = `${nick}|${lvl}|${mp.img || ''}|${mp.visit}|${mp.art}|${cmtVal}|${mp.like}|${APP.chatHref || ''}`;
+  const profKey = `${nick}|${lvl}|${mp.img || ''}|${mp.visit}|${mp.art}|${cmtVal}|${mp.like}`;
   if (force || SLOT_KEYS.prof !== profKey) {
     SLOT_KEYS.prof = profKey;
     const avaHTML = mp.img
@@ -18854,10 +18853,6 @@ function renderAppBoard(force) {
         <button type="button" class="ka-pcell" data-ka="open-my-prof" data-tab="articles" title="내가 쓴 게시글 보기"><span class="k">게시글</span><span class="v">${mp.art !== undefined ? mp.art.toLocaleString('ko-KR') : '—'}</span></button>
         <button type="button" class="ka-pcell" data-ka="open-my-prof" data-tab="comments" title="내가 쓴 댓글 보기"><span class="k">댓글</span><span class="v">${cmtVal !== undefined ? cmtVal.toLocaleString('ko-KR') : '—'}</span></button>
         <div class="ka-pcell"><span class="k">좋아요</span><span class="v">${mp.like !== undefined ? mp.like.toLocaleString('ko-KR') : '—'}</span></div>
-      </div>
-      <div class="ka-sbtns">
-        <a class="ka-sbtn pri" href="${writeUrl}">카페 글쓰기</a>
-        <a class="ka-sbtn sub" href="https://talk.cafe.naver.com/channels" target="_blank" rel="noopener">카페 채팅</a>
       </div>`;
     const profPcHTML = `<div class="ka-card ka-prof-card ka-id-card">
       <div class="ka-id-top">
