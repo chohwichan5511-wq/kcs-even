@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      1.58.17
+// @version      1.58.18
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.17';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.18';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -3895,7 +3895,27 @@ function dedupePreCutoffDuplicates(items, opts) {
       || toTs(dbMap[id] && dbMap[id].t)
       || 0;
   };
-  const isNewerEntry = (a, b) => {
+  const getWriterOf = x => {
+    const id = String((x && x.it && x.it.id) || '');
+    return (x && x.it && x.it.w) || (apiMap[id] && apiMap[id].w) || (simExtra[id] && simExtra[id].w) || (dbMap[id] && dbMap[id].w) || '';
+  };
+  const getCmtOf = x => {
+    const id = String((x && x.it && x.it.id) || '');
+    return Math.max(
+      +((x && x.it && x.it.c) || 0) || 0,
+      +((apiMap[id] && apiMap[id].c) || 0) || 0,
+      +((simExtra[id] && simExtra[id].c) || 0) || 0,
+      +((dbMap[id] && dbMap[id].c) || 0) || 0
+    );
+  };
+  /* 우선순위: 1) 유감사·실무조교 작성 글 2) 댓글(답변) 있는 글 3) 최신 글번호/작성일 */
+  const isBetterDupEntry = (a, b) => {
+    const sa = isStaffWriterNick(getWriterOf(a)) ? 1 : 0;
+    const sb = isStaffWriterNick(getWriterOf(b)) ? 1 : 0;
+    if (sa !== sb) return sa > sb;
+    const ca = getCmtOf(a) > 0 ? 1 : 0;
+    const cb = getCmtOf(b) > 0 ? 1 : 0;
+    if (ca !== cb) return ca > cb;
     if (a.numId > 0 && b.numId > 0 && a.numId !== b.numId) return a.numId > b.numId;
     if (a.t !== b.t) return a.t > b.t;
     return a.numId > b.numId;
@@ -3931,7 +3951,7 @@ function dedupePreCutoffDuplicates(items, opts) {
       if (!(cNumId > 0)) continue;
       const cand = { it: Object.assign({ id: cid }, c), t: ct, numId: cNumId };
       const prev = extBest.get(k);
-      if (!prev || isNewerEntry(cand, prev)) extBest.set(k, cand);
+      if (!prev || isBetterDupEntry(cand, prev)) extBest.set(k, cand);
     }
   };
   considerExt(dbMap);
@@ -3958,7 +3978,7 @@ function dedupePreCutoffDuplicates(items, opts) {
 
     let best = pool[0];
     for (let i = 1; i < pool.length; i++) {
-      if (isNewerEntry(pool[i], best)) best = pool[i];
+      if (isBetterDupEntry(pool[i], best)) best = pool[i];
     }
     const winId = String(best.it.id || '');
     const metaRef = Object.assign({}, dbMap[winId] || {}, simExtra[winId] || {}, apiMap[winId] || {});
@@ -6130,13 +6150,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6176,7 +6196,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6285,7 +6305,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '1.58.17';
+      const cur = normVerStr(SCRIPT_VER) || '1.58.18';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6310,7 +6330,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.17';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.18';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6359,7 +6379,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6375,7 +6395,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6387,7 +6407,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.17';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.18';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6719,7 +6739,7 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '1.58.17', bestV = bestVerOf();
+  const curV = normVerStr(SCRIPT_VER) || '1.58.18', bestV = bestVerOf();
   const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
@@ -12383,7 +12403,7 @@ async function enrichSddSnippets(items, seq, kw) {
           }
         }
       }
-      if (meta && meta.t) needDedupeRerender = true;
+      if (meta && (meta.t || meta.sub || (meta.w && isStaffWriterNick(meta.w)) || meta.c > 0)) needDedupeRerender = true;
       const el = sddEl.querySelector(`[data-sdd-snip="${id}"]`);
       if (el) {
         const snip = sddExtractSnippet(BODY_CACHE[id], kw);
@@ -12398,7 +12418,7 @@ async function enrichSddSnippets(items, seq, kw) {
   }
   if (needDedupeRerender && alive() && SDD.open && seq === SDD.seq) {
     const deduped = dedupePreCutoffDuplicates(SDD.items);
-    if (deduped.length !== SDD.items.length || deduped.some((x, idx) => String(x.id) !== String(SDD.items[idx].id) || (x._forcedOk && !SDD.items[idx]._forcedOk))) {
+    if (deduped.length !== SDD.items.length || deduped.some((x, idx) => String(x.id) !== String(SDD.items[idx].id) || (x._forcedOk && !SDD.items[idx]._forcedOk) || (x.w !== SDD.items[idx].w))) {
       SDD.items = deduped;
       const scNow = sddEl.querySelector('.ka-sdd-cards');
       renderSearchDropdown(scNow ? scNow.scrollTop : (SDD.scrollTop || 0));
