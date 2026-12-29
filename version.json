@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.16",
-    "updatedAt":  "2026-12-29T14:59:35+09:00",
-    "notes":  "전체 폰트 굵기 정돈: ExtraBold 11곳을 Bold(700) / SemiBold(600)로 조정",
+    "version":  "1.58.17",
+    "updatedAt":  "2026-12-29T15:08:58+09:00",
+    "notes":  "메인 게시판(PC·모바일) 및 북마크 게시글 클릭 시 새 탭(target=\"_blank\")으로 열리도록 수정",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
