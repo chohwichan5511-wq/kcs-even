@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.45",
-    "updatedAt":  "2026-12-29T18:35:38+09:00",
-    "notes":  "v1.58.44의 표 내부 여백·고정 헤더 변경 되돌림 (v1.58.43 상태로 복원)",
+    "version":  "1.58.46",
+    "updatedAt":  "2026-12-29T18:38:01+09:00",
+    "notes":  "PC 메인창 좌측 구역과 우측 게시글 구역 사이 간격 추가(gap: 20px)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
