@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.1.4
+// @version      2.1.5
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.4';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.5';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.5';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.5';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.5';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6358,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.1.4';
+      const cur = normVerStr(SCRIPT_VER) || '2.1.5';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6383,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.4';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.5';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6432,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.5';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6448,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.5';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6460,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.5';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6862,7 +6862,7 @@ style.textContent = `
 .kcs-h-today.pos{color:#1b64da}
 .kcs-h-today.loading{display:inline-flex;align-items:center;gap:5px;font-weight:400;color:#333d4b;vertical-align:middle;border-bottom:0;cursor:default}
 .kcs-h-today.loading>span{animation:kcs-today-pulse 1.4s ease-in-out infinite}
-#kcs-today-pop{position:fixed;left:0;top:0;z-index:2147483500;width:304px;max-width:calc(100vw - 24px);background:#fff;color:#191f28;border:1px solid rgba(15,23,42,.1);border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.18),0 2px 8px rgba(15,23,42,.06);padding:9px 12px 10px;font:12px/1.45 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-0.03em;opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .14s ease,transform .14s ease}
+#kcs-today-pop{position:fixed;left:0;top:0;z-index:2147483500;width:286px;max-width:calc(100vw - 24px);background:#fff;color:#191f28;border:1px solid rgba(15,23,42,.1);border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.18),0 2px 8px rgba(15,23,42,.06);padding:9px 12px 10px;font:12px/1.45 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-0.03em;opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .14s ease,transform .14s ease}
 #kcs-today-pop.on{opacity:1;pointer-events:auto;transform:translateY(0)}
 #kcs-today-pop *{box-sizing:border-box}
 .kcs-tp-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:7px;margin-bottom:7px;border-bottom:1px solid #eef1f5;line-height:1.35}
@@ -6873,7 +6873,8 @@ style.textContent = `
 .kcs-tp-re.kcs-spin svg{animation:kcs-spin .8s linear infinite}
 .kcs-tp-re:disabled{opacity:.65;cursor:default}
 .kcs-tp-re:hover:not(:disabled){background:transparent;color:#191f28}
-.kcs-tp-list{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:5px}
+.kcs-tp-list{max-height:240px;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;display:flex;flex-direction:column;gap:5px}
+.kcs-tp-list::-webkit-scrollbar{display:none;width:0;height:0}
 .kcs-tp-row{display:flex;align-items:flex-start;gap:7px;padding:6px 7px;border-radius:9px;background:#f7f8fa;transition:background-color .12s}
 .kcs-tp-row:hover{background:#eef3fb}
 .kcs-tp-time{flex:none;font-size:11px;font-weight:700;color:#3182f6;font-variant-numeric:tabular-nums;margin-top:1px}
