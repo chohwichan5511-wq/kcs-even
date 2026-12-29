@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.48",
-    "updatedAt":  "2026-12-29T18:53:31+09:00",
-    "notes":  "카드 그리드 완료 상단 바 색상을 초록(#1b9664)으로 변경하고 카드 제목 크기 확대(15px → 17px)",
+    "version":  "1.58.49",
+    "updatedAt":  "2026-12-29T18:54:28+09:00",
+    "notes":  "카드 그리드 3색(빨강·노랑·초록) 전체 윤곽선(1.5px) 및 연한 상단 그라데이션 배경 적용",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
