@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.1.7
+// @version      2.1.8
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.7';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.8';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.8';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.8';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.8';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6358,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.1.7';
+      const cur = normVerStr(SCRIPT_VER) || '2.1.8';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6383,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.7';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.8';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6432,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.8';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6448,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.8';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6460,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.8';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6908,6 +6908,7 @@ style.textContent = `
 .kcs-gb-svg{width:100%;height:100%;display:block;overflow:visible}
 .kcs-gb-base{stroke:#edf0f4;stroke-width:1}
 .kcs-gb-prev{fill:none;stroke:#8b95a1;stroke-width:1.6;stroke-dasharray:4 4;stroke-linecap:round;opacity:.78}
+.kcs-gb-trend{fill:none;stroke:#9aa3b2;stroke-width:1.6;stroke-dasharray:3 3;stroke-linecap:round;opacity:.85}
 .kcs-gb-ref-lbl{position:absolute;left:0;transform:translateY(-50%);font-size:10.5px;font-weight:500;color:#6b7684;background:rgba(247,248,250,.96);padding:1px 6px 1px 0;border-radius:4px;line-height:1.25;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kcs-gb-ref-lbl.right{left:auto;right:4px;padding:1px 2px 1px 6px}
 .ka-money-card .kcs-gb-ref-lbl,#ka-msum-slot .kcs-gb-ref-lbl{background:rgba(255,255,255,.96)}
@@ -19404,9 +19405,14 @@ function buildSettlementPaceGraphHTML(curWonNum, lastWon, mon, base, u) {
   const cumWon = cumCmt.map(c => Math.max(0, base + c * 2100));
   cumWon[N - 1] = curWonNum;
 
+  const elapsedForTrend = Math.max(1, N - 1);
+  const paceWonPerDay = (curWonNum - base) / elapsedForTrend;
+  const projWon = Math.max(base, Math.round(base + paceWonPerDay * period.totalDays));
+  const showTrend = N < period.totalDays + 1 && period.totalDays > 1;
+
   const xL = 4, xR = 276, xSpan = xR - xL;
   const yBot = 76, yTop = 18, ySpan = yBot - yTop;
-  const allWons = cumWon.concat([base, curWonNum, lastWon]);
+  const allWons = showTrend ? cumWon.concat([base, curWonNum, lastWon, projWon]) : cumWon.concat([base, curWonNum, lastWon]);
   const rawMax = Math.max(...allWons, base + 2100);
   const minWon = 0;
   const maxWon = Math.max(2100, rawMax);
@@ -19422,6 +19428,7 @@ function buildSettlementPaceGraphHTML(curWonNum, lastWon, mon, base, u) {
   const areaPath = `${nowPath} L ${tx.toFixed(1)} ${yBot} L ${xL} ${yBot} Z`;
 
   const prevY = toY(lastWon);
+  const projY = toY(projWon);
   const todayRawPct = (tx / 280) * 100;
   const todayBottomPx = 82 - ty + 8;
   const prevTopPx = Math.max(8, Math.min(72, prevY));
@@ -19432,7 +19439,11 @@ function buildSettlementPaceGraphHTML(curWonNum, lastWon, mon, base, u) {
     : `저번 달 정산액까지 <b class="neg">${Math.abs(diff).toLocaleString('ko-KR')}원</b> 남았어요`;
   const gradId = 'kcsGbFillGrad_' + (++_gbGradSeq);
   const todaySummary = liveToday !== null ? ` · 오늘 ${liveToday}개` : '';
-  const tip = `이번 달 ${curWonNum.toLocaleString('ko-KR')}원 / 저번 달 ${lastWon.toLocaleString('ko-KR')}원${todaySummary}`;
+  const trendSummary = showTrend ? ` · 추세 예상 ${projWon.toLocaleString('ko-KR')}원` : '';
+  const tip = `이번 달 ${curWonNum.toLocaleString('ko-KR')}원 / 저번 달 ${lastWon.toLocaleString('ko-KR')}원${trendSummary}${todaySummary}`;
+  const trendLineSVG = showTrend
+    ? `<line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${xR}" y2="${projY.toFixed(1)}" class="kcs-gb-trend"/>`
+    : '';
 
   return `<div class="kcs-gb" title="${esc(tip)}">` +
     `<div class="kcs-gb-head">` +
@@ -19443,6 +19454,7 @@ function buildSettlementPaceGraphHTML(curWonNum, lastWon, mon, base, u) {
         `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3182f6" stop-opacity="0.22"/><stop offset="100%" stop-color="#3182f6" stop-opacity="0.01"/></linearGradient></defs>` +
         `<line x1="0" y1="${yBot}" x2="280" y2="${yBot}" class="kcs-gb-base"/>` +
         `<line x1="${xL}" y1="${prevY.toFixed(1)}" x2="${xR}" y2="${prevY.toFixed(1)}" class="kcs-gb-prev"/>` +
+        trendLineSVG +
         `<path d="${areaPath}" fill="url(#${gradId})"/>` +
         `<path d="${nowPath}" class="kcs-gb-now"/>` +
         `<line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${yBot}" class="kcs-gb-tline"/>` +
