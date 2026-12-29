@@ -1,1 +1,1 @@
-{"version":"2.3.6","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"모바일 상단 시계 영역만 상태 색상 채움(#kcs-art-app::before 상단 고정 띠) 및 하단 #f8f9fb 유지"}
+{"version":"2.3.7","url":"https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js","notes":"아이폰 상단 시계 영역 상태 색상 복원 + 하단 고정 #f8f9fb 캡(.kaa-ios-bot-cap)으로 하단 주소창 색상 분리"}
