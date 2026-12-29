@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      1.58.67
+// @version      1.58.68
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.67';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.68';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.67';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.68';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '1.58.67';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.68';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '1.58.67';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.68';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6358,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '1.58.67';
+      const cur = normVerStr(SCRIPT_VER) || '1.58.68';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6383,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.67';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.68';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6432,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.67';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.68';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6448,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.67';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.68';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6460,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.67';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.68';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6792,7 +6792,7 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '1.58.67', bestV = bestVerOf();
+  const curV = normVerStr(SCRIPT_VER) || '1.58.68', bestV = bestVerOf();
   const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
@@ -6853,11 +6853,11 @@ style.textContent = `
 .kcs-tg input:checked+.kcs-sw::after{transform:translateX(16px)}
 /* 정산 요약 카드 (1안 · 토스 히어로 잔액형) */
 .kcs-card{background:#f7f8fa;border-radius:14px;padding:13px 14px;margin-bottom:10px}
-.kcs-h-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.kcs-h-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
 .kcs-h-acts{display:inline-flex;align-items:center;gap:2px;flex:none}
 .kcs-h-lab{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#191f28;letter-spacing:-0.035em}
 .ka-card-ico{width:15px;height:15px;color:#3182f6;flex:none;display:block}
-.kcs-h-amt{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 7px;font-size:21px;font-weight:700;color:#191f28;letter-spacing:-0.04em;line-height:1.25;margin-bottom:10px}
+.kcs-h-amt{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 7px;font-size:21px;font-weight:700;color:#191f28;letter-spacing:-0.04em;line-height:1.25;margin-bottom:6px}
 .kcs-h-amt-v{white-space:nowrap}
 .kcs-h-today{font-size:12px;font-weight:700;color:#1b64da;letter-spacing:-0.025em;white-space:nowrap;cursor:pointer;border-bottom:1px dashed rgba(27,100,218,.45);padding-bottom:1px;transition:opacity .15s,border-color .15s}
 .kcs-h-today:hover{opacity:.85;border-bottom-color:#1b64da}
@@ -6896,20 +6896,20 @@ style.textContent = `
 .kcs-h-chip.blue{background:#eaf2ff;color:#1b64da}
 .kcs-h-time{display:inline-flex;align-items:center;font-size:11px;font-weight:400;color:#8b95a1;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* v1.50.12: 정산액 월간 페이스 누적 라인 그래프 (B안 · 일별 댓글 수 누적) */
-.kcs-gb{margin:2px 0 13px}
-.kcs-gb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.kcs-gb{margin:2px 0 10px}
+.kcs-gb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 .kcs-gb-msg{font-size:12px;font-weight:400;color:#4e5968;line-height:1.35;min-width:0}
 .kcs-gb-msg b{color:#1b64da;font-weight:700;font-variant-numeric:tabular-nums}
 .kcs-gb-msg b.neg{color:#1b64da}
 .kcs-gb-badge{display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:600;padding:2.5px 8px;border-radius:999px;background:#eaf2ff;color:#1b64da;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .kcs-gb-badge.neg{background:#fff0f0;color:#e05252}
-.kcs-gb-svg-wrap{position:relative;width:100%;height:104px}
+.kcs-gb-svg-wrap{position:relative;width:100%;height:82px}
 .kcs-gb-now-lbl{position:absolute;transform:translateX(-50%);font-size:10.5px;font-weight:700;color:#1b64da;background:rgba(247,248,250,.92);padding:1px 5px;border-radius:6px;line-height:1.25;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ka-money-card .kcs-gb-now-lbl,#ka-msum-slot .kcs-gb-now-lbl{background:rgba(255,255,255,.94)}
 .kcs-gb-svg{width:100%;height:100%;display:block;overflow:visible}
 .kcs-gb-base{stroke:#edf0f4;stroke-width:1}
 .kcs-gb-prev{fill:none;stroke:#8b95a1;stroke-width:1.6;stroke-dasharray:4 4;stroke-linecap:round;opacity:.78}
-.kcs-gb-ref-lbl{position:absolute;left:4px;transform:translateY(-50%);font-size:10.5px;font-weight:500;color:#6b7684;background:rgba(247,248,250,.96);padding:1px 6px 1px 2px;border-radius:4px;line-height:1.25;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kcs-gb-ref-lbl{position:absolute;left:0;transform:translateY(-50%);font-size:10.5px;font-weight:500;color:#6b7684;background:rgba(247,248,250,.96);padding:1px 6px 1px 0;border-radius:4px;line-height:1.25;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kcs-gb-ref-lbl.right{left:auto;right:4px;padding:1px 2px 1px 6px}
 .ka-money-card .kcs-gb-ref-lbl,#ka-msum-slot .kcs-gb-ref-lbl{background:rgba(255,255,255,.96)}
 .kcs-gb-now{fill:none;stroke:#3182f6;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
@@ -7180,8 +7180,8 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
   #kcs-app .ka-main-search-bar .ka-search{width:100%;max-width:640px;height:48px;padding:0 18px;background:#fff;border:1px solid #e5e8eb;box-shadow:0 2px 10px rgba(15,23,42,.04)}
   #kcs-app .ka-main-search-bar .ka-search button.ka-sscope{height:32px;padding:0 10px 0 11px;margin:0 3px 0 -9px;font-size:12.5px}
   #kcs-app .ka-main-search-bar .ka-search input{font-size:14.5px}
-  #kcs-app .ka-wrap{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0;grid-template-columns:324px minmax(0,1fr);gap:0;align-items:stretch;overflow:hidden;background:#f8f9fb}
-  #kcs-app .ka-side{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;background:#f2f4f7;border-right:0;box-shadow:inset -12px 0 16px -14px rgba(15,23,42,.14);padding:20px 18px 52px;margin:0;gap:14px;scrollbar-width:none;-ms-overflow-style:none}
+  #kcs-app .ka-wrap{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0;grid-template-columns:300px minmax(0,1fr);gap:0;align-items:stretch;overflow:hidden;background:#f8f9fb}
+  #kcs-app .ka-side{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;background:#f2f4f7;border-right:0;box-shadow:inset -12px 0 16px -14px rgba(15,23,42,.14);padding:18px 16px 48px;margin:0;gap:12px;scrollbar-width:none;-ms-overflow-style:none}
   #kcs-app .ka-side::-webkit-scrollbar{display:none}
   #kcs-app .ka-pc-tools{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:14px;padding:5px;box-shadow:0 1px 4px rgba(15,23,42,.03)}
   #kcs-app .ka-pc-tools .ka-ib{width:100%;height:34px;border-radius:10px;color:#4e5968}
@@ -7195,7 +7195,7 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
   #kcs-app .ka-wrap > main::-webkit-scrollbar{display:none}
   #kcs-app .ka-board{max-width:1360px;margin:0 auto;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
   #kcs-app .ka-btop{background:#fff;border:1px solid #e7ebf0;border-radius:16px;margin-bottom:16px;padding:14px 18px}
-  #kcs-app .ka-mbar{left:324px}
+  #kcs-app .ka-mbar{left:300px}
 }
 /* v1.53.3: PC 좌측 분류창 숨김 (하단 플로팅 독으로 통합) */
 #ka-panel-dock{display:none!important}
@@ -7206,7 +7206,7 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 /* v1.33.0: 독립 정산액 카드(#ka-money-slot) 및 상단 동기화·상세정보 팝오버(#ka-sync-pop) */
 #ka-money-slot{display:block}
 #ka-money-slot:empty{display:none}
-.ka-money-card{padding:14px 15px}
+.ka-money-card{padding:16px 16px}
 .ka-money-card .kcs-h-amt{font-size:22px}
 #ka-money-slot button.kcs-ib,#ka-sync-pop button.kcs-ib,#ka-msync-slot button.kcs-ib{display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;cursor:pointer;transition:background-color .15s,color .15s}
 #ka-money-slot button.kcs-ib svg,#ka-sync-pop button.kcs-ib svg,#ka-msync-slot button.kcs-ib svg{display:block;width:16px;height:16px;pointer-events:none}
@@ -7286,12 +7286,12 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .ka-mfilter{width:100%;height:31px;border:1px solid #e5e8eb;background:#f7f8fa;border-radius:9px;padding:0 9px;font:inherit;font-size:12px;color:#191f28;outline:none;margin-bottom:8px}
 .ka-mfilter:focus{background:#fff;border-color:#3182f6}
 /* PC 전용 최근 7일 게시글·내 답변 통계 그래프 카드 */
-.ka-stat-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:9px}
+.ka-stat-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
 .ka-stat-tit{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#191f28;letter-spacing:-0.035em}
 /* 캐치테이블 스타일 요일별 시간대 평균 그래프 */
-.ka-ct-wrap{position:relative;margin-top:4px;padding-top:2px}
+.ka-ct-wrap{position:relative;margin-top:2px;padding-top:0}
 .ka-ct-stage{position:relative}
-.ka-ct-svg{display:block;width:100%;height:auto;aspect-ratio:250/114;overflow:visible}
+.ka-ct-svg{display:block;width:100%;height:auto;aspect-ratio:250/88;overflow:visible}
 .ka-ct-dot{cursor:pointer;transition:r .14s}
 .ka-ct-hit{cursor:pointer}
 .ka-ct-tip{position:absolute;transform:translate(calc(var(--ax,50%) * -1),-100%);pointer-events:none;background:#fff;border:1.3px solid #3182f6;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600;color:#191f28;white-space:nowrap;box-shadow:0 4px 12px rgba(15,23,42,.1);z-index:5;line-height:1.25}
@@ -7301,20 +7301,20 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .ka-ct-tip.quiet b{color:#4e5968}
 .ka-ct-tip.quiet::after{border-right-color:#b0b8c1;border-bottom-color:#b0b8c1}
 .ka-ct-x{display:flex;justify-content:space-between;padding:4px 2px 0;font-size:10px;color:#8b95a1;font-weight:500;font-variant-numeric:tabular-nums}
-.ka-ct-dows{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:20px;padding:0 1px}
+.ka-ct-dows{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:16px;padding:0 1px}
 .ka-ct-dw{position:relative;display:flex;flex-direction:column;align-items:center}
-.ka-ct-dows button{width:30px;height:30px;padding:0;border-radius:50%;border:1px solid #e5e8eb;background:#fff;color:#333d4b;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;line-height:1;transition:border-color .14s,color .14s,background-color .14s}
+.ka-ct-dows button{width:28px;height:28px;padding:0;border-radius:50%;border:1px solid #e5e8eb;background:#fff;color:#333d4b;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;line-height:1;transition:border-color .14s,color .14s,background-color .14s}
 .ka-ct-dows button:hover{background:#f7f8fa;border-color:#cbd1d9}
 .ka-ct-dows button.on{border:1.6px solid #3182f6;color:#1b64da;font-weight:600;background:#eaf2ff}
-.ka-ct-badge{position:absolute;top:-20px;left:50%;transform:translateX(-50%);background:#3182f6;color:#fff;font-size:8.5px;font-weight:600;padding:2px 5.5px;border-radius:999px;white-space:nowrap;line-height:1.15;pointer-events:none;box-shadow:0 2px 6px rgba(49,130,246,.28)}
+.ka-ct-badge{position:absolute;top:-19px;left:50%;transform:translateX(-50%);background:#3182f6;color:#fff;font-size:8.5px;font-weight:600;padding:2px 5.5px;border-radius:999px;white-space:nowrap;line-height:1.15;pointer-events:none;box-shadow:0 2px 6px rgba(49,130,246,.28)}
 .ka-ct-badge::after{content:"";position:absolute;left:50%;bottom:-3px;transform:translateX(-50%) rotate(45deg);width:5px;height:5px;background:#3182f6}
-.ka-ct-foot{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font-size:11px;color:#6b7684}
+.ka-ct-foot{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px;font-size:11px;color:#6b7684}
 .ka-ct-avg{color:#191f28}
 .ka-ct-allbtn{border:1px solid #e5e8eb;background:#fff;color:#6b7684;border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:600}
 .ka-ct-allbtn.on{border-color:#3182f6;color:#1b64da;font-weight:700;background:#eaf2ff}
 /* 3D 카드 뒤집기 (일별 막대 <-> 시간대별 꺾은선) */
 .ka-card{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;box-shadow:0 2px 10px rgba(15,23,42,.04),0 1px 2px rgba(15,23,42,.03)}
-.ka-scard{padding:14px 15px}
+.ka-scard{padding:16px 16px}
 .ka-sh{font-size:15px;font-weight:700;color:#191f28;letter-spacing:-0.035em;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ka-sh-l{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .ka-stat{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#333d4b;padding:4px 0}
@@ -7478,13 +7478,13 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .kaa-bm-btn svg{width:15px;height:15px}
 .kaa-bm-btn:hover{background:#eaf2ff;color:#1b64da}
 .kaa-bm-btn.on{background:#eaf2ff;color:#3182f6}
-.ka-bm-card{padding:14px 15px!important}
-.ka-bm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.ka-bm-card{padding:16px 16px!important}
+.ka-bm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .ka-bm-head-l{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#191f28;letter-spacing:-0.035em}
 .ka-bm-cnt{font-size:11.5px;font-weight:700;color:#1b64da;background:#eaf2ff;padding:1px 7px;border-radius:999px;line-height:1.45}
 .ka-bm-head-r{display:inline-flex;align-items:center;gap:6px}
 .ka-bm-list{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.ka-bm-item{position:relative;display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:10px;background:#f8f9fb;transition:background-color .12s,opacity .12s,box-shadow .12s}
+.ka-bm-item{position:relative;display:flex;align-items:center;gap:6px;padding:8px 9px;border-radius:10px;background:#f8f9fb;transition:background-color .12s,opacity .12s,box-shadow .12s}
 .ka-bm-item:hover{background:#eef2f7}
 .ka-bm-item.dragging{opacity:.42;background:#eaf2ff}
 .ka-bm-item.drop-above{box-shadow:inset 0 2.5px 0 0 #3182f6}
@@ -17532,7 +17532,7 @@ function compute30DayHourlyStats(dowSel) {
 }
 
 function renderHourlySvg(avgHours, maxHrVal, peakHr, selHr, scopeLabel, dayCount) {
-  const W = 250, H = 114, padT = 18, padB = 10, padX = 7;
+  const W = 250, H = 88, padT = 14, padB = 8, padX = 7;
   const plotW = W - padX * 2, plotH = H - padT - padB;
   const baseY = H - padB;
   const fmtAvg = v => v <= 0 ? '0' : (v >= 10 ? v.toFixed(0) : v.toFixed(1));
@@ -19359,7 +19359,7 @@ function buildSettlementPaceGraphHTML(curWonNum, lastWon, mon, base, u) {
   cumWon[N - 1] = curWonNum;
 
   const xL = 4, xR = 276, xSpan = xR - xL;
-  const yBot = 98, yTop = 24, ySpan = yBot - yTop;
+  const yBot = 76, yTop = 18, ySpan = yBot - yTop;
   const allWons = cumWon.concat([base, curWonNum, lastWon]);
   const rawMax = Math.max(...allWons, base + 2100);
   const minWon = 0;
@@ -19377,9 +19377,9 @@ function buildSettlementPaceGraphHTML(curWonNum, lastWon, mon, base, u) {
 
   const prevY = toY(lastWon);
   const todayRawPct = (tx / 280) * 100;
-  const todayBottomPx = 104 - ty + 9.5;
-  const prevTopPx = Math.max(9, Math.min(93, prevY));
-  const prevRight = todayRawPct < 58 && Math.abs(ty - prevY) < 26;
+  const todayBottomPx = 82 - ty + 8;
+  const prevTopPx = Math.max(8, Math.min(72, prevY));
+  const prevRight = todayRawPct < 58 && Math.abs(ty - prevY) < 22;
 
   const msgHTML = isUp
     ? `저번 달보다 <b>+${diff.toLocaleString('ko-KR')}원</b> 더 쌓였어요`
@@ -19393,7 +19393,7 @@ function buildSettlementPaceGraphHTML(curWonNum, lastWon, mon, base, u) {
       `<span class="kcs-gb-msg">${msgHTML}</span>` +
     `</div>` +
     `<div class="kcs-gb-svg-wrap">` +
-      `<svg class="kcs-gb-svg" viewBox="0 0 280 104" preserveAspectRatio="none">` +
+      `<svg class="kcs-gb-svg" viewBox="0 0 280 82" preserveAspectRatio="none">` +
         `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3182f6" stop-opacity="0.22"/><stop offset="100%" stop-color="#3182f6" stop-opacity="0.01"/></linearGradient></defs>` +
         `<line x1="0" y1="${yBot}" x2="280" y2="${yBot}" class="kcs-gb-base"/>` +
         `<line x1="${xL}" y1="${prevY.toFixed(1)}" x2="${xR}" y2="${prevY.toFixed(1)}" class="kcs-gb-prev"/>` +
