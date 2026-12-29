@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.33",
-    "updatedAt":  "2026-12-29T17:53:11+09:00",
-    "notes":  "PC 메인창 좌측 사이드바(.ka-side)와 우측 게시글(.ka-wrap \u003e main)을 독립 스크롤로 분리하고 스크롤바 숨김 처리",
+    "version":  "1.58.34",
+    "updatedAt":  "2026-12-29T17:54:07+09:00",
+    "notes":  "게시판 표 디자인을 원래 스타일(행 높이 42px, 4px 좌측 바, 기본 3색 배경, 홀수 투명도 해제)로 복원",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
