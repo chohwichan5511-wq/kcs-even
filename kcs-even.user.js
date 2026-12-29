@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      1.58.4
+// @version      1.58.5
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.4';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.5';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6085,6 +6085,8 @@ function normVerStr(v) {
 /* ===== GitHub 원클릭 최신 버전 확인 · 업데이트 · 파일 다운로드 ===== */
 const UPD_OWNER = 'chohwichan5511-wq';
 const UPD_REPO = 'kcs-even';
+const UPD_META_API_URL = `https://api.github.com/repos/${UPD_OWNER}/${UPD_REPO}/contents/version.json?ref=main`;
+const UPD_RAW_API_URL = `https://api.github.com/repos/${UPD_OWNER}/${UPD_REPO}/contents/kcs-even.user.js?ref=main`;
 const UPD_META_URL = `https://raw.githubusercontent.com/${UPD_OWNER}/${UPD_REPO}/main/version.json`;
 const UPD_RAW_URL = `https://raw.githubusercontent.com/${UPD_OWNER}/${UPD_REPO}/main/kcs-even.user.js`;
 const UPD_REPO_URL = `https://github.com/${UPD_OWNER}/${UPD_REPO}`;
@@ -6103,7 +6105,7 @@ const UPD = {
 };
 try {
   const _uc = JSON.parse(sessionStorage.getItem(UPD_CACHE_KEY) || 'null');
-  if (_uc && _uc.checkedAt && Date.now() - _uc.checkedAt < 600000) {
+  if (_uc && _uc.checkedAt && Date.now() - _uc.checkedAt < 120000) {
     UPD.remoteVer = normVerStr(_uc.remoteVer);
     UPD.notes = String(_uc.notes || '');
     UPD.updatedAt = String(_uc.updatedAt || '');
@@ -6111,34 +6113,35 @@ try {
     UPD.checkedAt = Number(_uc.checkedAt) || 0;
   }
 } catch (e) {}
-function updFetchRaw(url) {
+function updFetchRaw(url, extraHeaders) {
   const gx = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest : (typeof GM !== 'undefined' && GM.xmlHttpRequest ? GM.xmlHttpRequest : null);
+  const hdrs = Object.assign({ 'Cache-Control': 'no-cache' }, extraHeaders || {});
   return new Promise((ok, no) => {
     if (gx) {
       gx({
         method: 'GET',
         url,
         timeout: 15000,
-        headers: { 'Cache-Control': 'no-cache' },
+        headers: hdrs,
         onload: r => ok({ status: r.status, text: r.responseText || '' }),
         onerror: () => no(new Error('네트워크 오류')),
         ontimeout: () => no(new Error('요청 시간 초과'))
       });
     } else {
-      fetch(url, { cache: 'no-store' })
+      fetch(url, { cache: 'no-store', headers: hdrs })
         .then(r => r.text().then(t => ok({ status: r.status, text: t })))
         .catch(() => no(new Error('네트워크 오류')));
     }
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.4';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '1.58.4';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6166,7 +6169,6 @@ function ensureUpdateModalEl() {
       const act = b.dataset.upd;
       if (act === 'close') closeUpdateModal();
       else if (act === 'check') checkScriptUpdate(true);
-      else if (act === 'install') installLatestScript();
       else if (act === 'download') downloadLatestScript();
       else if (act === 'copy') copyLatestScript();
     });
@@ -6179,7 +6181,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '1.58.4';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
   const rem = UPD.remoteVer || bestVerOf();
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const isSame = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) >= 0);
@@ -6216,11 +6218,8 @@ function renderUpdateModal() {
     ${notesHtml}
     ${statusHtml}
     <div class="kcs-upd-acts">
-      <button type="button" class="kcs-upd-btn pri" data-upd="install"${UPD.dlBusy ? ' disabled' : ''}>Tampermonkey 원클릭 설치 ↗</button>
-      <div class="kcs-upd-row2">
-        <button type="button" class="kcs-upd-btn" data-upd="download"${UPD.dlBusy ? ' disabled' : ''}>${UPD.dlBusy ? '다운로드 중…' : '.user.js 파일 저장'}</button>
-        <button type="button" class="kcs-upd-btn" data-upd="copy"${UPD.dlBusy ? ' disabled' : ''}>최신 코드 복사</button>
-      </div>
+      <button type="button" class="kcs-upd-btn pri" data-upd="download"${UPD.dlBusy ? ' disabled' : ''}>${UPD.dlBusy ? '다운로드 중…' : '.user.js 파일 저장'}</button>
+      <button type="button" class="kcs-upd-btn" data-upd="copy"${UPD.dlBusy ? ' disabled' : ''}>최신 코드 복사</button>
     </div>
     <div class="kcs-upd-foot">
       <button type="button" class="kcs-upd-link" data-upd="check"${UPD.busy ? ' disabled' : ''}>${UPD.busy ? '확인 중…' : '↻ 최신 버전 다시 확인'}</button>
@@ -6233,7 +6232,7 @@ function openUpdateModal() {
   UPD.err = '';
   UPD.msg = '';
   renderUpdateModal();
-  if (!UPD.checkedAt || Date.now() - UPD.checkedAt > 60000) checkScriptUpdate(true);
+  if (!UPD.checkedAt || Date.now() - UPD.checkedAt > 15000) checkScriptUpdate(true);
 }
 function closeUpdateModal() {
   if (!UPD.open) return;
@@ -6242,7 +6241,7 @@ function closeUpdateModal() {
 }
 async function checkScriptUpdate(force) {
   if (UPD.busy) return;
-  if (!force && UPD.checkedAt && Date.now() - UPD.checkedAt < 600000) {
+  if (!force && UPD.checkedAt && Date.now() - UPD.checkedAt < 120000) {
     renderVerBadges();
     syncUpdateButtons();
     return;
@@ -6251,22 +6250,42 @@ async function checkScriptUpdate(force) {
   UPD.err = '';
   if (UPD.open) renderUpdateModal();
   try {
-    const bust = '?t=' + Date.now();
-    let r = await updFetchRaw(UPD_META_URL + bust);
+    const bust = '&t=' + Date.now();
     let ver = '', notes = '', updatedAt = '', dlUrl = UPD_RAW_URL;
-    if (r.status === 200 && r.text) {
-      const j = JSON.parse(r.text);
-      ver = normVerStr(j && j.version);
+    let lastStatus = 0;
+    const parseMeta = rawTxt => {
+      const j = JSON.parse(rawTxt);
+      const v = normVerStr(j && j.version);
+      if (!v) return false;
+      ver = v;
       notes = String((j && j.notes) || '').slice(0, 400);
       updatedAt = String((j && j.updatedAt) || '');
       if (j && /^https:\/\/raw\.githubusercontent\.com\//i.test(j.downloadUrl || '')) dlUrl = j.downloadUrl;
-    } else {
-      const r2 = await updFetchRaw(UPD_RAW_URL + bust);
+      return true;
+    };
+    /* 1) GitHub Contents API 우선 조회 (CDN 5분 캐시 없이 즉시 최신 버전 반영) */
+    try {
+      const rApi = await updFetchRaw(UPD_META_API_URL + bust, { Accept: 'application/vnd.github.raw+json' });
+      lastStatus = rApi.status || lastStatus;
+      if (rApi.status === 200 && rApi.text) parseMeta(rApi.text);
+    } catch (e) {}
+    /* 2) API 한도/일시 실패 시 raw.githubusercontent.com 폴백 */
+    if (!ver) {
+      try {
+        const rRaw = await updFetchRaw(UPD_META_URL + '?t=' + Date.now());
+        lastStatus = rRaw.status || lastStatus;
+        if (rRaw.status === 200 && rRaw.text) parseMeta(rRaw.text);
+      } catch (e) {}
+    }
+    /* 3) version.json 모두 실패 시 스크립트 헤더 @version 직접 파싱 */
+    if (!ver) {
+      const r2 = await updFetchRaw(UPD_RAW_API_URL + bust, { Accept: 'application/vnd.github.raw+json' }).catch(() => ({ status: 0, text: '' }));
+      lastStatus = r2.status || lastStatus;
       if (r2.status === 200 && r2.text) {
         const vm = r2.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
         if (vm) ver = normVerStr(vm[1]);
       } else {
-        throw new Error(`GitHub 응답 오류 (HTTP ${r.status || r2.status || 0})`);
+        throw new Error(`GitHub 응답 오류 (HTTP ${lastStatus || 0})`);
       }
     }
     if (!ver) throw new Error('버전 정보를 확인할 수 없습니다.');
@@ -6282,8 +6301,8 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '1.58.4';
-      UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 바로 설치할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
+      const cur = normVerStr(SCRIPT_VER) || '1.58.5';
+      UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
     if (UPD.open) UPD.err = '업데이트 확인 실패: ' + (e && e.message ? e.message : String(e));
@@ -6294,23 +6313,20 @@ async function checkScriptUpdate(force) {
     if (UPD.open) renderUpdateModal();
   }
 }
-function installLatestScript() {
-  const base = UPD.downloadUrl || UPD_RAW_URL;
-  const tag = UPD.remoteVer || String(Date.now());
-  const url = base + (base.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(tag);
-  window.open(url, '_blank', 'noopener');
-  UPD.err = '';
-  UPD.msg = 'Tampermonkey 설치 탭을 열었습니다. "업데이트" 버튼을 눌러 적용하세요.';
-  renderUpdateModal();
-}
 async function fetchLatestScriptSource() {
-  const base = UPD.downloadUrl || UPD_RAW_URL;
-  const r = await updFetchRaw(base + (base.includes('?') ? '&' : '?') + 't=' + Date.now());
-  if (r.status !== 200 || !r.text || !r.text.includes('==UserScript==')) {
-    throw new Error(`스크립트 다운로드 실패 (HTTP ${r.status || 0})`);
+  let r = null;
+  try {
+    r = await updFetchRaw(UPD_RAW_API_URL + '&t=' + Date.now(), { Accept: 'application/vnd.github.raw+json' });
+  } catch (e) {}
+  if (!r || r.status !== 200 || !r.text || !r.text.includes('==UserScript==')) {
+    const base = UPD.downloadUrl || UPD_RAW_URL;
+    r = await updFetchRaw(base + (base.includes('?') ? '&' : '?') + 't=' + Date.now());
+  }
+  if (!r || r.status !== 200 || !r.text || !r.text.includes('==UserScript==')) {
+    throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.4';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.5';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6359,7 +6375,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.4';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6375,7 +6391,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.4';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6387,7 +6403,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.4';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6719,7 +6735,7 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '1.58.4', bestV = bestVerOf();
+  const curV = normVerStr(SCRIPT_VER) || '1.58.5', bestV = bestVerOf();
   const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
