@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.29",
-    "updatedAt":  "2026-12-29T17:38:03+09:00",
-    "notes":  "사이드바 3개 카드(이번 달 정산액·시간대별 통계·북마크) 제목을 3안(파란 미니 아이콘 + 간결한 제목 + 여백 통일)으로 정비",
+    "version":  "1.58.30",
+    "updatedAt":  "2026-12-29T17:47:09+09:00",
+    "notes":  "게시판 1안(라운드 플로팅 행 + 3색 둥근 포인트 바) 적용, 사이드바 5개 카드 패딩(18×20px)·제목 아이콘(메모·카페 게시판 포함) 완전 통일, PC 프로필을 우측 상단 아이콘 팝오버로 이동",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
