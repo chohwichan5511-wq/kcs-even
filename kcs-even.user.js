@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.1.6
+// @version      2.1.7
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.6';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.7';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.1.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.1.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6358,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.1.6';
+      const cur = normVerStr(SCRIPT_VER) || '2.1.7';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6383,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.6';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.7';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6432,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6448,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6460,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.7';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7320,6 +7320,7 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .ka-ct-badge::after{content:"";position:absolute;left:50%;bottom:-3px;transform:translateX(-50%) rotate(45deg);width:5px;height:5px;background:#3182f6}
 .ka-ct-foot{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px;font-size:11px;color:#6b7684}
 .ka-ct-avg{color:#191f28}
+.ka-ct-today{color:#3182f6;font-weight:600;font-variant-numeric:tabular-nums}
 .ka-ct-allbtn{border:1px solid #e5e8eb;background:#fff;color:#6b7684;border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:600}
 .ka-ct-allbtn.on{border-color:#3182f6;color:#1b64da;font-weight:700;background:#eaf2ff}
 /* 3D 카드 뒤집기 (일별 막대 <-> 시간대별 꺾은선) */
@@ -17496,10 +17497,15 @@ function compute30DayHourlyStats(dowSel) {
       }
     });
     const byDowHours = Array.from({ length: 7 }, () => new Array(24).fill(0));
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayStartMs = todayStart.getTime();
+    let todayCnt = 0;
     Object.keys(pool).forEach(id => {
       const it = pool[id];
       const d = S[id];
       if (d && d.x) return;
+      if (it.t >= todayStartMs) todayCnt++;
       if (it.t < startMs) return;
       const dt = new Date(it.t);
       const idx = dt.getDay() === 0 ? 6 : dt.getDay() - 1;
@@ -17517,12 +17523,12 @@ function compute30DayHourlyStats(dowSel) {
       const dayAvg = daySum / dc;
       if (dayAvg > busiestAvg) { busiestAvg = dayAvg; busiestDow = d; }
     }
-    _memo30Base = { dowDayCounts, byDowHours, sharedDowMax, busiestDow: busiestAvg > 0 ? busiestDow : -1 };
+    _memo30Base = { dowDayCounts, byDowHours, sharedDowMax, busiestDow: busiestAvg > 0 ? busiestDow : -1, todayCnt };
   }
   const hit = _memo30ByDow.get(dowSel);
   if (hit) return hit;
 
-  const { dowDayCounts, byDowHours, sharedDowMax, busiestDow } = _memo30Base;
+  const { dowDayCounts, byDowHours, sharedDowMax, busiestDow, todayCnt } = _memo30Base;
   const dayCount = Math.max(1, dowSel === 'all' ? 30 : dowDayCounts[dowSel]);
   let rawHours, avgHours, totMatched, maxHrVal;
   if (dowSel === 'all') {
@@ -17552,6 +17558,7 @@ function compute30DayHourlyStats(dowSel) {
     totMatched,
     dayCount,
     avgPerDay: totMatched / dayCount,
+    todayCnt,
     busiestDow,
     scopeLabel,
     avgLabel
@@ -17658,7 +17665,7 @@ function render7DayCardHTML(forMobile) {
       ${mob ? '<button type="button" class="ka-sp-close" data-ka="close-mstat" title="닫기" aria-label="닫기">✕</button>' : ''}
     </div>
     <div class="ka-ct-foot">
-      <span>${esc(h30.avgLabel)} <b class="ka-ct-avg">${avgDay}건</b></span>
+      <span>${esc(h30.avgLabel)} <b class="ka-ct-avg">${avgDay}건</b> <span class="ka-ct-today">(오늘 ${h30.todayCnt}개)</span></span>
       <button type="button" class="ka-ct-allbtn${STATS30.dow === 'all' ? ' on' : ''}" data-kahdow="all">전체 평균</button>
     </div>
     ${renderHourlySvg(h30.avgHours, h30.maxHrVal, h30.peakHr, STATS30.selHr, h30.scopeLabel, h30.dayCount)}
