@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.62",
-    "updatedAt":  "2026-12-29T19:28:28+09:00",
-    "notes":  "게시글 상세창 검색창을 좌측 게시글 본문 카드 상단 너비에 맞춰 배치하고, 답변 상태별 상단 소프트 그라데이션 배경(1안: 빨강·노랑·초록) 적용",
+    "version":  "1.58.63",
+    "updatedAt":  "2026-12-29T19:30:47+09:00",
+    "notes":  "게시글 상세창 답변 상태별 상단 그라데이션 배경(1안)이 확실히 보이도록 CSS 위치 및 색 농도 보강",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
