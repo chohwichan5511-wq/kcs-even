@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.54",
-    "updatedAt":  "2026-12-29T19:07:20+09:00",
-    "notes":  "카드 그리드 작성 시간을 작성자 아래로 이동, 작성자 굵기 SemiBold(600), 말머리 배지·글번호 우측 끝 정렬 보정",
+    "version":  "1.58.55",
+    "updatedAt":  "2026-12-29T19:08:37+09:00",
+    "notes":  "PC 지그재그 카드 그리드를 업로드 순(좌→우: 1·2·3, 4·5·6...) flex 컬럼 매소너리로 변경 (브라우저 리사이즈 시 1~3열 자동 재배치)",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
