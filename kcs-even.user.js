@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.1.21
+// @version      2.2.0
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.21';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.2.0';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.21';
+  const cur = normVerStr(SCRIPT_VER) || '2.2.0';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.1.21';
+  const cur = normVerStr(SCRIPT_VER) || '2.2.0';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.1.21';
+  const cur = normVerStr(SCRIPT_VER) || '2.2.0';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6361,7 +6361,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.1.21';
+      const cur = normVerStr(SCRIPT_VER) || '2.2.0';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6386,7 +6386,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.21';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.2.0';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6435,7 +6435,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.21';
+  const cur = normVerStr(SCRIPT_VER) || '2.2.0';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6451,7 +6451,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.21';
+  const cur = normVerStr(SCRIPT_VER) || '2.2.0';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6463,7 +6463,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.1.21';
+  const cur = normVerStr(SCRIPT_VER) || '2.2.0';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7175,7 +7175,12 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .kaa-top-search .ka-search{flex:1;width:100%;max-width:none;height:42px;background:rgba(255,255,255,.92);border:1px solid rgba(15,23,42,.08);box-shadow:0 2px 8px rgba(15,23,42,.03)}
 @media (min-width:861px){
   #kcs-art-app > .ka-nav{display:none!important}
-  #kcs-art-app .kaa-main,#kcs-art-app .kaa-side{padding-top:48px}
+  #kcs-art-app .kaa-main,#kcs-art-app .kaa-side{padding-top:48px;padding-bottom:92px}
+  #kcs-art-app .kaa-top-search{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483640;width:auto;margin:0;padding:0;pointer-events:none}
+  #kcs-art-app .kaa-top-search .ka-search{pointer-events:auto;flex:none;width:152px;height:42px;padding:0 14px;gap:7px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(15,23,42,.1);box-shadow:0 10px 28px rgba(15,23,42,.13),0 2px 6px rgba(15,23,42,.06);overflow:hidden;transition:width .32s cubic-bezier(.22,1,.36,1),height .24s ease,padding .24s ease,background-color .2s ease,box-shadow .24s ease,border-color .2s ease}
+  #kcs-art-app .kaa-top-search .ka-search button.ka-sscope{max-width:0;opacity:0;padding:0;margin:0;border-width:0;overflow:hidden;pointer-events:none;transition:max-width .26s cubic-bezier(.22,1,.36,1),opacity .2s ease,padding .24s ease,margin .24s ease}
+  #kcs-art-app .kaa-top-search .ka-search:hover,#kcs-art-app .kaa-top-search .ka-search:focus-within{width:440px;height:46px;padding:0 16px;gap:9px;background:rgba(255,255,255,.97);box-shadow:0 14px 36px rgba(15,23,42,.16),0 3px 10px rgba(15,23,42,.07)}
+  #kcs-art-app .kaa-top-search .ka-search:hover button.ka-sscope,#kcs-art-app .kaa-top-search .ka-search:focus-within button.ka-sscope{max-width:110px;opacity:1;padding:0 9px 0 10px;margin:0 2px 0 -9px;border-width:1px;pointer-events:auto}
 }
 @media (min-width:861px){
   html[data-kcs-app="list"] #kcs-app{display:flex!important;flex-direction:column;overflow:hidden!important;padding-bottom:0!important;background:#f8f9fb!important}
@@ -12397,29 +12402,45 @@ function positionSearchDropdown() {
   const form = inp ? inp.closest('.ka-search') : null;
   const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
   const vh = window.innerHeight || document.documentElement.clientHeight || 768;
-  let top = 64, left = 16, width = Math.min(820, vw - 32);
+  let top = 64, bottom = null, left = 16, width = Math.min(820, vw - 32), maxH = 680;
   if (form) {
     const r = form.getBoundingClientRect();
     if (r.width > 0 && r.bottom > 0) {
-      top = Math.round(r.bottom + 8);
-      if (vw <= 860) {
-        left = Math.max(8, Math.round(r.left));
-        width = Math.max(240, Math.min(vw - left - 8, Math.round(r.width)));
-      } else {
+      if (vw > 860 && r.top > vh * 0.55) {
+        bottom = Math.round(vh - r.top + 10);
         width = Math.min(820, vw - 32);
         const cx = r.left + r.width / 2;
         left = Math.round(Math.max(16, Math.min(vw - width - 16, cx - width / 2)));
+        maxH = Math.max(240, Math.min(640, Math.round(r.top - 24)));
+      } else {
+        top = Math.round(r.bottom + 8);
+        if (vw <= 860) {
+          left = Math.max(8, Math.round(r.left));
+          width = Math.max(240, Math.min(vw - left - 8, Math.round(r.width)));
+        } else {
+          width = Math.min(820, vw - 32);
+          const cx = r.left + r.width / 2;
+          left = Math.round(Math.max(16, Math.min(vw - width - 16, cx - width / 2)));
+        }
+        maxH = vw <= 860 ? Math.max(200, Math.min(580, vh - top - 16)) : Math.max(240, Math.min(680, vh - top - 16));
       }
     }
   } else if (vw <= 860) {
     width = vw - 20;
     left = 10;
     top = 92;
+    maxH = Math.max(200, Math.min(580, vh - top - 16));
   } else {
     left = Math.round((vw - width) / 2);
+    maxH = Math.max(240, Math.min(680, vh - top - 16));
   }
-  const maxH = vw <= 860 ? Math.max(200, Math.min(580, vh - top - 16)) : Math.max(240, Math.min(680, vh - top - 16));
-  sddEl.style.top = top + 'px';
+  if (bottom !== null) {
+    sddEl.style.top = 'auto';
+    sddEl.style.bottom = bottom + 'px';
+  } else {
+    sddEl.style.bottom = 'auto';
+    sddEl.style.top = top + 'px';
+  }
   sddEl.style.left = left + 'px';
   sddEl.style.width = width + 'px';
   sddEl.style.maxHeight = maxH + 'px';
@@ -16112,15 +16133,15 @@ function ensureArtShell(listUrl) {
       <button type="button" class="ka-nlink" data-ka="toggle-ui"><span class="ka-pc-lbl">원래 카페 ↗</span><span class="ka-mob-lbl">원래</span></button>
     </div>
   </header>
+  <div class="kaa-top-search">
+    <form class="ka-search" id="kaa-sform">
+      <button type="button" class="ka-sscope${getSearchScope() === 'SUBJECT' ? ' is-subj' : ''}" id="kaa-sscope" data-ka="toggle-search-scope" data-scope="${getSearchScope()}" title="클릭하여 검색 범위 전환 (글+댓글 ↔ 제목)" aria-label="검색 범위 전환: 현재 ${searchScopeLabel()}"><span class="ka-sscope-t">${searchScopeLabel()}</span><svg class="ka-sscope-sw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 16-4-4 4-4"/><path d="M3 12h18"/><path d="m17 8 4 4-4 4"/></svg></button>
+      <button type="submit" class="ka-sico" data-ka="do-art-search" aria-label="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+      <input id="kaa-sinput" type="text" size="1" placeholder="게시글 검색" value="${esc(APP.query)}">
+    </form>
+  </div>
   <div class="kaa-grid">
     <div class="kaa-main">
-      <div class="kaa-top-search">
-        <form class="ka-search" id="kaa-sform">
-          <button type="button" class="ka-sscope${getSearchScope() === 'SUBJECT' ? ' is-subj' : ''}" id="kaa-sscope" data-ka="toggle-search-scope" data-scope="${getSearchScope()}" title="클릭하여 검색 범위 전환 (글+댓글 ↔ 제목)" aria-label="검색 범위 전환: 현재 ${searchScopeLabel()}"><span class="ka-sscope-t">${searchScopeLabel()}</span><svg class="ka-sscope-sw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 16-4-4 4-4"/><path d="M3 12h18"/><path d="m17 8 4 4-4 4"/></svg></button>
-          <button type="submit" class="ka-sico" data-ka="do-art-search" aria-label="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-          <input id="kaa-sinput" type="text" size="1" placeholder="게시글 검색" value="${esc(APP.query)}">
-        </form>
-      </div>
       <div id="kaa-art-slot"></div>
       <div id="kaa-mob-cmt-slot"></div>
     </div>
