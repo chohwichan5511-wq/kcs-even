@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.0.4
+// @version      2.0.5
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.0.4';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.0.5';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.0.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.0.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6358,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.0.4';
+      const cur = normVerStr(SCRIPT_VER) || '2.0.5';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6383,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.0.4';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.0.5';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6432,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6448,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6460,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.0.5';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6792,12 +6792,10 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '2.0.4', bestV = bestVerOf();
-  const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
-  ? `<div class="kcs-st">동기화 켜짐${gidShort} · ${st.u.lastSync ? fmtT(st.u.lastSync) : '아직 동기화 전'}${verNote}${syncMsg ? '<br>' + esc(syncMsg) : ''}</div><div class="kcs-row"><button type="button" class="kcs-btn" data-act="sync-now">지금 동기화</button><button type="button" class="kcs-btn${syncAuthErr ? ' pri' : ''}" data-act="sync-token">토큰 갱신</button><button type="button" class="kcs-btn" data-act="sync-copy">코드 복사</button><button type="button" class="kcs-btn" data-act="sync-off">해제</button></div>`
-  : `<div class="kcs-row"><button type="button" class="kcs-btn" data-act="sync-new">동기화 시작</button><button type="button" class="kcs-btn" data-act="sync-join">코드 입력</button></div><div class="kcs-st">현재 버전 v${esc(curV)}${syncMsg ? '<br>' + esc(syncMsg) : ''}</div>`;
+  ? `<div class="kcs-st">동기화 켜짐${gidShort} · ${st.u.lastSync ? fmtT(st.u.lastSync) : '아직 동기화 전'}${syncMsg ? '<br>' + esc(syncMsg) : ''}</div><div class="kcs-row"><button type="button" class="kcs-btn" data-act="sync-now">지금 동기화</button><button type="button" class="kcs-btn${syncAuthErr ? ' pri' : ''}" data-act="sync-token">토큰 갱신</button><button type="button" class="kcs-btn" data-act="sync-copy">코드 복사</button><button type="button" class="kcs-btn" data-act="sync-off">해제</button></div>`
+  : `<div class="kcs-row"><button type="button" class="kcs-btn" data-act="sync-new">동기화 시작</button><button type="button" class="kcs-btn" data-act="sync-join">코드 입력</button></div>${syncMsg ? '<div class="kcs-st">' + esc(syncMsg) + '</div>' : ''}`;
 };
 
 /* 화면 요소 */
@@ -7183,7 +7181,7 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
   #kcs-app .ka-wrap{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0;grid-template-columns:300px minmax(0,1fr);gap:0;align-items:stretch;overflow:hidden;background:#f8f9fb}
   #kcs-app .ka-side{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;background:#f2f4f7;border-right:0;box-shadow:inset -12px 0 16px -14px rgba(15,23,42,.14);padding:18px 16px 48px;margin:0;gap:12px;scrollbar-width:none;-ms-overflow-style:none}
   #kcs-app .ka-side::-webkit-scrollbar{display:none}
-  #kcs-app .ka-pc-tools{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:14px;padding:5px;box-shadow:0 1px 4px rgba(15,23,42,.03)}
+  #kcs-app .ka-pc-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:14px;padding:5px;box-shadow:0 1px 4px rgba(15,23,42,.03)}
   #kcs-app .ka-pc-tools .ka-ib{width:100%;height:34px;border-radius:10px;color:#4e5968}
   #kcs-app .ka-pc-tools .ka-ib:hover{background:#f2f4f6;color:#191f28}
   #kcs-app .ka-pc-tools .ka-ib.on{background:#eaf2ff;color:#1b64da}
@@ -7245,6 +7243,16 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .ka-sp-close{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:0;border-radius:8px;background:transparent;color:#8b95a1;font-size:14px;font-weight:700;cursor:pointer;line-height:1}
 .ka-sp-close:hover{background:#f2f4f6;color:#191f28}
 .ka-sync-pop .kcs-detail,#ka-msync-slot .kcs-detail{margin-top:0;padding-top:0;border-top:0}
+.ka-cfg-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;background:#f2f4f6;border-radius:11px;margin-bottom:12px}
+.ka-cfg-tabs button{height:30px;border:0;border-radius:8px;background:transparent;color:#4e5968;font-size:12px;font-weight:600;cursor:pointer;transition:background-color .14s,color .14s,box-shadow .14s}
+.ka-cfg-tabs button:hover{color:#191f28}
+.ka-cfg-tabs button.on{background:#fff;color:#191f28;font-weight:700;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.ka-cfg-sec .kcs-ai-cfg{max-height:340px;padding:11px 12px}
+.ka-cfg-money .kcs-ed{margin-top:0;padding-top:0;border-top:0}
+.ka-cfg-ref-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;height:34px;border-radius:9px!important;font-weight:600!important}
+.ka-cfg-ref-btn svg{width:14px;height:14px;display:block;flex:none}
+.ka-cfg-ref-btn.kcs-spin svg{animation:kcs-spin .8s linear infinite}
+.ka-cfg-foot{margin-top:10px;padding-top:8px;border-top:1px solid #f0f2f5}
 #ka-sync-pop .kcs-ai-checks input[type="checkbox"],#ka-msync-slot .kcs-ai-checks input[type="checkbox"]{-webkit-appearance:checkbox!important;appearance:checkbox!important;width:16px!important;height:16px!important;margin:0!important;padding:0!important;flex:none!important;accent-color:#3182f6!important;opacity:1!important;position:static!important;pointer-events:auto!important}
 .ka-side{display:flex;flex-direction:column;gap:18px;padding-bottom:36px}
 .ka-prof-card{padding:18px}
@@ -18776,8 +18784,7 @@ function renderAppBoard(force) {
         <div id="ka-start-slot"></div>
         <div class="ka-pc-tools" id="ka-pc-tools">
           <button type="button" class="ka-ib${APP.profPopOpen ? ' on' : ''}" id="ka-prof-btn" data-ka="toggle-prof-pop" title="내 프로필" aria-label="내 프로필"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></button>
-          <button type="button" class="ka-ib${moreOpen ? ' on' : ''}${st.sync ? ' synced' : ''}" id="ka-sync-btn" data-ka="toggle-sync-pop" title="동기화 · 설정" aria-label="동기화 및 설정">${IC_SYNC_INFO}</button>
-          <button type="button" class="ka-ib" data-ka="refresh" title="새로고침" aria-label="새로고침">${IC_REFRESH}</button>
+          <button type="button" class="ka-ib${moreOpen ? ' on' : ''}${st.sync ? ' synced' : ''}" id="ka-sync-btn" data-ka="toggle-sync-pop" title="설정" aria-label="설정">${IC_SYNC_INFO}</button>
           <button type="button" class="ka-ib ka-upd-btn" data-ka="open-update" title="업데이트 · 새 버전 다운로드" aria-label="업데이트 확인 및 다운로드">${IC_DOWNLOAD}<span class="ka-upd-dot"></span></button>
           <button type="button" class="ka-ib" data-ka="toggle-ui" title="원래 카페로 보기" aria-label="원래 카페로 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
         </div>
@@ -19530,9 +19537,12 @@ function renderPanel(cnt, tot, cOK) {
   const inPcDock = pid === 'ka-panel-dock';
   const inMobMoney = pid === 'ka-msum-slot';
   const mobCloseBtn = inMobMoney ? `<button type="button" class="ka-sp-close" data-ka="close-mmoney" title="닫기" aria-label="닫기">✕</button>` : '';
-  const monthInner = `<div class="kcs-h-top"><span class="kcs-h-lab"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg><span>이번 달 정산액</span></span><span class="kcs-h-acts"><button type="button" class="kcs-ib kcs-sm${setOpen ? ' on' : ''}" data-act="cfg" title="설정 (이전 댓글 수, 댓글 제외, 기본금, 저번 달 금액, 정산일)" aria-label="설정">${IC_GEAR}</button>${mobCloseBtn}</span></div><div class="kcs-h-amt"><span class="kcs-h-amt-v">${won}</span>${todayEarnHTML}</div>${cmpHTML}<div class="kcs-h-chips"><span class="kcs-h-chip">댓글 ${mon !== undefined ? mon + '개' : '—'}</span>${dailyChip}${timeChip}</div>` +
-    (hint && !setOpen ? `<div class="kcs-mh">${hint}</div>` : '') +
-    (setOpen ? `<div class="kcs-ed"><div class="kcs-two"><label>이전 댓글 수<input id="kcs-prev" class="kcs-id" type="text" inputmode="numeric" value="${esc(setVal)}"></label><label>댓글 제외<input id="kcs-ex" class="kcs-id" type="text" inputmode="numeric" placeholder="0" value="${esc(setEx)}"></label></div><div class="kcs-two"><label>기본금(원)<input id="kcs-base" class="kcs-id" type="text" inputmode="numeric" placeholder="200000" value="${esc(setBase)}"></label><label>정산일<input id="kcs-sd" class="kcs-id" type="date" value="${esc(setDate)}"></label></div><label style="margin-bottom:6px">저번 달 정산액(원)<input id="kcs-last" class="kcs-id" type="text" inputmode="numeric" placeholder="입력 시 그래프에 기준선 표시" value="${esc(setLast)}"></label><div class="kcs-row"><button type="button" class="kcs-btn pri" data-act="cfg-save">저장</button><button type="button" class="kcs-btn" data-act="cfg-cur" title="이전 댓글 수 = 현재 댓글 수, 댓글 제외 = 0, 정산일 = 오늘">지금 기준으로</button><button type="button" class="kcs-btn" data-act="cfg-close">닫기</button></div>${setErr ? '<div class="kcs-st kcs-er" style="margin-top:6px">' + esc(setErr) + '</div>' : ''}<div class="kcs-st" style="margin-top:6px">${cur !== undefined ? '현재 내가 쓴 댓글 ' + cur + '개 (' + fmtT(u.cur.t) + ')' : '현재 댓글 수를 아직 읽지 못했어요'}${mon !== undefined ? '<br>이번 달 = ' + cur + ' − ' + prev + ' − ' + ex + ' = ' + mon + '개' : ''}<br>기본금 ${base.toLocaleString('ko-KR')}원${lastWon ? ' · 저번 달 ' + lastWon.toLocaleString('ko-KR') + '원' : ''}${days !== undefined ? ' · 정산일로부터 ' + days + '일 경과' : ''}</div></div>` : '');
+  const cfgTab = APP.cfgTab || 'basic';
+  const moneyEdFormHTML = `<div class="kcs-ed"><div class="kcs-two"><label>이전 댓글 수<input id="kcs-prev" class="kcs-id" type="text" inputmode="numeric" value="${esc(setVal)}"></label><label>댓글 제외<input id="kcs-ex" class="kcs-id" type="text" inputmode="numeric" placeholder="0" value="${esc(setEx)}"></label></div><div class="kcs-two"><label>기본금(원)<input id="kcs-base" class="kcs-id" type="text" inputmode="numeric" placeholder="200000" value="${esc(setBase)}"></label><label>정산일<input id="kcs-sd" class="kcs-id" type="date" value="${esc(setDate)}"></label></div><label style="margin-bottom:6px">저번 달 정산액(원)<input id="kcs-last" class="kcs-id" type="text" inputmode="numeric" placeholder="입력 시 그래프에 기준선 표시" value="${esc(setLast)}"></label><div class="kcs-row"><button type="button" class="kcs-btn pri" data-act="cfg-save">저장</button><button type="button" class="kcs-btn" data-act="cfg-cur" title="이전 댓글 수 = 현재 댓글 수, 댓글 제외 = 0, 정산일 = 오늘">지금 기준으로</button><button type="button" class="kcs-btn" data-act="cfg-close">닫기</button></div>${setErr ? '<div class="kcs-st kcs-er" style="margin-top:6px">' + esc(setErr) + '</div>' : ''}<div class="kcs-st" style="margin-top:6px">${cur !== undefined ? '현재 내가 쓴 댓글 ' + cur + '개 (' + fmtT(u.cur.t) + ')' : '현재 댓글 수를 아직 읽지 못했어요'}${mon !== undefined ? '<br>이번 달 = ' + cur + ' − ' + prev + ' − ' + ex + ' = ' + mon + '개' : ''}<br>기본금 ${base.toLocaleString('ko-KR')}원${lastWon ? ' · 저번 달 ' + lastWon.toLocaleString('ko-KR') + '원' : ''}${days !== undefined ? ' · 정산일로부터 ' + days + '일 경과' : ''}</div></div>`;
+  const showInlineSet = setOpen && !(inPcDock && moreOpen && cfgTab === 'money');
+  const monthInner = `<div class="kcs-h-top"><span class="kcs-h-lab"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg><span>이번 달 정산액</span></span><span class="kcs-h-acts"><button type="button" class="kcs-ib kcs-sm${setOpen ? ' on' : ''}" data-act="cfg" title="정산 설정" aria-label="정산 설정">${IC_GEAR}</button>${mobCloseBtn}</span></div><div class="kcs-h-amt"><span class="kcs-h-amt-v">${won}</span>${todayEarnHTML}</div>${cmpHTML}<div class="kcs-h-chips"><span class="kcs-h-chip">댓글 ${mon !== undefined ? mon + '개' : '—'}</span>${dailyChip}${timeChip}</div>` +
+    (hint && !showInlineSet ? `<div class="kcs-mh">${hint}</div>` : '') +
+    (showInlineSet ? moneyEdFormHTML : '');
   const monthHTML = `<div class="kcs-card">${monthInner}</div>`;
   const tabs = [['all', '전체', tot], [0, SHORT[0], cnt[0]], [1, SHORT[1], cnt[1]], [2, SHORT[2], cnt[2]]]
     .map(([f, l, n]) => `<button type="button" data-f="${f}" class="${u.filter === f ? 'on' : ''}"><i style="background:${f === 'all' ? '#191f28' : COL[f]}"></i>${l} ${n}</button>`).join('');
@@ -19582,7 +19592,16 @@ function renderPanel(cnt, tot, cOK) {
   if (sPop) {
     const showPop = !!(inPcDock && moreOpen);
     sPop.hidden = !showPop;
-    const popHtml = showPop ? `<div class="ka-sp-head"><span class="ka-sp-tit">동기화 · 상세 정보</span><span class="ka-sp-r"><span id="ka-pver-slot" class="ka-ver-chip"></span><button type="button" class="ka-sp-close" data-act="sync-pop-close" title="닫기" aria-label="닫기">✕</button></span></div>${detailHTML}` : '';
+    const cfgTabsHTML = `<div class="ka-cfg-tabs"><button type="button" data-cfgtab="basic" class="${cfgTab === 'basic' ? 'on' : ''}">기본 설정</button><button type="button" data-cfgtab="ai" class="${cfgTab === 'ai' ? 'on' : ''}">AI 설정</button><button type="button" data-cfgtab="money" class="${cfgTab === 'money' ? 'on' : ''}">정산 설정</button></div>`;
+    let cfgBodyHTML = '';
+    if (cfgTab === 'ai') {
+      cfgBodyHTML = `<div class="ka-cfg-sec">${renderAiCfgHTML()}</div>`;
+    } else if (cfgTab === 'money') {
+      cfgBodyHTML = `<div class="ka-cfg-sec ka-cfg-money">${moneyEdFormHTML}</div>`;
+    } else {
+      cfgBodyHTML = `<div class="ka-cfg-sec">${syncHTML()}<div class="kcs-row" style="margin-top:10px"><button type="button" class="kcs-btn ka-cfg-ref-btn${refreshing ? ' kcs-spin' : ''}" data-act="refresh"${refreshing ? ' disabled' : ''}>${IC_REFRESH}<span>${refreshing ? '새로고침 중…' : '데이터 새로고침'}</span></button></div><div class="kcs-st ka-cfg-foot">내 질문 ${tot}개 · 댓글 ${cOK}/${tot}${unv ? ` · 미확인 ${unv}개` : ''}${API.ok ? ' · API' : ''}${msg ? '<br>' + esc(msg) : ''}</div></div>`;
+    }
+    const popHtml = showPop ? `<div class="ka-sp-head"><span class="ka-sp-tit">설정</span><span class="ka-sp-r"><span id="ka-pver-slot" class="ka-ver-chip"></span><button type="button" class="ka-sp-close" data-act="sync-pop-close" title="닫기" aria-label="닫기">✕</button></span></div>${cfgTabsHTML}${cfgBodyHTML}` : '';
     if (sPop._h !== popHtml) { sPop._h = popHtml; sPop.innerHTML = popHtml; }
   }
   const mSyncSlot = appRoot.querySelector('#ka-msync-slot');
@@ -20048,6 +20067,7 @@ document.addEventListener('click', e => {
   if (!b.closest('#kcs-panel,#ka-start-slot,#ka-money-slot,#ka-sync-pop,#ka-msync-slot')) return;
   e.preventDefault(); e.stopPropagation();
   const a = b.dataset.act, f = b.dataset.f;
+  if (b.dataset.cfgtab) { APP.cfgTab = b.dataset.cfgtab; forceRender = true; renderPanel(); return; }
   if (b.dataset.aitab) { AI.tab = b.dataset.aitab; AI.cfgOpen = false; renderSimPanel(); return; }
   if (b.dataset.ref !== undefined) { const idx = +b.dataset.ref; AI.openRefIdx = AI.openRefIdx === idx ? -1 : idx; renderSimPanel(); return; }
   if (f !== undefined) {
