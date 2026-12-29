@@ -1,6 +1,6 @@
 {
-    "version":  "1.58.28",
-    "updatedAt":  "2026-12-29T17:34:35+09:00",
-    "notes":  "상단 검색창 높이를 중간 균형값(40px)으로 조정 (범위 버튼 28px, 아이콘 17px)",
+    "version":  "1.58.29",
+    "updatedAt":  "2026-12-29T17:38:03+09:00",
+    "notes":  "사이드바 3개 카드(이번 달 정산액·시간대별 통계·북마크) 제목을 3안(파란 미니 아이콘 + 간결한 제목 + 여백 통일)으로 정비",
     "downloadUrl":  "https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js"
 }
