@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.0.7
+// @version      2.1.0
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.0.7';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.1.0';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.0';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.0.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.0';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.0.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.0';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6358,7 +6358,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.0.7';
+      const cur = normVerStr(SCRIPT_VER) || '2.1.0';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6383,7 +6383,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.0.7';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.1.0';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6432,7 +6432,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.0';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6448,7 +6448,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.0';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6460,7 +6460,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.0.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.1.0';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7573,8 +7573,8 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .ka-mrow-meta{font-size:11px;color:#8b95a1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 @media (max-width:860px){
-  html[data-kcs-app="list"],html[data-kcs-app="list"] body{background:#fff!important}
-  #kcs-app{background:#fff!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  html[data-kcs-app="list"],html[data-kcs-app="list"] body{background:#f8f9fb!important}
+  #kcs-app{background:#f8f9fb!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   #kcs-app .ka-nav{position:sticky;top:0;width:100%;max-width:100%;box-sizing:border-box;height:auto;min-height:56px;padding:0 14px;row-gap:0;column-gap:0;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid rgba(15,23,42,.08);-webkit-backdrop-filter:none;backdrop-filter:none}
   #kcs-app .ka-brand{display:none!important}
   #kcs-art-app .ka-b-ver{margin-left:3px;font-size:10px;flex:none}
@@ -7610,22 +7610,29 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
   #kcs-app.ka-ms-open .ka-main-search-bar{display:block}
   #kcs-app.ka-ms-open .ka-search{display:flex}
   #kcs-app .ka-wrap{display:block;padding:0;margin-top:0}
+  #kcs-app .ka-wrap > main{padding:14px 14px 0}
   #kcs-app .ka-side{display:none}
   #kcs-app .ka-sync-pop,#kcs-app .ka-prof-pop{display:none!important}
-  /* v1.51.1: PC 사이드바형 좌측 1단 스크롤 드로어 */
+  /* v2.1.0: 모바일 드로어 = PC 왼쪽 사이드 창 동일 구성 */
   #kcs-app .ka-md-scrim{display:block;position:fixed;inset:0;background:rgba(15,23,42,.44);opacity:0;pointer-events:none;transition:opacity .22s ease;z-index:2147483644;-webkit-tap-highlight-color:transparent}
   #kcs-app.ka-md-open .ka-md-scrim{opacity:1;pointer-events:auto}
-  #kcs-app .ka-md{display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;width:min(86vw,340px);background:#f4f6f9;border-right:1px solid rgba(15,23,42,.08);box-shadow:14px 0 36px rgba(15,23,42,.18);transform:translateX(-104%);transition:transform .26s cubic-bezier(.22,1,.36,1);z-index:2147483645;color:#191f28;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overscroll-behavior:contain}
+  #kcs-app .ka-md{display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;width:min(86vw,320px);background:#f2f4f7;border-right:0;box-shadow:14px 0 36px rgba(15,23,42,.18);transform:translateX(-104%);transition:transform .26s cubic-bezier(.22,1,.36,1);z-index:2147483645;color:#191f28;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overscroll-behavior:contain}
   #kcs-app.ka-md-open .ka-md{transform:translateX(0)}
-  #kcs-app .ka-md-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) 12px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
-  #kcs-app .ka-md .ka-sp-close{display:none!important}
-  #kcs-app .ka-md .ka-card{margin:0;background:#fff;border:1px solid rgba(15,23,42,.06);border-radius:18px;padding:14px 15px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+  #kcs-app .ka-md-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none;padding:max(14px,env(safe-area-inset-top)) 14px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+  #kcs-app .ka-md-body::-webkit-scrollbar{display:none;width:0;height:0}
+  #kcs-app .ka-md .ka-md-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:14px;padding:5px;box-shadow:0 1px 4px rgba(15,23,42,.03)}
+  #kcs-app .ka-md .ka-md-tools .ka-ib{width:100%;height:36px;border-radius:10px;background:transparent;color:#4e5968}
+  #kcs-app .ka-md .ka-md-tools .ka-ib.on{background:#eaf2ff;color:#1b64da}
+  #kcs-app .ka-md .ka-md-tools .ka-ib.ka-upd-btn .ka-upd-dot{top:6px!important;right:12px!important}
+  #kcs-app .ka-md .ka-md-cfgcard{padding:14px 15px}
+  #kcs-app .ka-md .ka-card{margin:0;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:16px 16px;box-shadow:0 2px 10px rgba(15,23,42,.04),0 1px 2px rgba(15,23,42,.03)}
+  #kcs-app .ka-md .ka-pend-card{padding:14px 16px}
   #kcs-app .ka-md .ka-memo-card{padding:0!important;overflow:hidden}
   #kcs-app .ka-md .ka-bm-list{max-height:240px}
-  #kcs-app .ka-md .ka-memo-ed-wrap{height:170px}
-  #kcs-app .ka-md .ka-memo-ed{font-size:14px;font-weight:400;line-height:1.58;height:100%;padding:14px 15px 18px}
+  #kcs-app .ka-md .ka-memo-ed-wrap{width:auto;height:146px;margin:2px 14px 14px;border-radius:12px;background:#f4f6f9;border:1px solid #eef0f3}
+  #kcs-app .ka-md .ka-memo-ed{font-size:14px;font-weight:400;line-height:1.58;height:100%;padding:11px 12px 12px}
   #kcs-app .ka-md .ka-memo-card:focus-within .ka-memo-ed{padding-bottom:48px}
-  #kcs-app .ka-md .ka-ct-svg{width:100%;height:auto;min-height:108px;display:block}
+  #kcs-app .ka-md .ka-ct-svg{width:100%;height:auto;min-height:84px;display:block}
   #kcs-app .ka-md .ka-ct-dows button{width:28px;height:28px;font-size:11px}
   #kcs-app .ka-md-sech{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#4e5968;margin-bottom:10px;letter-spacing:-0.025em}
   #kcs-app .ka-md-acts{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid rgba(15,23,42,.06)}
@@ -7640,14 +7647,17 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
   #ka-msum-slot #kcs-panel .kcs-h-amt{font-size:21px}
   /* v1.53.4: 모바일 전체 화면 가운데 정렬 및 하단 안전영역 보정 */
   #kcs-app .ka-mbar{left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom))}
-  #kcs-app .ka-board{border:0;border-radius:0;box-shadow:none;background:#fff}
+  #kcs-app .ka-board{border:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
+  #kcs-app .ka-btop{background:#fff;border:1px solid #e7ebf0;border-radius:16px;margin-bottom:14px;padding:12px 14px;flex-wrap:wrap}
+  #kcs-app .ka-grid,#kcs-app .ka-gcol{gap:14px}
+  #kcs-app .ka-gcard{padding:18px 18px 15px;gap:13px;border-radius:16px}
+  #kcs-app .ka-gc-tit{font-size:17.5px}
   #kcs-app .ka-hd{font-size:10.5px;padding:1px 5px;border-radius:4px}
   #kcs-app .ka-cmt,#kcs-app .ka-like{font-size:10.5px}
-  #kcs-app .ka-btop{padding:11px 14px}
   #kcs-app .ka-btit{font-size:15px}
   #kcs-app .ka-tbl{display:none}
-  #kcs-app .ka-mlist{display:block}
-  #kcs-app .ka-pager{background:#fff;border-top:1px solid #f2f4f6}
+  #kcs-app .ka-mlist{display:none}
+  #kcs-app .ka-pager{background:#fff;border:1px solid #e7ebf0;border-radius:14px;margin-top:14px}
 }
 @media (max-width:540px){
   #kcs-app .ka-brand,#kcs-art-app .ka-brand{flex-direction:row;align-items:center;gap:4px}
@@ -18766,17 +18776,22 @@ function renderAppBoard(force) {
     <div id="ka-mdrawer-scrim" class="ka-md-scrim" data-ka="close-mdrawer"></div>
     <aside id="ka-mdrawer" class="ka-md" aria-label="모바일 작업 도구">
       <div class="ka-md-body">
-        <div id="ka-mprof-slot"></div>
+        <div id="ka-mstart-slot"></div>
+        <div class="ka-pc-tools ka-md-tools" id="ka-md-tools">
+          <button type="button" class="ka-ib" data-ka="open-my-prof" title="내 프로필" aria-label="내 프로필"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></button>
+          <button type="button" class="ka-ib${APP.mobCfgPopOpen ? ' on' : ''}${st.sync ? ' synced' : ''}" id="ka-mcfg-btn" data-ka="toggle-mcfg" title="설정" aria-label="설정">${IC_SYNC_INFO}</button>
+          <button type="button" class="ka-ib ka-upd-btn" data-ka="open-update" title="업데이트 · 새 버전 다운로드" aria-label="업데이트 확인 및 다운로드">${IC_DOWNLOAD}<span class="ka-upd-dot"></span></button>
+          <button type="button" class="ka-ib" data-ka="toggle-ui" title="원래 카페로 보기" aria-label="원래 카페로 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+        </div>
+        <div id="ka-msync-slot"></div>
         <div class="ka-card"><div id="ka-msum-slot"></div></div>
         <div id="ka-mstat-slot"></div>
         <div id="ka-mbm-slot"></div>
         <div id="ka-mmemo-slot"></div>
-        <div class="ka-card">
-          <div class="ka-md-sech"><span>동기화 · 설정</span><span id="ka-mver-slot" class="ka-ver-chip"></span></div>
-          <div class="ka-md-acts">
-            <button type="button" class="ka-md-actrow" data-ka="toggle-ui"><span>원래 네이버 카페로 보기</span><span class="ka-md-act-ic">↗</span></button>
-          </div>
-          <div id="ka-msync-slot"></div>
+        <div class="ka-card ka-scard">
+          <div class="ka-sh"><span class="ka-sh-l"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>카페 게시판</span></span><span id="ka-mmenus-cnt" style="font-size:11.5px;font-weight:500;color:#8b95a1"></span></div>
+          <input id="ka-mmfilter" class="ka-mfilter" type="text" placeholder="게시판 빠른 찾기..." value="${esc(APP.menuFilter)}">
+          <div class="ka-mlist-nav" id="ka-mmenus-slot"></div>
         </div>
       </div>
     </aside>
@@ -18869,8 +18884,10 @@ function renderAppBoard(force) {
   if (force || SLOT_KEYS.menus !== menusKey) {
     SLOT_KEYS.menus = menusKey;
     const mCntEl = appRoot.querySelector('#ka-menus-cnt');
+    const mmCntEl = appRoot.querySelector('#ka-mmenus-cnt');
     const realMenuCnt = APP.menus.filter(m => !m.isGroup).length;
     if (mCntEl) { const s = realMenuCnt ? realMenuCnt + '개' : ''; if (mCntEl.textContent !== s) mCntEl.textContent = s; }
+    if (mmCntEl) { const s = realMenuCnt ? realMenuCnt + '개' : ''; if (mmCntEl.textContent !== s) mmCntEl.textContent = s; }
     const mlist = APP.menus.length ? APP.menus.filter(m => mq ? (!m.isGroup && m.title.toLowerCase().includes(mq)) : true) : [
       { title: '전체글보기', href: `https://cafe.naver.com/f-e/cafes/${CAFE}`, isActive: false, hasNew: false },
       { title: '[실무]유도은', href: `https://cafe.naver.com/f-e/cafes/${CAFE}/menus/${MENU}`, isActive: true, hasNew: false }
@@ -18879,6 +18896,7 @@ function renderAppBoard(force) {
       ? mlist.map(m => m.isGroup ? `<div class="ka-mgrp">${esc(m.title)}</div>` : `<a class="ka-mitem${m.isActive ? ' on' : ''}" href="${esc(m.href)}"><span class="ka-mitem-t">${esc(m.title)}</span>${m.hasNew ? '<i class="ka-mnew"></i>' : ''}</a>`).join('')
       : '<div style="padding:12px 4px;text-align:center;font-size:12px;color:#8b95a1">일치하는 게시판이 없습니다.</div>';
     setSlot(appRoot.querySelector('#ka-menus-slot'), menusHTML);
+    setSlot(appRoot.querySelector('#ka-mmenus-slot'), menusHTML);
   }
 
   const pendLoading = isPendLoading();
@@ -18933,7 +18951,7 @@ function renderAppBoard(force) {
     prepared.map(({ it, id, isOdd, d }) => `${id}:${isOdd ? ((APP.searchMode && (it._forcedOk || isStaffWriterNick(it.w))) ? 'og' : 'o') : d.s}:${d ? (d.a || 0) : 0}:${it.c || 0}:${it.l || 0}:${it.r || 0}:${aiDoneOf(id)}:${isBookmarked(id) ? 1 : 0}:${hasRowImg(it, id) ? 1 : 0}`).join(',');
   if (force || SLOT_KEYS.board !== boardKey) {
     SLOT_KEYS.board = boardKey;
-    const cardsPC = !narrowBoard ? (prepared.length ? prepared.map(({ it, id, isOdd, d }, idx) => {
+    const cardsAll = prepared.length ? prepared.map(({ it, id, isOdd, d }, idx) => {
       const sid = esc(id);
       const oddGreen = isOdd && APP.searchMode && (!!it._forcedOk || isStaffWriterNick(it.w));
       const cls = isOdd ? (oddGreen ? 'ka-gcard ka-odd s2' : 'ka-gcard ka-odd') : (`ka-gcard ka-even s${d.s}`);
@@ -18957,24 +18975,7 @@ function renderAppBoard(force) {
         `<a class="ka-gc-link" href="${rowHref}" target="_blank" rel="noopener" title="${esc(it.sub)}"><div class="ka-gc-tit">${esc(it.sub)}${hd ? ' ' + hd : ''}</div><div class="${bodyCls}" data-gc-body="${sid}">${bodyTxt}</div>${imgSlot}</a>` +
         `<div class="ka-gc-foot"><div class="ka-gc-meta">${viewsTxt ? `<span>${viewsTxt}</span>` : ''}${aiB}${cmt}${like}</div>${barCell}</div>` +
       `</article>`;
-    }) : []) : [];
-
-    const rowsMob = narrowBoard ? (prepared.length ? prepared.map(({ it, id, isOdd, d }) => {
-      const sid = esc(id);
-      const oddGreen = isOdd && APP.searchMode && (!!it._forcedOk || isStaffWriterNick(it.w));
-      const cls = isOdd ? (oddGreen ? 'ka-mrow ka-odd s2' : 'ka-mrow ka-odd') : (`ka-mrow ka-even s${d.s}`);
-      const hd = it.hd ? `<span class="ka-hd">${esc(it.hd)}</span>` : '';
-      const imgIco = hasRowImg(it, id) ? `<span class="ka-img-ico" title="사진 첨부" aria-label="사진 첨부">${IC_IMG_ROW}</span>` : '';
-      const cmt = (it.c || 0) > 0 ? `<span class="ka-cmt" data-cmt-aid="${sid}" data-cmt-cnt="${Number(it.c) || 0}" aria-label="댓글 ${Number(it.c) || 0}">${IC_CMT_ROW}${Number(it.c) || 0}</span>` : '';
-      const like = (it.l || 0) > 0 ? `<span class="ka-like" title="좋아요 ${Number(it.l) || 0}">${IC_LIKE_ROW}${Number(it.l) || 0}</span>` : '';
-      const aiB = aiBadgeOf(id);
-      const bmOn = isBookmarked(id);
-      const bmBtn = `<button type="button" class="ka-bm-btn${bmOn ? ' on' : ''}" data-bm="${sid}" title="${bmOn ? '북마크 해제' : '북마크'}" aria-label="${bmOn ? '북마크 해제' : '북마크'}" aria-pressed="${bmOn ? 'true' : 'false'}">${IC_BM}</button>`;
-      const meta = [it.w, fmtShortTime(it.t), it.r !== undefined ? `조회 ${it.r}` : ''].filter(Boolean).join(' · ');
-      const barEl = isOdd ? '' : `<div class="kcs-holder kcs-act" data-id="${sid}" style="margin:0">${barHTML(d, '', it.c)}</div>`;
-      const rowHref = esc(APP.searchMode ? withNoAiParam(artHref(id)) : artHref(id));
-      return `<div class="${cls}">${bmBtn}<div class="ka-mrow-main"><div class="ka-tit-in">${hd}<a class="ka-mrow-top" href="${rowHref}" target="_blank" rel="noopener" style="flex:0 1 auto;min-width:0">${esc(it.sub)}</a>${imgIco}${aiB}${cmt}${like}</div><div class="ka-mrow-meta">${esc(meta)}</div></div>${barEl}</div>`;
-    }).join('') : `<div class="ka-empty">${APP.loading ? '게시글을 불러오고 있습니다...' : esc(APP.err || '표시할 게시글이 없습니다.')}</div>`) : '';
+    }) : [];
 
     const grp = Math.floor((APP.page - 1) / 5) * 5;
     const pager = APP.searchMode
@@ -18990,10 +18991,8 @@ function renderAppBoard(force) {
     const searchSubTxt = APP.searchAll
       ? `${searchScopeLabel(APP.searchScope)} · 전체 ${prepared.length}${APP.searchHasMore ? '+' : ''}건`
       : `${searchScopeLabel(APP.searchScope)} · ${prepared.length}건 / 전체 ${APP.searchList.length}${APP.searchHasMore ? '+' : ''}건`;
-    const initCols = !narrowBoard ? getBoardCardColCount(appRoot.querySelector('#ka-board-slot')) : 1;
-    const listBodyHTML = narrowBoard
-      ? `<div class="ka-mlist">${rowsMob}</div>`
-      : `<div class="ka-grid" data-cols="${initCols}">${buildCardColsHTML(cardsPC, initCols)}</div>`;
+    const initCols = narrowBoard ? 1 : getBoardCardColCount(appRoot.querySelector('#ka-board-slot'));
+    const listBodyHTML = `<div class="ka-grid" data-cols="${initCols}">${buildCardColsHTML(cardsAll, initCols)}</div>`;
     const boardHTML = `
       ${APP.searchMode ? `<div class="ka-btop"><div class="ka-btit"><span>검색 결과 "${esc(APP.query)}"</span><span class="ka-bsub">${esc(searchSubTxt)}</span></div><div class="ka-bact"><button type="button" class="ka-pill-btn" data-ka="toggle-search-scope" title="글+댓글 / 제목 전환">${esc(searchScopeLabel(APP.searchScope))} ⇄</button><button type="button" class="ka-pill-btn" data-ka="toggle-search-all">${APP.searchAll ? '내 질문만' : '전체 글 보기'}</button><button type="button" class="ka-pill-btn" data-ka="clear-search">목록으로</button></div></div>` : ''}
       ${listBodyHTML}
@@ -19004,7 +19003,7 @@ function renderAppBoard(force) {
     if (setSlot(boardSlotEl, boardHTML) && _prevAppSc > 0 && Math.abs(appRoot.scrollTop - _prevAppSc) > 2) {
       appRoot.scrollTop = _prevAppSc;
     }
-    if (!narrowBoard && prepared.length) {
+    if (prepared.length) {
       bindBoardCardResize();
       reflowBoardCardGrid();
       if (!APP.loading) hydrateBoardCardPreviews(prepared.map(x => x.id));
@@ -19572,12 +19571,13 @@ function renderPanel(cnt, tot, cOK) {
   }
   /* v1.53.7: PC 독립 답변할 글 N개 카드(#ka-start-slot) */
   const stSlot = appRoot.querySelector('#ka-start-slot');
+  const pendCardBtnHTML = `<button type="button" class="ka-card ka-pend-card" data-act="page-reload" title="클릭하면 페이지를 새로고침합니다" aria-label="답변할 글 새로고침"><span class="ka-start-lbl"><i class="kcs-pdot ${pendDotCls}" aria-hidden="true"></i><span>답변할 글</span></span>${pendCardVal}</button>`;
   if (stSlot) {
-    const stHtml = (inPcDock && showPendCard)
-      ? `<button type="button" class="ka-card ka-pend-card" data-act="page-reload" title="클릭하면 페이지를 새로고침합니다" aria-label="답변할 글 새로고침"><span class="ka-start-lbl"><i class="kcs-pdot ${pendDotCls}" aria-hidden="true"></i><span>답변할 글</span></span>${pendCardVal}</button>`
-      : '';
+    const stHtml = (inPcDock && showPendCard) ? pendCardBtnHTML : '';
     if (stSlot._h !== stHtml) { stSlot._h = stHtml; stSlot.innerHTML = stHtml; }
   }
+  const mStSlot = appRoot.querySelector('#ka-mstart-slot');
+  if (mStSlot && mStSlot._h !== pendCardBtnHTML) { mStSlot._h = pendCardBtnHTML; mStSlot.innerHTML = pendCardBtnHTML; }
   /* PC 독립 정산액 카드(#ka-money-slot) 갱신 */
   const mSlot = appRoot.querySelector('#ka-money-slot');
   if (mSlot) {
@@ -19590,25 +19590,29 @@ function renderPanel(cnt, tot, cOK) {
     sBtn.classList.toggle('on', !!(inAppDock && moreOpen));
     sBtn.classList.toggle('synced', !!st.sync);
   }
+  const cfgTabsHTML = `<div class="ka-cfg-tabs"><button type="button" data-cfgtab="basic" class="${cfgTab === 'basic' ? 'on' : ''}">기본 설정</button><button type="button" data-cfgtab="ai" class="${cfgTab === 'ai' ? 'on' : ''}">AI 설정</button><button type="button" data-cfgtab="money" class="${cfgTab === 'money' ? 'on' : ''}">정산 설정</button></div>`;
+  let cfgBodyHTML = '';
+  if (cfgTab === 'ai') {
+    cfgBodyHTML = `<div class="ka-cfg-sec">${renderAiCfgHTML()}</div>`;
+  } else if (cfgTab === 'money') {
+    cfgBodyHTML = `<div class="ka-cfg-sec ka-cfg-money">${moneyEdFormHTML}</div>`;
+  } else {
+    cfgBodyHTML = `<div class="ka-cfg-sec">${syncHTML()}<div class="kcs-row" style="margin-top:10px"><button type="button" class="kcs-btn ka-cfg-ref-btn${refreshing ? ' kcs-spin' : ''}" data-act="refresh"${refreshing ? ' disabled' : ''}>${IC_REFRESH}<span>${refreshing ? '새로고침 중…' : '데이터 새로고침'}</span></button></div><div class="kcs-st ka-cfg-foot">내 질문 ${tot}개 · 댓글 ${cOK}/${tot}${unv ? ` · 미확인 ${unv}개` : ''}${API.ok ? ' · API' : ''}${msg ? '<br>' + esc(msg) : ''}</div></div>`;
+  }
   const sPop = appRoot.querySelector('#ka-sync-pop');
   if (sPop) {
     const showPop = !!(inPcDock && moreOpen);
     sPop.hidden = !showPop;
-    const cfgTabsHTML = `<div class="ka-cfg-tabs"><button type="button" data-cfgtab="basic" class="${cfgTab === 'basic' ? 'on' : ''}">기본 설정</button><button type="button" data-cfgtab="ai" class="${cfgTab === 'ai' ? 'on' : ''}">AI 설정</button><button type="button" data-cfgtab="money" class="${cfgTab === 'money' ? 'on' : ''}">정산 설정</button></div>`;
-    let cfgBodyHTML = '';
-    if (cfgTab === 'ai') {
-      cfgBodyHTML = `<div class="ka-cfg-sec">${renderAiCfgHTML()}</div>`;
-    } else if (cfgTab === 'money') {
-      cfgBodyHTML = `<div class="ka-cfg-sec ka-cfg-money">${moneyEdFormHTML}</div>`;
-    } else {
-      cfgBodyHTML = `<div class="ka-cfg-sec">${syncHTML()}<div class="kcs-row" style="margin-top:10px"><button type="button" class="kcs-btn ka-cfg-ref-btn${refreshing ? ' kcs-spin' : ''}" data-act="refresh"${refreshing ? ' disabled' : ''}>${IC_REFRESH}<span>${refreshing ? '새로고침 중…' : '데이터 새로고침'}</span></button></div><div class="kcs-st ka-cfg-foot">내 질문 ${tot}개 · 댓글 ${cOK}/${tot}${unv ? ` · 미확인 ${unv}개` : ''}${API.ok ? ' · API' : ''}${msg ? '<br>' + esc(msg) : ''}</div></div>`;
-    }
     const popHtml = showPop ? `<div class="ka-sp-head"><span class="ka-sp-tit">설정</span><span class="ka-sp-r"><span id="ka-pver-slot" class="ka-ver-chip"></span><button type="button" class="ka-sp-close" data-act="sync-pop-close" title="닫기" aria-label="닫기">✕</button></span></div>${cfgTabsHTML}${cfgBodyHTML}` : '';
     if (sPop._h !== popHtml) { sPop._h = popHtml; sPop.innerHTML = popHtml; }
   }
+  const mCfgBtn = appRoot.querySelector('#ka-mcfg-btn');
+  if (mCfgBtn) { mCfgBtn.classList.toggle('on', !!APP.mobCfgPopOpen); mCfgBtn.classList.toggle('synced', !!st.sync); }
   const mSyncSlot = appRoot.querySelector('#ka-msync-slot');
   if (mSyncSlot) {
-    const mSyncHtml = mobCfgOpen ? detailHTML : '';
+    const mSyncHtml = (inMobMoney && APP.mobCfgPopOpen)
+      ? `<div class="ka-card ka-md-cfgcard"><div class="ka-sp-head"><span class="ka-sp-tit">설정</span><span class="ka-sp-r"><span id="ka-mver-slot" class="ka-ver-chip"></span><button type="button" class="ka-sp-close" data-ka="toggle-mcfg" title="닫기" aria-label="닫기">✕</button></span></div>${cfgTabsHTML}${cfgBodyHTML}</div>`
+      : '';
     if (mSyncSlot._h !== mSyncHtml) { mSyncSlot._h = mSyncHtml; mSyncSlot.innerHTML = mSyncHtml; }
   }
   renderVerBadges();
@@ -20012,6 +20016,11 @@ document.addEventListener('click', e => {
       const pb = appRoot.querySelector('#ka-prof-btn');
       if (pp) pp.hidden = !APP.profPopOpen;
       if (pb) pb.classList.toggle('on', !!APP.profPopOpen);
+    } else if (ka === 'toggle-mcfg') {
+      APP.mobCfgPopOpen = !APP.mobCfgPopOpen;
+      if (APP.mobCfgPopOpen && (APP.cfgTab || 'basic') === 'money') loadCfgDraft();
+      forceRender = true;
+      renderPanel();
     } else if (ka === 'toggle-sync-pop') {
       if (APP.profPopOpen) {
         APP.profPopOpen = false;
@@ -20319,7 +20328,7 @@ document.addEventListener('input', e => {
       SDD.tm = setTimeout(() => { SDD.tm = 0; openSearchDropdown(val, t.id, false); }, 380);
     }
   }
-  else if (t.id === 'ka-mfilter') {
+  else if (t.id === 'ka-mfilter' || t.id === 'ka-mmfilter') {
     APP.menuFilter = t.value;
     const listEl = appRoot.querySelector('.ka-mlist-nav');
     if (listEl) {
