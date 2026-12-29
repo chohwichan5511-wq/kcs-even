@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      1.58.5
+// @version      1.58.6
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.5';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '1.58.6';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6135,13 +6135,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.6';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.6';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6181,49 +6181,38 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
-  const rem = UPD.remoteVer || bestVerOf();
+  const cur = normVerStr(SCRIPT_VER) || '1.58.6';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
-  const isSame = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) >= 0);
-  const badgeHtml = UPD.busy
-    ? '<span class="kcs-upd-pill busy">확인 중…</span>'
-    : (isNew
-      ? `<span class="kcs-upd-pill new">새 버전 v${esc(UPD.remoteVer)}</span>`
-      : (isSame
-        ? '<span class="kcs-upd-pill ok">최신 버전</span>'
-        : '<span class="kcs-upd-pill">미확인</span>'));
-  const fmtUpdDt = raw => {
-    if (!raw) return '';
-    const d = new Date(raw);
-    if (isNaN(d.getTime())) return String(raw).slice(0, 16);
-    return `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
-  };
-  const updDtStr = fmtUpdDt(UPD.updatedAt);
-  const notesHtml = UPD.notes
-    ? `<div class="kcs-upd-notes"><div class="kcs-upd-nl">변경 내역</div><div class="kcs-upd-nt">${esc(UPD.notes)}</div></div>`
-    : '';
-  const statusHtml = UPD.err
-    ? `<div class="kcs-upd-msg err">${esc(UPD.err)}</div>`
-    : (UPD.msg ? `<div class="kcs-upd-msg ok">${esc(UPD.msg)}</div>` : '');
-  el.innerHTML = `<div class="kcs-upd-box" role="dialog" aria-modal="true" aria-label="스크립트 업데이트">
-    <div class="kcs-upd-h">
-      <div class="kcs-upd-ht"><span>스크립트 업데이트</span>${badgeHtml}</div>
+  const titleTxt = UPD.busy
+    ? '버전 확인 중…'
+    : (isNew ? `v${UPD.remoteVer} 업데이트` : `v${cur} 최신 버전`);
+  const rawNote = String(UPD.notes || '').replace(/\s+/g, ' ').trim();
+  let subTxt = '';
+  let subCls = 'kcs-upd-sub';
+  if (UPD.err) {
+    subTxt = UPD.err;
+    subCls = 'kcs-upd-sub err';
+  } else if (UPD.msg) {
+    subTxt = UPD.msg;
+    subCls = 'kcs-upd-sub ok';
+  } else if (isNew) {
+    subTxt = `현재 v${cur}` + (rawNote ? ` · ${rawNote}` : '');
+  } else if (UPD.busy) {
+    subTxt = 'GitHub에서 최신 버전을 확인하고 있습니다…';
+  } else {
+    subTxt = '현재 최신 버전을 사용 중입니다.';
+  }
+  el.innerHTML = `<div class="kcs-upd-box" role="dialog" aria-label="스크립트 업데이트">
+    <div class="kcs-upd-info">
+      <div class="kcs-upd-trow">
+        <span class="kcs-upd-tit">${esc(titleTxt)}</span>${isNew ? '<span class="kcs-upd-ndot" aria-hidden="true"></span>' : ''}
+      </div>
+      <div class="${subCls}" title="${esc(subTxt)}">${esc(subTxt)}</div>
+    </div>
+    <div class="kcs-upd-r">
+      <button type="button" class="kcs-upd-btn pri" data-upd="download"${UPD.dlBusy ? ' disabled' : ''}>${UPD.dlBusy ? '…' : '저장'}</button>
+      <button type="button" class="kcs-upd-btn" data-upd="copy"${UPD.dlBusy ? ' disabled' : ''}>복사</button>
       <button type="button" class="kcs-upd-x" data-upd="close" aria-label="닫기">✕</button>
-    </div>
-    <div class="kcs-upd-vers">
-      <div class="kcs-upd-vrow"><span>현재 설치 버전</span><b>v${esc(cur)}</b></div>
-      <div class="kcs-upd-vrow"><span>최신 배포 버전</span><b class="${isNew ? 'blue' : ''}">${UPD.remoteVer ? ('v' + esc(UPD.remoteVer)) : (UPD.busy ? '확인 중…' : ('v' + esc(rem)))}</b></div>
-      ${updDtStr ? `<div class="kcs-upd-vrow"><span>배포 시각</span><span class="kcs-upd-dt">${esc(updDtStr)}</span></div>` : ''}
-    </div>
-    ${notesHtml}
-    ${statusHtml}
-    <div class="kcs-upd-acts">
-      <button type="button" class="kcs-upd-btn pri" data-upd="download"${UPD.dlBusy ? ' disabled' : ''}>${UPD.dlBusy ? '다운로드 중…' : '.user.js 파일 저장'}</button>
-      <button type="button" class="kcs-upd-btn" data-upd="copy"${UPD.dlBusy ? ' disabled' : ''}>최신 코드 복사</button>
-    </div>
-    <div class="kcs-upd-foot">
-      <button type="button" class="kcs-upd-link" data-upd="check"${UPD.busy ? ' disabled' : ''}>${UPD.busy ? '확인 중…' : '↻ 최신 버전 다시 확인'}</button>
-      <a class="kcs-upd-link" href="${esc(UPD_REPO_URL)}" target="_blank" rel="noopener">GitHub 저장소 ↗</a>
     </div>
   </div>`;
 }
@@ -6301,7 +6290,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '1.58.5';
+      const cur = normVerStr(SCRIPT_VER) || '1.58.6';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6326,7 +6315,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.5';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '1.58.6';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6375,7 +6364,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.6';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6391,7 +6380,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.6';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6403,7 +6392,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '1.58.5';
+  const cur = normVerStr(SCRIPT_VER) || '1.58.6';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6735,7 +6724,7 @@ const copyText = t => {
   } catch (e) {}
 };
 const syncHTML = () => {
-  const curV = normVerStr(SCRIPT_VER) || '1.58.5', bestV = bestVerOf();
+  const curV = normVerStr(SCRIPT_VER) || '1.58.6', bestV = bestVerOf();
   const verNote = cmpVer(curV, bestV) < 0 ? ` · 최신 v${esc(bestV)} (현재 v${esc(curV)})` : ` · v${esc(curV)} 최신`;
   const gidShort = st.sync && st.sync.id ? ` (#${esc(String(st.sync.id).slice(0, 6))})` : '';
   return st.sync
@@ -8047,44 +8036,35 @@ html[data-kcs-even] body,
 }
 
 
-/* ===== 스크립트 업데이트 버튼 알림 점 & 원클릭 업데이트 모달 ===== */
+/* ===== 스크립트 업데이트 버튼 알림 점 & D안 우상단 슬림 토스트 ===== */
 .ka-upd-btn{position:relative!important}
 .ka-upd-dot{display:none!important;position:absolute!important;top:6px!important;right:6px!important;width:7px!important;height:7px!important;border-radius:99px!important;background:#3182f6!important;box-shadow:0 0 0 2px #fff!important}
 .ka-upd-btn.has-upd .ka-upd-dot{display:block!important}
 .ka-upd-btn.has-upd{color:#3182f6!important;background:rgba(49,130,246,.08)!important}
 .ka-upd-mob-st.is-new{color:#3182f6!important;font-weight:700!important}
-#kcs-upd-modal{position:fixed!important;inset:0!important;z-index:2147483644!important;display:none!important;align-items:center!important;justify-content:center!important;padding:18px!important;background:rgba(15,23,42,.42)!important;backdrop-filter:blur(4px)!important;-webkit-backdrop-filter:blur(4px)!important;font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif!important}
-#kcs-upd-modal.on{display:flex!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
-.kcs-upd-box{width:min(410px,100%)!important;background:#fff!important;border-radius:20px!important;box-shadow:0 24px 60px rgba(15,23,42,.22)!important;padding:22px 22px 18px!important;color:#191f28!important;box-sizing:border-box!important}
-.kcs-upd-h{display:flex!important;align-items:center!important;justify-content:space-between!important;margin-bottom:14px!important}
-.kcs-upd-ht{display:flex!important;align-items:center!important;gap:8px!important;font-size:17px!important;font-weight:800!important;letter-spacing:-.02em!important;color:#191f28!important}
-.kcs-upd-x{width:30px!important;height:30px!important;border:0!important;border-radius:99px!important;background:#f2f4f6!important;color:#4e5968!important;font-size:14px!important;font-weight:700!important;cursor:pointer!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
-.kcs-upd-x:hover{background:#e5e8eb!important;color:#191f28!important}
-.kcs-upd-pill{display:inline-flex!important;align-items:center!important;padding:3px 9px!important;border-radius:99px!important;font-size:11.5px!important;font-weight:700!important;background:#f2f4f6!important;color:#6b7684!important}
-.kcs-upd-pill.new{background:#e8f3ff!important;color:#1b64da!important}
-.kcs-upd-pill.ok{background:#e8f8f0!important;color:#0e7a4d!important}
-.kcs-upd-pill.busy{background:#f2f4f6!important;color:#4e5968!important}
-.kcs-upd-vers{background:#f8fafc!important;border:1px solid #eef1f5!important;border-radius:14px!important;padding:12px 14px!important;display:flex!important;flex-direction:column!important;gap:8px!important;margin-bottom:12px!important}
-.kcs-upd-vrow{display:flex!important;align-items:center!important;justify-content:space-between!important;font-size:13px!important;color:#4e5968!important}
-.kcs-upd-vrow b{font-size:14px!important;font-weight:700!important;color:#191f28!important}
-.kcs-upd-vrow b.blue{color:#1b64da!important}
-.kcs-upd-dt{font-size:12px!important;color:#8b95a1!important}
-.kcs-upd-notes{background:#f8fafc!important;border:1px solid #eef1f5!important;border-radius:12px!important;padding:10px 13px!important;margin-bottom:12px!important}
-.kcs-upd-nl{font-size:11.5px!important;font-weight:700!important;color:#6b7684!important;margin-bottom:4px!important}
-.kcs-upd-nt{font-size:13px!important;line-height:1.5!important;color:#333d4b!important;white-space:pre-line!important;word-break:keep-all!important}
-.kcs-upd-msg{font-size:12.5px!important;font-weight:600!important;border-radius:10px!important;padding:9px 12px!important;margin-bottom:12px!important;line-height:1.4!important}
-.kcs-upd-msg.ok{background:#e8f3ff!important;color:#1b64da!important}
-.kcs-upd-msg.err{background:#ffefef!important;color:#d93025!important}
-.kcs-upd-acts{display:flex!important;flex-direction:column!important;gap:8px!important;margin-bottom:12px!important}
-.kcs-upd-row2{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
-.kcs-upd-btn{height:40px!important;border:1px solid #e5e8eb!important;border-radius:12px!important;background:#fff!important;color:#333d4b!important;font-size:13.5px!important;font-weight:700!important;cursor:pointer!important;transition:background .14s ease,border-color .14s ease!important}
-.kcs-upd-btn:hover:not(:disabled){background:#f2f4f6!important;border-color:#d1d6db!important}
-.kcs-upd-btn.pri{border:0!important;background:#3182f6!important;color:#fff!important;height:44px!important;font-size:14px!important}
+#kcs-upd-modal{position:fixed!important;top:68px!important;right:18px!important;z-index:2147483644!important;display:none!important;max-width:calc(100vw - 24px)!important;font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif!important}
+#kcs-upd-modal.on{display:flex!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;animation:kcs-upd-in .16s cubic-bezier(.22,1,.36,1)!important}
+@keyframes kcs-upd-in{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.kcs-upd-box{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;width:400px!important;max-width:100%!important;background:#fff!important;border:1px solid rgba(15,23,42,.08)!important;border-radius:16px!important;box-shadow:0 12px 32px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.05)!important;padding:12px 12px 12px 16px!important;color:#191f28!important;box-sizing:border-box!important}
+.kcs-upd-info{min-width:0!important;flex:1 1 auto!important}
+.kcs-upd-trow{display:flex!important;align-items:center!important;gap:6px!important;line-height:1.25!important}
+.kcs-upd-tit{font-size:14px!important;font-weight:800!important;letter-spacing:-.02em!important;color:#191f28!important;white-space:nowrap!important}
+.kcs-upd-ndot{width:6px!important;height:6px!important;border-radius:99px!important;background:#3182f6!important;flex:none!important}
+.kcs-upd-sub{font-size:12px!important;color:#6b7684!important;margin-top:2px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.3!important}
+.kcs-upd-sub.ok{color:#1b64da!important;font-weight:600!important}
+.kcs-upd-sub.err{color:#d93025!important;font-weight:600!important}
+.kcs-upd-r{display:flex!important;align-items:center!important;gap:6px!important;flex:none!important}
+.kcs-upd-btn{height:32px!important;padding:0 11px!important;border:0!important;border-radius:10px!important;background:#f2f4f6!important;color:#333d4b!important;font-size:12.5px!important;font-weight:700!important;cursor:pointer!important;white-space:nowrap!important;transition:background .12s ease!important}
+.kcs-upd-btn:hover:not(:disabled){background:#e5e8eb!important}
+.kcs-upd-btn.pri{background:#3182f6!important;color:#fff!important;padding:0 13px!important}
 .kcs-upd-btn.pri:hover:not(:disabled){background:#1b64da!important}
 .kcs-upd-btn:disabled{opacity:.55!important;cursor:default!important}
-.kcs-upd-foot{display:flex!important;align-items:center!important;justify-content:space-between!important;padding-top:10px!important;border-top:1px solid #f2f4f6!important}
-.kcs-upd-link{border:0!important;background:none!important;padding:4px 2px!important;font-size:12.5px!important;font-weight:600!important;color:#6b7684!important;text-decoration:none!important;cursor:pointer!important}
-.kcs-upd-link:hover{color:#191f28!important}
+.kcs-upd-x{width:24px!important;height:24px!important;border:0!important;border-radius:99px!important;background:transparent!important;color:#8b95a1!important;font-size:12px!important;font-weight:700!important;cursor:pointer!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
+.kcs-upd-x:hover{background:#f2f4f6!important;color:#191f28!important}
+@media (max-width:600px){
+  #kcs-upd-modal{top:62px!important;left:12px!important;right:12px!important;max-width:none!important}
+  .kcs-upd-box{width:100%!important;gap:10px!important;padding:11px 10px 11px 14px!important}
+}
 `;
 ensurePretendardFont();
 document.head.appendChild(style);
@@ -19513,6 +19493,9 @@ document.addEventListener('click', e => {
       closeSearchDropdown();
     }
   }
+  if (UPD.open && e.target && e.target.closest && !e.target.closest('#kcs-upd-modal,[data-ka="open-update"]')) {
+    closeUpdateModal();
+  }
   if (moreOpen && appRoot.isConnected) {
     const sp = appRoot.querySelector('#ka-sync-pop');
     if (sp && !sp.hidden && e.target.closest && !e.target.closest('#ka-sync-pop,#ka-sync-btn')) {
@@ -19628,7 +19611,8 @@ document.addEventListener('click', e => {
       openMyProfile(b.dataset.tab || 'articles');
     } else if (ka === 'open-update') {
       closeMobDrawer();
-      openUpdateModal();
+      if (UPD.open) closeUpdateModal();
+      else openUpdateModal();
     } else if (ka === 'toggle-mdrawer') {
       if (APP.mobDrawerOpen) closeMobDrawer();
       else openMobDrawer();
