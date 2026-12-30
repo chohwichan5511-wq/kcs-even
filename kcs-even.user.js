@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.5.2
+// @version      2.5.3
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.5.2';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.5.3';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -5589,19 +5589,12 @@ function renderSimPanel() {
         const staffOk = isStaffWriterNick(simW);
         const answered = it.c > 0 || !!it._forcedOk || staffOk;
         const href = simId ? withNoAiParam(MOBILE ? `https://m.cafe.naver.com/ca-fe/web/cafes/${CAFE}/articles/${simId}` : `https://cafe.naver.com/f-e/cafes/${CAFE}/articles/${simId}`) : '#';
-        const meta = [it.hd ? `[${it.hd}]` : '', fmtDate(it.t), it.c > 0 ? `댓글 ${it.c}` : ((it._forcedOk || staffOk) ? '답변 완료' : '답변 없음')].filter(Boolean).join(' · ');
+        const meta = [fmtDate(it.t), it.c > 0 ? `댓글 ${it.c}` : ((it._forcedOk || staffOk) ? '답변 완료' : '답변 없음')].filter(Boolean).join(' · ');
         const pctNum = Math.max(0, Math.min(100, Math.round(Number(it.aiPct) || 0)));
-        const pctTier = pctNum >= 85 ? 'hi' : (pctNum >= 70 ? 'mid' : 'lo');
-        const pctBadge = pctNum ? `<span class="kcs-sim-pct ${pctTier}">${pctNum}% 일치</span>` : '';
-        const snipHTML = it.aiReason
-          ? `<div class="kcs-sim-snip kcs-ai-rsn">${pctBadge}✦ ${esc(it.aiReason)}</div>`
-          : (pctNum ? `<div class="kcs-sim-snip kcs-ai-rsn">${pctBadge}</div>` : (it.snip ? `<div class="kcs-sim-snip">${esc(it.snip)}</div>` : ''));
-        const srcTag = (it.srcTier || 0) >= 3 ? '<span class="kcs-sim-tag src">동일문제</span>' : '';
-        const matchTag = SIM.aiRanked
-          ? (it.contentMatch ? '<span class="kcs-sim-tag match">내용일치</span>' : '')
-          : (it.bodyHit ? '<span class="kcs-sim-tag">본문일치</span>' : '');
-        const dotTitle = staffOk ? '유감사/실무조교 작성 글' : (answered ? '답변(댓글) 있음' : '답변(댓글) 없음');
-        return `<a class="kcs-sim-item" href="${esc(href)}" target="_blank" rel="noopener"><i class="kcs-sdot ${answered ? 'ok' : 'no'}" title="${esc(dotTitle)}"></i><div class="kcs-sim-body"><div class="kcs-sim-tit">${esc(it.sub)}</div>${snipHTML}<div class="kcs-sim-meta">${srcTag}${matchTag}${esc(meta)}</div></div></a>`;
+        const pctTier = pctNum >= 85 ? 'hi' : 'lo';
+        const pctRight = pctNum ? `<span class="kcs-sim-pct-txt ${pctTier}">${pctNum}%</span>` : '';
+        const dotTitle = [staffOk ? '유감사/실무조교 작성 글' : (answered ? '답변(댓글) 있음' : '답변(댓글) 없음'), it.hd ? `[${it.hd}]` : '', it.aiReason || ''].filter(Boolean).join(' · ');
+        return `<a class="kcs-sim-item" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(dotTitle)}"><div class="kcs-sim-body"><div class="kcs-sim-trow"><div class="kcs-sim-tit">${esc(it.sub)}</div>${pctRight}</div><div class="kcs-sim-meta">${esc(meta)}</div></div></a>`;
       };
       if (simVisibleGroups.length >= 2) {
         const gLim = SIM.showLimit || 8;
@@ -6202,13 +6195,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.5.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.3';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.5.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.3';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6248,7 +6241,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.5.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.3';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6360,7 +6353,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.5.2';
+      const cur = normVerStr(SCRIPT_VER) || '2.5.3';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6385,7 +6378,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.5.2';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.5.3';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6434,7 +6427,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.5.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.3';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6450,7 +6443,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.5.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.3';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6462,7 +6455,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.5.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.3';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -8377,9 +8370,21 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel,#kcs-art-app .kaa-side #kcs-panel.kcs-sim{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0 0 20px!important;border-bottom:1px solid rgba(15,23,42,.06)!important}
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-tabs{background:rgba(15,23,42,.05)!important}
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-tabs button.on{background:#fff!important;box-shadow:0 2px 6px rgba(15,23,42,.06)!important}
-  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-item{padding:9px 6px;border-radius:10px;border-bottom:1px solid rgba(15,23,42,.05)}
-  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-item:last-child{border-bottom:0}
-  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-item:hover{background:rgba(255,255,255,.55)!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-hb{gap:2px!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-cost-pill{background:transparent!important;color:#6b7684!important;padding:0 5px!important;font-weight:600!important;font-size:12px!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-cost-pill:hover{background:rgba(15,23,42,.05)!important;color:#191f28!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-ib{background:transparent!important;color:#6b7684!important;width:26px!important;height:26px!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-ib:hover{background:rgba(15,23,42,.06)!important;color:#191f28!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-list{gap:0!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-item{padding:11px 4px!important;border-radius:0!important;border-bottom:1px solid rgba(15,23,42,.06)!important;gap:0!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-item:last-child{border-bottom:0!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-item:hover{background:rgba(255,255,255,.5)!important;border-radius:8px!important}
+  .kcs-sim-trow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .kcs-sim-trow .kcs-sim-tit{flex:1;min-width:0;font-size:13.5px!important;font-weight:600!important;color:#191f28!important;line-height:1.4!important}
+  .kcs-sim-pct-txt{flex:none;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.45;white-space:nowrap}
+  .kcs-sim-pct-txt.hi{color:#3182f6}
+  .kcs-sim-pct-txt.lo{color:#6b7684}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-meta{margin-top:3px!important;font-size:12px!important;color:#8b95a1!important}
   #kcs-art-app .kaa-side-cmt{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:20px 0 0!important;margin-top:0!important}
   #kcs-art-app .kaa-side .kaa-cmt-form,#kcs-art-app .kaa-side .kaa-cmt-edwrap{background:rgba(255,255,255,.88)!important;border:0!important;border-radius:16px!important;box-shadow:0 2px 10px rgba(15,23,42,.04)!important}
   #kcs-art-app .kaa-next-bar{margin-top:18px;padding-top:16px;border-top:1px solid rgba(15,23,42,.06)}
