@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.5.5
+// @version      2.5.6
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.5.5';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.5.6';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -2402,6 +2402,15 @@ async function callGemini({ parts, systemText, model, jsonMode, kind, _fallback,
 }
 
 /* AI 1단계: 게시글 핵심 쟁점·카페 검색어·기본서 탐색 키워드 추출 */
+function fmtQLabel(raw, idx) {
+  let s = String(raw || '').trim();
+  if (!s) return `Q${(idx || 0) + 1}.`;
+  s = s.replace(/^질문\s*/i, 'Q').replace(/^q\s*/i, 'Q');
+  if (/^\d+(?:[-.]\d+)*\.?$/.test(s)) s = 'Q' + s;
+  s = s.replace(/\.+$/, '').trim();
+  if (/^Q\d+(?:[-.]\d+)*$/i.test(s)) s = s + '.';
+  return s;
+}
 async function aiAnalyzeQuestion(sub, body, imgParts) {
   const prompt = [
     '당신은 감정평가사 2차 시험(감정평가실무) 질문 분석기입니다.',
@@ -2413,10 +2422,10 @@ async function aiAnalyzeQuestion(sub, body, imgParts) {
     '  "bookKeywords": ["유도은 감정평가실무 기본서에서 관련 법령·이론을 찾기 위한 구체적 키워드 4~10개 (복수 질문이면 모든 질문의 쟁점 키워드를 고르게 포함)"],',
     '  "summary": "본문에서 실제로 묻는 구체적 쟁점(물음 번호, 특정 산식·요인·법조문·풀이 포인트)을 1~2문장으로 핵심 요약",',
     '  "subQuestions": [',
-    '    {"label": "질문 1", "topic": "첫 번째 질문 핵심(24자 이내)", "queries": ["검색어1", "검색어2"]}',
+    '    {"label": "Q1.", "topic": "첫 번째 질문 핵심(24자 이내)", "queries": ["검색어1", "검색어2"]}',
     '  ]',
     '}',
-    '게시글에 독립된 질문이 2개 이상(예: 1./2./3./4./5./6., 1번~6번, 물1/물2, Q1/Q2, 문단별 별도 쟁점 등)이면 3개에서 멈추지 말고 개수 제한 없이 단 하나도 누락하거나 임의로 합치지 말고 본문에 등장하는 원래 순서 그대로(질문 1, 질문 2, ..., 질문 N) subQuestions에 전부 분리해 담으세요. 각 질문마다 카페 검색에 잘 걸리는 핵심 실무 검색어 2개를 queries에 반드시 채우세요. 질문의 순서를 절대 바꾸거나 뒤섞지 마세요. 단일 질문이면 빈 배열([])로 두세요.',
+    '게시글에 독립된 질문이 2개 이상(예: 1./2./3., 1-1/1-2, 1번~6번, 물1/물2, Q1/Q2, 문단별 별도 쟁점 등)이면 3개에서 멈추지 말고 개수 제한 없이 단 하나도 누락하거나 임의로 합치지 말고 본문에 등장하는 원래 순서 그대로 subQuestions에 전부 분리해 담으세요. label은 반드시 Q1., Q2., Q3. 형식을 쓰고, 하위 질문(예: 1-1, 1-2)이 있으면 절대 Q2로 바꾸지 말고 원래 번호를 유지해 Q1-1., Q1-2. 형식으로 표기하세요. 각 질문마다 카페 검색에 잘 걸리는 핵심 실무 검색어 2개를 queries에 반드시 채우세요. 질문의 순서를 절대 바꾸거나 뒤섞지 마세요. 단일 질문이면 빈 배열([])로 두세요.',
     '',
     `[제목] ${sub}`,
     `[본문] ${body || '(본문 내용 없음)'}`
@@ -2433,7 +2442,7 @@ async function aiAnalyzeQuestion(sub, body, imgParts) {
     summary: typeof parsed.summary === 'string' ? parsed.summary : '',
     subQuestions: Array.isArray(parsed.subQuestions)
       ? parsed.subQuestions.filter(q => q && (q.topic || q.text)).slice(0, 20).map((q, i) => ({
-          label: String(q.label || `질문 ${i + 1}`).slice(0, 16),
+          label: fmtQLabel(q.label, i).slice(0, 16),
           topic: String(q.topic || q.text || '').slice(0, 48),
           queries: Array.isArray(q.queries) ? q.queries.filter(Boolean).slice(0, 2) : []
         }))
@@ -5598,7 +5607,7 @@ function renderSimPanel() {
       };
       if (simVisibleGroups.length >= 2) {
         const gLim = SIM.showLimit || 8;
-        bodyHTML = `<div class="kcs-sim-list">${simVisibleGroups.map(g => `<div class="kcs-sim-grp"><div class="kcs-sim-gh"><b>${esc(g.label)}</b><span>${esc(g.topic)}</span><em style="margin-left:auto;font-style:normal;font-size:10.5px;color:#8b95a1;flex:none">${g.items.length}건</em></div>${g.items.length ? g.items.slice(0, gLim).map(renderSimRow).join('') : '<div class="kcs-st" style="padding:4px 8px">유사한 글이 없습니다.</div>'}</div>`).join('')}</div>`;
+        bodyHTML = `<div class="kcs-sim-list">${simVisibleGroups.map((g, gi) => `<div class="kcs-sim-grp"><div class="kcs-sim-gh"><b>${esc(fmtQLabel(g.label, gi))}</b><span>${esc(g.topic)}</span><em style="margin-left:auto;font-style:normal;flex:none">${g.items.length}건</em></div>${g.items.length ? g.items.slice(0, gLim).map(renderSimRow).join('') : '<div class="kcs-st" style="padding:4px 8px">유사한 글이 없습니다.</div>'}</div>`).join('')}</div>`;
       } else {
         const lim = SIM.showLimit || 8;
         const visItems = simVisibleItems.slice(0, lim);
@@ -6195,13 +6204,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.5.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.6';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.5.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.6';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6241,7 +6250,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.5.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.6';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6353,7 +6362,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.5.5';
+      const cur = normVerStr(SCRIPT_VER) || '2.5.6';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6378,7 +6387,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.5.5';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.5.6';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6427,7 +6436,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.5.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.6';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6443,7 +6452,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.5.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.6';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6455,7 +6464,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.5.5';
+  const cur = normVerStr(SCRIPT_VER) || '2.5.6';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -8378,10 +8387,12 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-list{gap:0!important;max-height:none!important;overflow:visible!important}
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-grp{margin-bottom:14px!important;padding-bottom:0!important;border-bottom:0!important}
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-grp:last-child{margin-bottom:0!important}
-  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-gh{display:flex!important;align-items:center!important;gap:7px!important;background:rgba(49,130,246,.085)!important;border-radius:10px!important;padding:7px 10px!important;margin:0 0 4px!important}
-  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-gh b{background:#3182f6!important;color:#fff!important;padding:2px 7px!important;border-radius:6px!important;font-size:11px!important;font-weight:700!important;line-height:1.3!important;flex:none!important}
-  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-gh span{color:#191f28!important;font-size:12px!important;font-weight:600!important;line-height:1.35!important}
-  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-gh em{color:#3182f6!important;font-weight:700!important;font-size:11px!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-title{font-size:17.5px!important;font-weight:700!important;letter-spacing:-0.04em!important}
+  #kcs-art-app .kaa-side-cmt .kaa-cmt-h b{font-size:17.5px!important;font-weight:700!important;letter-spacing:-0.04em!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-gh{display:flex!important;align-items:flex-start!important;gap:8px!important;background:rgba(49,130,246,.085)!important;border-radius:10px!important;padding:9px 11px!important;margin:0 0 6px!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-gh b{background:#3182f6!important;color:#fff!important;padding:2px 7px!important;border-radius:6px!important;font-size:12px!important;font-weight:700!important;line-height:1.35!important;flex:none!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-gh span{color:#191f28!important;font-size:13.5px!important;font-weight:600!important;line-height:1.42!important;word-break:keep-all!important;white-space:normal!important}
+  #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-gh em{color:#3182f6!important;font-weight:700!important;font-size:12px!important;line-height:1.5!important}
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-item{padding:11px 4px!important;border-radius:0!important;border-bottom:1px solid rgba(15,23,42,.06)!important;gap:0!important}
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-item:last-child{border-bottom:0!important}
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-item:hover{background:rgba(255,255,255,.5)!important;border-radius:8px!important}
@@ -12971,14 +12982,14 @@ async function loadArtSummary(artId, force) {
       '당신은 감정평가사 2차 시험(감정평가실무) 질문 핵심 추출기입니다.',
       '인사말·감정 표현·배경 서술·"~에 대해 궁금합니다/문의합니다/알고 싶습니다" 같은 미사어구를 과감하게 모두 제외하고, 핵심 키워드와 쟁점만 극도로 간결하게 정리하십시오.',
       '규칙:',
-      '1. 게시글에 독립된 질문이 1개면 questions 배열에 1개만 담고(label은 빈 문자열 ""), 질문이 2개 이상(예: 1번/2번, 물1/물2, 10~20개 이상의 다수 질문 등)이면 개수 제한 없이 누락하거나 임의로 합치지 말고 본문에 있는 모든 질문을 질문 1, 질문 2, ... 순서대로 전부 분리하십시오.',
+      '1. 게시글에 독립된 질문이 1개면 questions 배열에 1개만 담고(label은 빈 문자열 ""), 질문이 2개 이상(예: 1번/2번, 1-1/1-2, 물1/물2, 10~20개 이상의 다수 질문 등)이면 개수 제한 없이 누락하거나 임의로 합치지 말고 본문에 있는 모든 질문을 순서대로 전부 분리하십시오. label은 Q1., Q2. 형식을 사용하고, 하위 번호(예: 1-1, 1-2)가 있으면 Q2로 바꾸지 말고 원래 번호 그대로 Q1-1., Q1-2. 형식으로 표기하십시오.',
       '2. 각 항목의 text는 핵심 키워드와 쟁점만 담은 초간결 1줄(15~32자, 명사구·단문 위주)로 작성하십시오. (예: "구분지상권·근저당권 미고려 근거", "일괄거사비 타 동 사례 지역요인 1.00 적용 여부")',
       '3. detail은 답변 판단에 꼭 필요한 수치·전제 조건·비교 포인트가 있을 때만 짧은 1줄(25~50자 이내)로 적고, text만으로 충분하면 반드시 빈 문자열("")로 두십시오. 불필요한 부연이나 text 반복은 금지합니다.',
       '4. 반드시 아래 JSON 형식으로만 응답하십시오:',
       '{',
       '  "questions": [',
-      '    {"label": "질문 1", "text": "핵심 키워드·쟁점 1줄(15~32자)", "detail": "꼭 필요한 조건·포인트만 짧게 또는 빈 문자열"},',
-      '    {"label": "질문 2", "text": "핵심 키워드·쟁점 1줄(15~32자)", "detail": ""}',
+      '    {"label": "Q1.", "text": "핵심 키워드·쟁점 1줄(15~32자)", "detail": "꼭 필요한 조건·포인트만 짧게 또는 빈 문자열"},',
+      '    {"label": "Q2.", "text": "핵심 키워드·쟁점 1줄(15~32자)", "detail": ""}',
       '  ],',
       '  "issues": ["핵심 실무 키워드 2~4개"]',
       '}',
@@ -13013,7 +13024,7 @@ async function loadArtSummary(artId, force) {
       else if (pts.length === 1) questions = [{ label: '', text: pts[0] }];
     }
     if (questions.length >= 2) {
-      questions = questions.map((q, i) => ({ label: q.label || `질문 ${i + 1}`, text: q.text, detail: q.detail || '' }));
+      questions = questions.map((q, i) => ({ label: fmtQLabel(q.label, i), text: q.text, detail: q.detail || '' }));
     } else if (questions.length === 1) {
       questions[0].label = '';
     }
@@ -16483,7 +16494,7 @@ function renderArtApp(force) {
       const sd = ART.sumData;
       const qs = Array.isArray(sd.questions) ? sd.questions : [];
       const bodyHTML = qs.length >= 2
-        ? `<div class="kaa-sum-qlist">${qs.map((q, i) => `<div class="kaa-sum-qitem"><span class="kaa-sum-qbadge">${esc(q.label || `질문 ${i + 1}`)}</span><div class="kaa-sum-qbody"><div class="kaa-sum-qtxt">${esc(q.text)}</div>${q.detail ? `<div class="kaa-sum-qdetail">${esc(q.detail)}</div>` : ''}</div></div>`).join('')}</div>`
+        ? `<div class="kaa-sum-qlist">${qs.map((q, i) => `<div class="kaa-sum-qitem"><span class="kaa-sum-qbadge">${esc(fmtQLabel(q.label, i))}</span><div class="kaa-sum-qbody"><div class="kaa-sum-qtxt">${esc(q.text)}</div>${q.detail ? `<div class="kaa-sum-qdetail">${esc(q.detail)}</div>` : ''}</div></div>`).join('')}</div>`
         : (qs.length === 1 ? `<div class="kaa-sum-one-wrap"><div class="kaa-sum-one">${esc(qs[0].text)}</div>${qs[0].detail ? `<div class="kaa-sum-qdetail">${esc(qs[0].detail)}</div>` : ''}</div>` : '');
       sumHTML = `<section class="kaa-sum-card">
         <div class="kaa-sum-top">
