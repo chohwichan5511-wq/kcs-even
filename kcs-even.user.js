@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.4.7
+// @version      2.4.8
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.4.7';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.4.8';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6202,13 +6202,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.4.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.8';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.4.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.8';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6248,7 +6248,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.4.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.8';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6360,7 +6360,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.4.7';
+      const cur = normVerStr(SCRIPT_VER) || '2.4.8';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6385,7 +6385,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.4.7';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.4.8';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6434,7 +6434,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.4.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.8';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6450,7 +6450,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.4.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.8';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6462,7 +6462,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.4.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.8';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -8368,11 +8368,12 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
 #kcs-art-app a.kaa-next-btn.pri,#kcs-art-app a.kaa-next-btn.end{border-radius:999px!important;border:0!important;background:rgba(255,255,255,.64)!important;-webkit-backdrop-filter:blur(22px) saturate(200%);backdrop-filter:blur(22px) saturate(200%);box-shadow:0 10px 26px rgba(15,23,42,.09),0 2px 6px rgba(15,23,42,.04),inset 0 1px 0 rgba(255,255,255,.92)!important}
 #kcs-art-app a.kaa-next-btn.pri:hover,#kcs-art-app a.kaa-next-btn.end:hover{background:rgba(255,255,255,.86)!important}
 
-/* ===== v2.4.6: 신호등 평상시 1개 원형 축소 → 호버/터치 시 3개 확장 ===== */
-.kcs-holder .kcs-bar{gap:0!important;padding:3px!important;background:rgba(241,243,245,.82);transition:gap .22s cubic-bezier(.22,1,.36,1),padding .22s cubic-bezier(.22,1,.36,1),background-color .18s ease,box-shadow .18s ease}
+/* ===== v2.4.8: 신호등 평상시 심플한 단일 원형 점 (바깥 회색 링 제거) → 호버/터치 시 3개 확장 ===== */
+.kcs-holder .kcs-bar{gap:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;transition:gap .22s cubic-bezier(.22,1,.36,1),padding .22s cubic-bezier(.22,1,.36,1),background-color .18s ease,box-shadow .18s ease}
 .kcs-holder .kcs-bar button{transition:width .22s cubic-bezier(.22,1,.36,1),min-width .22s cubic-bezier(.22,1,.36,1),max-width .22s cubic-bezier(.22,1,.36,1),opacity .16s ease,transform .2s ease!important}
+.kcs-holder .kcs-bar button.on::before{box-shadow:none!important}
 .kcs-holder .kcs-bar button:not(.on){width:0!important;min-width:0!important;max-width:0!important;opacity:0!important;padding:0!important;margin:0!important;overflow:hidden!important;pointer-events:none!important;transform:scale(.45)}
-.kcs-holder .kcs-bar:hover,.kcs-holder .kcs-bar:focus-within,.kcs-holder .kcs-bar.open{gap:3px!important;padding:3px 6px!important;background:rgba(255,255,255,.95)!important;box-shadow:0 4px 14px rgba(15,23,42,.11)}
+.kcs-holder .kcs-bar:hover,.kcs-holder .kcs-bar:focus-within,.kcs-holder .kcs-bar.open{gap:3px!important;padding:3px 6px!important;background:rgba(255,255,255,.94)!important;box-shadow:0 4px 14px rgba(15,23,42,.11)!important}
 .kcs-holder .kcs-bar:hover button:not(.on),.kcs-holder .kcs-bar:focus-within button:not(.on),.kcs-holder .kcs-bar.open button:not(.on){width:20px!important;min-width:20px!important;max-width:20px!important;opacity:1!important;pointer-events:auto!important;transform:scale(1)}
 .ka-gcard .kcs-holder .kcs-bar:hover,.ka-gcard .kcs-holder .kcs-bar:focus-within,.ka-gcard .kcs-holder .kcs-bar.open{gap:2px!important;padding:2px 5px!important}
 .ka-gcard .kcs-holder .kcs-bar:hover button:not(.on),.ka-gcard .kcs-holder .kcs-bar:focus-within button:not(.on),.ka-gcard .kcs-holder .kcs-bar.open button:not(.on){width:17px!important;min-width:17px!important;max-width:17px!important}
