@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.4.3
+// @version      2.4.4
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.4.3';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.4.4';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6202,13 +6202,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.4.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.4';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.4.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.4';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6248,7 +6248,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.4.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.4';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6360,7 +6360,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.4.3';
+      const cur = normVerStr(SCRIPT_VER) || '2.4.4';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6385,7 +6385,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.4.3';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.4.4';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6434,7 +6434,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.4.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.4';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6450,7 +6450,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.4.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.4';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6462,7 +6462,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.4.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.4.4';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7201,7 +7201,8 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
   #kcs-app .ka-pc-tools .ka-ib.on{background:#eaf2ff;border-color:rgba(49,130,246,.32);color:#1b64da}
   #kcs-app .ka-pc-tools .ka-ib[data-ka="refresh"]:hover{background:#fff!important;border-radius:50%!important}
   #kcs-app .ka-pc-tools .ka-upd-dot{top:7px;right:7px}
-  #kcs-app .ka-orig-cafe-btn{width:100%;height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px;background:#fff;border:1px solid #e7ebf0;border-radius:16px;box-shadow:0 1px 4px rgba(15,23,42,.03);color:#191f28;font-size:15px;font-weight:700;letter-spacing:-0.035em;cursor:pointer;transition:background-color .16s ease,border-color .16s ease}
+  #kcs-app .ka-orig-cafe-btn{width:100%;height:62px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px;background:#fff;border:1px solid #e7ebf0;border-radius:16px;box-shadow:0 1px 4px rgba(15,23,42,.03);color:#4e5968;font-size:15px;font-weight:400;letter-spacing:-0.035em;cursor:pointer;transition:background-color .16s ease,border-color .16s ease}
+  #kcs-app .ka-orig-cafe-btn .ka-orig-txt strong{font-weight:700;color:#191f28}
   #kcs-app .ka-orig-cafe-btn:hover{background:#f7f8fa;border-color:#d4dce6}
   #kcs-app .ka-orig-cafe-btn .ka-card-ico{width:15px;height:15px;color:#3182f6;flex:none}
   #kcs-app .ka-orig-cafe-btn .ka-orig-arr{width:15px;height:15px;color:#b0b8c1;flex:none}
@@ -18940,7 +18941,7 @@ function renderAppBoard(force) {
         <div id="ka-stats7-slot"></div>
         <div id="ka-bm-slot"></div>
         <div id="ka-memo-slot"></div>
-        <button type="button" class="ka-card ka-orig-cafe-btn" data-ka="toggle-ui" title="원래 카페로 보기" aria-label="원래 카페로 보기"><span class="ka-sh-l"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg><span>원래 카페로 보기</span></span><svg class="ka-orig-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+        <button type="button" class="ka-card ka-orig-cafe-btn" data-ka="toggle-ui" title="원래 카페로 보기" aria-label="원래 카페로 보기"><span class="ka-sh-l"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg><span class="ka-orig-txt"><strong>원래 카페</strong>로 보기</span></span><svg class="ka-orig-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
         <div class="ka-card ka-scard">
           <div class="ka-sh"><span class="ka-sh-l"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>카페 게시판</span></span><span id="ka-menus-cnt" style="font-size:11.5px;font-weight:500;color:#8b95a1"></span></div>
           <input id="ka-mfilter" class="ka-mfilter" type="text" placeholder="게시판 빠른 찾기..." value="${esc(APP.menuFilter)}">
