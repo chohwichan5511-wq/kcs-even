@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.17
+// @version      2.6.18
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.17';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.18';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6190,13 +6190,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.17';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.18';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.17';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.18';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6236,7 +6236,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.17';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.18';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6348,7 +6348,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.6.17';
+      const cur = normVerStr(SCRIPT_VER) || '2.6.18';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6373,7 +6373,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.17';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.18';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6422,7 +6422,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.17';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.18';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6438,7 +6438,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.17';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.18';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6450,7 +6450,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.17';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.18';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -17820,12 +17820,20 @@ function renderHourlySvg(avgHours, maxHrVal, peakHr, selHr, scopeLabel, dayCount
   ).join('');
   const baseLine = `<line x1="0" y1="${baseY}" x2="${W}" y2="${baseY}" class="ka-ct-base" stroke="#dde1e6" stroke-width="1"/>`;
 
-  /* 구간별 면적 & 선분: 질문이 거의 없는 시간대는 회색(#d5d9df / rgba(156,163,175,.09)), 활발한 시간대는 파란색(#3182f6 / rgba(49,130,246,.09)) */
+  /* 구간별 면적 & 선분: 이번 달 정산액 그래프처럼 상단부만 부드럽게 퍼지는 수직 그라데이션 */
+  const _ctGid = (typeof window._kcsCtGradSeq === 'number' ? ++window._kcsCtGradSeq : (window._kcsCtGradSeq = 1));
+  const _ctGradA = `kcsCtGradA_${_ctGid}`;
+  const _ctGradQ = `kcsCtGradQ_${_ctGid}`;
+  const _ctMinY = Math.min(baseY - 10, ...pts.map(p => p.y));
+  const _ctDefs = `<defs>` +
+    `<linearGradient id="${_ctGradA}" gradientUnits="userSpaceOnUse" x1="0" y1="${_ctMinY.toFixed(1)}" x2="0" y2="${baseY}"><stop offset="0%" stop-color="#3182f6" stop-opacity="0.22"/><stop offset="55%" stop-color="#3182f6" stop-opacity="0.05"/><stop offset="100%" stop-color="#3182f6" stop-opacity="0"/></linearGradient>` +
+    `<linearGradient id="${_ctGradQ}" gradientUnits="userSpaceOnUse" x1="0" y1="${_ctMinY.toFixed(1)}" x2="0" y2="${baseY}"><stop offset="0%" stop-color="#9ca3af" stop-opacity="0.14"/><stop offset="55%" stop-color="#9ca3af" stop-opacity="0.03"/><stop offset="100%" stop-color="#9ca3af" stop-opacity="0"/></linearGradient>` +
+  `</defs>`;
   let areas = '', segs = '';
   for (let i = 0; i < 23; i++) {
     const a = pts[i], b = pts[i + 1];
     const isGray = a.quiet && b.quiet;
-    const fill = isGray ? 'rgba(156,163,175,0.09)' : 'rgba(49,130,246,0.09)';
+    const fill = isGray ? `url(#${_ctGradQ})` : `url(#${_ctGradA})`;
     const stroke = isGray ? '#d4d8df' : '#3182f6';
     areas += `<polygon points="${a.x},${baseY} ${a.x},${a.y} ${b.x},${b.y} ${b.x},${baseY}" fill="${fill}"/>`;
     segs += `<line class="${isGray ? 'ka-ct-seg-q' : 'ka-ct-seg-a'}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round"/>`;
@@ -17867,6 +17875,7 @@ function renderHourlySvg(avgHours, maxHrVal, peakHr, selHr, scopeLabel, dayCount
     <div class="ka-ct-stage">
       ${calloutHTML}
       <svg class="ka-ct-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+        ${_ctDefs}
         ${gridYs}
         ${baseLine}
         ${areas}
