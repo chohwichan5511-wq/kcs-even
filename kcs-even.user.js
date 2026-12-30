@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.12
+// @version      2.6.13
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.12';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.13';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -4155,6 +4155,7 @@ async function fetchArticleMeta(artId) {
       const imgs = extractImageUrls(art.contentHtml || '', art.contentElements);
       const c = Math.max(+(art.commentCount || 0) || 0, (raw && Array.isArray(raw.cmts) ? raw.cmts.length : 0));
       const w = stripHtml((art.writer && (art.writer.nick || art.writer.nickname || art.writer.name)) || art.writerNickname || art.nick || '');
+      const wImg = (typeof extractWriterImg === 'function') ? extractWriterImg(art.writer, art) : '';
       const t = +(art.writeDateTimestamp || art.writeDate || 0) || 0;
       const r = art.readCount != null ? +art.readCount : (art.viewCount != null ? +art.viewCount : undefined);
       if (body) BODY_CACHE[artId] = body;
@@ -4164,7 +4165,7 @@ async function fetchArticleMeta(artId) {
         const dbm = typeof SIM_DB !== 'undefined' && SIM_DB && SIM_DB.map ? SIM_DB.map[sid] : null;
         if (dbm) dbm.img = 1;
       }
-      return { sub: stripHtml(art.subject), hd: stripHtml(hd), mid, body, imgs, img: (imgs && imgs.length > 0) ? 1 : 0, c, w, t, r };
+      return { sub: stripHtml(art.subject), hd: stripHtml(hd), mid, body, imgs, img: (imgs && imgs.length > 0) ? 1 : 0, c, w, wImg, t, r };
     }
   } catch (e) {}
   return null;
@@ -6189,13 +6190,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.13';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.13';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6235,7 +6236,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.13';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6347,7 +6348,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.6.12';
+      const cur = normVerStr(SCRIPT_VER) || '2.6.13';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6372,7 +6373,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.12';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.13';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6421,7 +6422,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.13';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6437,7 +6438,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.13';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6449,7 +6450,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.13';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7383,7 +7384,7 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 .ka-gc-top-r{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:3px;flex:none;text-align:right;margin:0;padding:0}
 .ka-gc-who{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
 .ka-gc-who-meta{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
-.ka-gc-ava{width:32px;height:32px;border-radius:50%;background:#f5f6f8;color:#2c3540;border:1px solid rgba(15,23,42,.05);font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ka-gc-ava{position:relative;overflow:hidden;width:32px;height:32px;border-radius:50%;background:#f5f6f8;color:#2c3540;border:1px solid rgba(15,23,42,.05);font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .ka-gc-author{font-size:14px;font-weight:600;color:#191f28;letter-spacing:-0.03em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ka-gc-time{font-size:11px;font-weight:400;color:#8b95a1;line-height:1.25;font-variant-numeric:tabular-nums}
 .ka-gc-id{display:block;font-size:11px;font-weight:500;color:#9aa3b2;font-variant-numeric:tabular-nums;line-height:1.25;margin:0;padding:0;text-align:right;flex:none}
@@ -7732,9 +7733,9 @@ html[data-kcs-app="art"] #kcs-art-app{display:flex!important;flex-direction:colu
 #kaa-view-cnt svg{width:14px;height:14px;flex:none;opacity:.85}
 .kaa-meta-l{display:flex;align-items:center;gap:9px;min-width:0}
 .kaa-ava{position:relative;overflow:hidden;width:32px;height:32px;border-radius:50%;background:#eef1f5;color:#6b7684;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.kaa-ava.has-img,.kaa-cmt-ava.has-img,.kcs-am-ava.has-img{box-shadow:inset 0 0 0 1px rgba(15,23,42,.08)}
-.kaa-ava.has-img .kcs-ava-txt,.kaa-cmt-ava.has-img .kcs-ava-txt,.kcs-am-ava.has-img .kcs-ava-txt{opacity:0}
-.kaa-ava img,.kaa-cmt-ava img,.kcs-am-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.kaa-ava.has-img,.kaa-cmt-ava.has-img,.kcs-am-ava.has-img,.ka-gc-ava.has-img{box-shadow:inset 0 0 0 1px rgba(15,23,42,.08)}
+.kaa-ava.has-img .kcs-ava-txt,.kaa-cmt-ava.has-img .kcs-ava-txt,.kcs-am-ava.has-img .kcs-ava-txt,.ka-gc-ava.has-img .kcs-ava-txt{opacity:0}
+.kaa-ava img,.kaa-cmt-ava img,.kcs-am-ava img,.ka-gc-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .kaa-cmt-ava{position:relative;overflow:hidden;width:22px;height:22px;border-radius:50%;background:#eef1f5;color:#6b7684;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .kaa-nick{font-size:15.5px;font-weight:700;line-height:1.3;letter-spacing:-0.035em;color:#191f28;margin-right:3px}
 .kaa-meta-info{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -18810,6 +18811,8 @@ function closeMobDrawer() {
   syncMobDrawerDom();
 }
 const CARD_IMG_CACHE = Object.create(null);
+const CARD_AVA_CACHE = Object.create(null);
+const NICK_AVA_CACHE = Object.create(null);
 let _cardHydrateSeq = 0;
 function getBoardCardColCount(gridEl) {
   const w = (gridEl && gridEl.clientWidth) ? gridEl.clientWidth : Math.max(320, (window.innerWidth || 1280) - 372);
@@ -18854,7 +18857,7 @@ function bindBoardCardResize() {
 }
 async function hydrateBoardCardPreviews(ids) {
   const seq = ++_cardHydrateSeq;
-  const targets = (ids || []).filter(id => id && (typeof BODY_CACHE === 'undefined' || BODY_CACHE[id] === undefined));
+  const targets = (ids || []).filter(id => id && (typeof BODY_CACHE === 'undefined' || BODY_CACHE[id] === undefined || CARD_AVA_CACHE[id] === undefined));
   if (!targets.length || typeof fetchArticleMeta !== 'function') return;
   const batchSize = 6;
   for (let i = 0; i < targets.length; i += batchSize) {
@@ -18872,19 +18875,31 @@ async function hydrateBoardCardPreviews(ids) {
         }
         const firstImg = meta && Array.isArray(meta.imgs) && meta.imgs.length ? String(meta.imgs[0] || '') : '';
         if (firstImg) CARD_IMG_CACHE[id] = firstImg;
-        updates.push({ id, body, firstImg });
+        const wImg = (meta && meta.wImg) ? String(meta.wImg) : '';
+        const wNick = (meta && meta.w) ? String(meta.w).trim() : '';
+        CARD_AVA_CACHE[id] = wImg;
+        if (wNick && wImg) NICK_AVA_CACHE[wNick] = wImg;
+        updates.push({ id, body, firstImg, wImg, wNick });
       } catch (e) {}
     }));
     if (seq !== _cardHydrateSeq || !appRoot.isConnected) return;
     if (updates.length) {
       await new Promise(resolve => requestAnimationFrame(() => {
         if (seq !== _cardHydrateSeq || !appRoot.isConnected) { resolve(); return; }
-        updates.forEach(({ id, body, firstImg }) => {
+        updates.forEach(({ id, body, firstImg, wImg, wNick }) => {
           const escId = CSS.escape(String(id));
           const bodyEl = appRoot.querySelector(`[data-gc-body="${escId}"]`);
           if (bodyEl) {
             bodyEl.className = body ? 'ka-gc-body reveal' : 'ka-gc-body empty reveal';
             bodyEl.textContent = body ? body.slice(0, 220) : '본문 내용 없음';
+          }
+          if (wImg) {
+            const avaEl = appRoot.querySelector(`[data-gc-ava="${escId}"]`);
+            if (avaEl && !avaEl.classList.contains('has-img')) {
+              const ch = (wNick || avaEl.textContent || '익').trim().slice(0, 1) || '익';
+              avaEl.classList.add('has-img');
+              avaEl.innerHTML = `<span class="kcs-ava-txt">${esc(ch)}</span><img class="kcs-ava-img" src="${esc(wImg)}" alt="" referrerpolicy="no-referrer" loading="lazy">`;
+            }
           }
           if (firstImg) {
             const imgWrap = appRoot.querySelector(`[data-gc-img="${escId}"]`);
@@ -19162,7 +19177,10 @@ function renderAppBoard(force) {
       const oddGreen = isOdd && APP.searchMode && (!!it._forcedOk || isStaffWriterNick(it.w));
       const cls = isOdd ? (oddGreen ? 'ka-gcard ka-odd s2' : 'ka-gcard ka-odd') : (`ka-gcard ka-even s${d.s}`);
       const author = String(it.w || '익명').trim() || '익명';
-      const avCh = esc(author.slice(0, 1));
+      const cachedAva = (CARD_AVA_CACHE[id] || NICK_AVA_CACHE[author] || '');
+      const avaHtml = (typeof renderAvaHtml === 'function')
+        ? renderAvaHtml('ka-gc-ava', author, cachedAva).replace('<span class="ka-gc-ava', `<span data-gc-ava="${sid}" class="ka-gc-ava`)
+        : `<span data-gc-ava="${sid}" class="ka-gc-ava">${esc(author.slice(0, 1))}</span>`;
       const hd = it.hd ? `<span class="ka-gc-hd">${esc(it.hd)}</span>` : '';
       const cmt = (it.c || 0) > 0 ? `<span class="ka-cmt" data-cmt-aid="${sid}" data-cmt-cnt="${Number(it.c) || 0}" aria-label="댓글 ${Number(it.c) || 0}">${IC_CMT_ROW}${Number(it.c) || 0}</span>` : '';
       const like = (it.l || 0) > 0 ? `<span class="ka-like" title="좋아요 ${Number(it.l) || 0}">${IC_LIKE_ROW}${Number(it.l) || 0}</span>` : '';
@@ -19177,7 +19195,7 @@ function renderAppBoard(force) {
       const viewsTxt = it.r !== undefined ? `<span class="ka-gc-views" title="조회 ${esc(String(it.r))}" aria-label="조회 ${esc(String(it.r))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg><span>${esc(String(it.r))}</span></span>` : '';
       const staggerMs = Math.min(idx, 12) * 24;
       return `<article class="${cls}" data-gc-id="${sid}" data-gc-idx="${idx}" style="--gc-d:${staggerMs}ms">` +
-        `<div class="ka-gc-top"><div class="ka-gc-who"><span class="ka-gc-ava">${avCh}</span><div class="ka-gc-who-meta"><span class="ka-gc-author">${esc(author)}</span><span class="ka-gc-time">${fmtShortTime(it.t)}</span></div></div><span class="ka-gc-id">#${sid}</span></div>` +
+        `<div class="ka-gc-top"><div class="ka-gc-who">${avaHtml}<div class="ka-gc-who-meta"><span class="ka-gc-author">${esc(author)}</span><span class="ka-gc-time">${fmtShortTime(it.t)}</span></div></div><span class="ka-gc-id">#${sid}</span></div>` +
         `<a class="ka-gc-link" href="${rowHref}" target="_blank" rel="noopener" title="${esc(it.sub)}"><div class="ka-gc-tit">${esc(it.sub)}${hd ? ' ' + hd : ''}</div><div class="${bodyCls}" data-gc-body="${sid}">${bodyTxt}</div>${imgSlot}</a>` +
         `<div class="ka-gc-foot"><div class="ka-gc-meta">${viewsTxt}${aiB}${cmt}${like}</div>${barCell}</div>` +
       `</article>`;
