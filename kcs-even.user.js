@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.36
+// @version      2.6.37
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.36';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.37';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -2407,10 +2407,10 @@ async function aiAnalyzeQuestion(sub, body, imgParts) {
     '  "bookKeywords": ["유도은 감정평가실무 기본서에서 관련 법령·이론을 찾기 위한 구체적 키워드 4~10개 (복수 질문이면 모든 질문의 쟁점 키워드를 고르게 포함)"],',
     '  "summary": "본문에서 실제로 묻는 구체적 쟁점(물음 번호, 특정 산식·요인·법조문·풀이 포인트)을 1~2문장으로 핵심 요약",',
     '  "subQuestions": [',
-    '    {"label": "질문 1", "topic": "첫 번째 질문 핵심(24자 이내)", "queries": ["검색어1", "검색어2"]}',
+    '    {"label": "Q1", "topic": "첫 번째 질문 핵심(24자 이내)", "queries": ["검색어1", "검색어2"]}',
     '  ]',
     '}',
-    '게시글에 독립된 질문이 2개 이상(예: 1./2./3., 1-1/1-2, 1번~6번, 물1/물2, Q1/Q2, 문단별 별도 쟁점 등)이면 3개에서 멈추지 말고 개수 제한 없이 단 하나도 누락하거나 임의로 합치지 말고 본문에 등장하는 원래 순서 그대로 subQuestions에 전부 분리해 담으세요. label은 반드시 "질문 1", "질문 2" 형식을 쓰고, 하위 질문(예: 1-1, 1-2)이 있으면 절대 "질문 2"로 바꾸지 말고 원래 번호를 유지해 "질문 1-1", "질문 1-2" 형식으로 표기하세요. 각 질문마다 카페 검색에 잘 걸리는 핵심 실무 검색어 2개를 queries에 반드시 채우세요. 질문의 순서를 절대 바꾸거나 뒤섞지 마세요. 단일 질문이면 빈 배열([])로 두세요.',
+    '게시글에 독립된 질문이 2개 이상(예: 1./2./3., 1-1/1-2, 2-1/2-2, 1번~6번, 물1/물2, Q1/Q2, 문단별 별도 쟁점 등)이면 3개에서 멈추지 말고 개수 제한 없이 단 하나도 누락하거나 임의로 합치지 말고 본문에 등장하는 원래 순서 그대로 subQuestions에 전부 분리해 담으세요. label은 반드시 "Q1", "Q2" 형식을 쓰세요. 특히 본문에 "Q2-1", "질문 2-1", "2-1.", "Q3-2"처럼 번호가 명시된 경우 절대 1부터 다시 매기거나 "Q1-1"로 바꾸지 말고, 본문에 적힌 원래 번호 그대로(예: "Q2-1", "Q2-2") 정확히 유지하세요. 각 질문마다 카페 검색에 잘 걸리는 핵심 실무 검색어 2개를 queries에 반드시 채우세요. 질문의 순서를 절대 바꾸거나 뒤섞지 마세요. 단일 질문이라도 본문에 "Q2-1" 등 번호가 적혀 있으면 그 번호를 유지해 담고, 번호가 없는 단일 질문이면 빈 배열([])로 두세요.',
     '',
     `[제목] ${sub}`,
     `[본문] ${body || '(본문 내용 없음)'}`
@@ -6190,13 +6190,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.36';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.37';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.36';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.37';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6236,7 +6236,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.36';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.37';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6348,7 +6348,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.6.36';
+      const cur = normVerStr(SCRIPT_VER) || '2.6.37';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6373,7 +6373,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.36';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.37';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6422,7 +6422,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.36';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.37';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6438,7 +6438,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.36';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.37';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6450,7 +6450,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.36';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.37';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -13049,14 +13049,14 @@ async function loadArtSummary(artId, force) {
       '당신은 감정평가사 2차 시험(감정평가실무) 질문 핵심 추출기입니다.',
       '인사말·감정 표현·배경 서술·"~에 대해 궁금합니다/문의합니다/알고 싶습니다" 같은 미사어구를 과감하게 모두 제외하고, 핵심 키워드와 쟁점만 극도로 간결하게 정리하십시오.',
       '규칙:',
-      '1. 게시글에 독립된 질문이 1개면 questions 배열에 1개만 담고(label은 빈 문자열 ""), 질문이 2개 이상(예: 1번/2번, 1-1/1-2, 물1/물2, 10~20개 이상의 다수 질문 등)이면 개수 제한 없이 누락하거나 임의로 합치지 말고 본문에 있는 모든 질문을 순서대로 전부 분리하십시오. label은 "질문 1", "질문 2" 형식을 사용하고, 하위 번호(예: 1-1, 1-2)가 있으면 "질문 2"로 바꾸지 말고 원래 번호 그대로 "질문 1-1", "질문 1-2" 형식으로 표기하십시오.',
+      '1. 게시글에 독립된 질문이 1개면 questions 배열에 1개만 담고(번호가 없으면 label은 빈 문자열 ""), 질문이 2개 이상(예: 1번/2번, 1-1/1-2, 2-1/2-2, 물1/물2, 10~20개 이상의 다수 질문 등)이면 개수 제한 없이 누락하거나 임의로 합치지 말고 본문에 있는 모든 질문을 순서대로 전부 분리하십시오. label은 "Q1", "Q2" 형식을 사용하고, 본문에 "Q2-1", "질문 2-1", "2-1.", "Q3-2"처럼 번호가 명시된 경우 절대 1부터 다시 매기거나 "Q1-1"로 바꾸지 말고 본문에 적힌 원래 번호 그대로(예: "Q2-1", "Q2-2") 정확히 유지하십시오.',
       '2. 각 항목의 text는 핵심 키워드와 쟁점만 담은 초간결 1줄(15~32자, 명사구·단문 위주)로 작성하십시오. (예: "구분지상권·근저당권 미고려 근거", "일괄거사비 타 동 사례 지역요인 1.00 적용 여부")',
       '3. detail은 답변 판단에 꼭 필요한 수치·전제 조건·비교 포인트가 있을 때만 짧은 1줄(25~50자 이내)로 적고, text만으로 충분하면 반드시 빈 문자열("")로 두십시오. 불필요한 부연이나 text 반복은 금지합니다.',
       '4. 반드시 아래 JSON 형식으로만 응답하십시오:',
       '{',
       '  "questions": [',
-      '    {"label": "질문 1", "text": "핵심 키워드·쟁점 1줄(15~32자)", "detail": "꼭 필요한 조건·포인트만 짧게 또는 빈 문자열"},',
-      '    {"label": "질문 2", "text": "핵심 키워드·쟁점 1줄(15~32자)", "detail": ""}',
+      '    {"label": "Q1", "text": "핵심 키워드·쟁점 1줄(15~32자)", "detail": "꼭 필요한 조건·포인트만 짧게 또는 빈 문자열"},',
+      '    {"label": "Q2-1", "text": "핵심 키워드·쟁점 1줄(15~32자)", "detail": ""}',
       '  ],',
       '  "issues": ["핵심 실무 키워드 2~4개"]',
       '}',
