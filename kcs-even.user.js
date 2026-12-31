@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.32
+// @version      2.6.33
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.32';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.33';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6190,13 +6190,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.32';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.32';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6236,7 +6236,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.32';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6348,7 +6348,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.6.32';
+      const cur = normVerStr(SCRIPT_VER) || '2.6.33';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6373,7 +6373,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.32';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.33';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6422,7 +6422,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.32';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6438,7 +6438,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.32';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6450,7 +6450,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.32';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -14675,6 +14675,12 @@ function resolveCommentWriterWrap(ta, docHit, extraFallback) {
 async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collectRootsFn) {
   const win = (docHit && docHit.defaultView) || window;
   const realWin = (docHit === document && typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : win;
+  const netWins = [];
+  const addNetWin = w => { if (w && !netWins.includes(w)) netWins.push(w); };
+  addNetWin(realWin);
+  addNetWin(win);
+  try { if (typeof unsafeWindow !== 'undefined' && unsafeWindow) addNetWin(unsafeWindow); } catch (e) {}
+  try { if (win && win.wrappedJSObject) addNetWin(win.wrappedJSObject); } catch (e) {}
   const isOwnEl = el => !el || (el.closest && el.closest('#kcs-panel,#kcs-art-app,#kcs-app')) || el === pdfInput || el === idxInput || el === cmtFileInput || el === editCmtFileInput;
   const isArtBodyImg = el => !!(el && el.closest && el.closest('.se-main-container, .ContentRenderer, .article_viewer'));
   const isAvatarImg = el => !!(el && el.closest && el.closest('[class*="profile"], [class*="Profile"], [class*="avatar"], [class*="Avatar"], [class*="thumb_profile"]'));
@@ -14829,62 +14835,67 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
     if (isFormOrBlob) return true;
     return /(?:upphoto|photo|image|attach|upload|file)/.test(u) && !/\.js(?:\?|$)|\.css(?:\?|$)/.test(u);
   };
-  let origFetch = null, origXhrOpen = null, origXhrSend = null;
-  try {
-    if (realWin && typeof realWin.fetch === 'function') {
-      origFetch = realWin.fetch;
-      realWin.fetch = function (input, init) {
-        const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
-        const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-        const tracked = (method === 'POST' || method === 'PUT') && isUploadReq(url, init && init.body);
-        if (tracked) { uploadStarted = true; inFlightUploads++; }
-        const p = origFetch.apply(this, arguments);
-        if (tracked && p && typeof p.then === 'function') {
-          p.then(res => {
-            inFlightUploads = Math.max(0, inFlightUploads - 1);
-            if (res && res.ok) uploadHttpDone = true;
-            else uploadHttpErr = true;
-          }, () => {
-            inFlightUploads = Math.max(0, inFlightUploads - 1);
-            uploadHttpErr = true;
-          });
-        }
-        return p;
-      };
-    }
-  } catch (e) { origFetch = null; }
-  try {
-    if (realWin && realWin.XMLHttpRequest && realWin.XMLHttpRequest.prototype) {
-      origXhrOpen = realWin.XMLHttpRequest.prototype.open;
-      origXhrSend = realWin.XMLHttpRequest.prototype.send;
-      realWin.XMLHttpRequest.prototype.open = function (method, url) {
-        this.__kcsMethod = String(method || 'GET').toUpperCase();
-        this.__kcsUrl = String(url || '');
-        return origXhrOpen.apply(this, arguments);
-      };
-      realWin.XMLHttpRequest.prototype.send = function (body) {
-        const tracked = (this.__kcsMethod === 'POST' || this.__kcsMethod === 'PUT') && isUploadReq(this.__kcsUrl, body);
-        if (tracked) {
-          uploadStarted = true;
-          inFlightUploads++;
-          const done = () => {
-            inFlightUploads = Math.max(0, inFlightUploads - 1);
-            if (this.status >= 200 && this.status < 300) uploadHttpDone = true;
-            else uploadHttpErr = true;
-          };
-          this.addEventListener('load', done, { once: true });
-          this.addEventListener('error', () => { inFlightUploads = Math.max(0, inFlightUploads - 1); uploadHttpErr = true; }, { once: true });
-          this.addEventListener('abort', () => { inFlightUploads = Math.max(0, inFlightUploads - 1); }, { once: true });
-        }
-        return origXhrSend.apply(this, arguments);
-      };
-    }
-  } catch (e) { origXhrOpen = null; origXhrSend = null; }
+  const netCleanups = [];
+  netWins.forEach(nw => {
+    try {
+      if (typeof nw.fetch === 'function') {
+        const _of = nw.fetch;
+        nw.fetch = function (input, init) {
+          const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+          const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+          const tracked = (method === 'POST' || method === 'PUT') && isUploadReq(url, init && init.body);
+          if (tracked) { uploadStarted = true; inFlightUploads++; }
+          const p = _of.apply(this, arguments);
+          if (tracked && p && typeof p.then === 'function') {
+            p.then(res => {
+              inFlightUploads = Math.max(0, inFlightUploads - 1);
+              if (res && res.ok) uploadHttpDone = true;
+              else uploadHttpErr = true;
+            }, () => {
+              inFlightUploads = Math.max(0, inFlightUploads - 1);
+              uploadHttpErr = true;
+            });
+          }
+          return p;
+        };
+        netCleanups.push(() => { try { nw.fetch = _of; } catch (e) {} });
+      }
+    } catch (e) {}
+    try {
+      if (nw.XMLHttpRequest && nw.XMLHttpRequest.prototype) {
+        const _oo = nw.XMLHttpRequest.prototype.open;
+        const _os = nw.XMLHttpRequest.prototype.send;
+        nw.XMLHttpRequest.prototype.open = function (method, url) {
+          this.__kcsMethod = String(method || 'GET').toUpperCase();
+          this.__kcsUrl = String(url || '');
+          return _oo.apply(this, arguments);
+        };
+        nw.XMLHttpRequest.prototype.send = function (body) {
+          const tracked = (this.__kcsMethod === 'POST' || this.__kcsMethod === 'PUT') && isUploadReq(this.__kcsUrl, body);
+          if (tracked) {
+            uploadStarted = true;
+            inFlightUploads++;
+            const done = () => {
+              inFlightUploads = Math.max(0, inFlightUploads - 1);
+              if (this.status >= 200 && this.status < 300) uploadHttpDone = true;
+              else uploadHttpErr = true;
+            };
+            this.addEventListener('load', done, { once: true });
+            this.addEventListener('error', () => { inFlightUploads = Math.max(0, inFlightUploads - 1); uploadHttpErr = true; }, { once: true });
+            this.addEventListener('abort', () => { inFlightUploads = Math.max(0, inFlightUploads - 1); }, { once: true });
+          }
+          return _os.apply(this, arguments);
+        };
+        netCleanups.push(() => {
+          try { nw.XMLHttpRequest.prototype.open = _oo; } catch (e) {}
+          try { nw.XMLHttpRequest.prototype.send = _os; } catch (e) {}
+        });
+      }
+    } catch (e) {}
+  });
 
   const restoreNetHooks = () => {
-    try { if (origFetch && realWin) realWin.fetch = origFetch; } catch (e) {}
-    try { if (origXhrOpen && realWin && realWin.XMLHttpRequest) realWin.XMLHttpRequest.prototype.open = origXhrOpen; } catch (e) {}
-    try { if (origXhrSend && realWin && realWin.XMLHttpRequest) realWin.XMLHttpRequest.prototype.send = origXhrSend; } catch (e) {}
+    while (netCleanups.length) { try { netCleanups.pop()(); } catch (e) {} }
   };
 
   try {
@@ -14981,15 +14992,28 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
       const spinning = !!(observeScope.querySelector('[class*="loading"], [class*="spinner"], [class*="progress"], [aria-busy="true"]'));
       const prev = checkPreview();
 
-      /* 1.4초 동안 네트워크 요청도, 스피너도, 미리보기도 전혀 반응이 없으면 React/보조 이벤트 1회 재트리거 */
+      /* 1.4초 동안 네트워크 요청도, 스피너도, 미리보기도 전혀 반응이 없으면 Vue/React/레거시 이벤트 1회 재트리거 */
       if (t === 7 && !retriedFramework && !uploadStarted && inFlightUploads === 0 && !spinning && !prev) {
         retriedFramework = true;
         try {
+          const fakeEv = { target: fInp, currentTarget: fInp, type: 'change', bubbles: true, preventDefault() {}, stopPropagation() {} };
+          const vei = (fInp._vei && fInp._vei.onChange) || (fInp.wrappedJSObject && fInp.wrappedJSObject._vei && fInp.wrappedJSObject._vei.onChange);
           const rKey = Object.keys(fInp).find(k => k.startsWith('__reactProps$') || k.startsWith('__reactEventHandlers$'));
           const rProps = rKey ? fInp[rKey] : null;
-          if (rProps && typeof rProps.onChange === 'function') {
-            rProps.onChange({ target: fInp, currentTarget: fInp, preventDefault() {}, stopPropagation() {} });
+          if (vei && typeof vei.value === 'function') {
+            vei.value(fakeEv);
+          } else if (vei && Array.isArray(vei.value)) {
+            vei.value.forEach(fn => { if (typeof fn === 'function') fn(fakeEv); });
+          } else if (rProps && typeof rProps.onChange === 'function') {
+            rProps.onChange(fakeEv);
+          } else if (typeof fInp.onchange === 'function') {
+            fInp.onchange(fakeEv);
           } else {
+            try {
+              const cev = docHit.createEvent('Event');
+              cev.initEvent('change', true, true);
+              fInp.dispatchEvent(cev);
+            } catch (e) {}
             fireFileEvents(win);
             if (realWin !== win) fireFileEvents(realWin);
           }
@@ -15030,7 +15054,9 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
     }
 
     if (!uploaded) {
-      const fMeta = `${fInp.id || '-'}/${(fInp.className || '').toString().trim().slice(0, 18) || '-'}/${fInp.files ? fInp.files.length : 0}`;
+      const hFlag = (fInp._vei && fInp._vei.onChange) ? 'v3' : (Object.keys(fInp).some(k => k.startsWith('__react')) ? 'r' : (typeof fInp.onchange === 'function' ? 'on' : '0'));
+      const nInps = docHit ? [...docHit.querySelectorAll('input[type="file"]')].filter(el => !isOwnEl(el)).length : 0;
+      const fMeta = `${fInp.id || '-'}/${(fInp.className || '').toString().trim().slice(0, 14) || '-'}/${fInp.files ? fInp.files.length : 0}/n:${nInps}/h:${hFlag}`;
       const diag = ` [${fMeta}|up:${uploadStarted ? 1 : 0},${uploadHttpDone ? 1 : 0},${uploadHttpErr ? 1 : 0}|mob:${MOBILE ? 1 : 0}|ifr:${docHit !== document ? 1 : 0}]`;
       throw new Error((uploadHttpErr
         ? '네이버 서버에 댓글 사진을 업로드하지 못했습니다. 댓글은 저장되지 않았으니 다시 시도하거나 [원래 카페 ↗]에서 등록해 주시기 바랍니다.'
