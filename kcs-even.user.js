@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.45
+// @version      2.6.46
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.45';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.46';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -4888,7 +4888,7 @@ async function loadSimilar(artId, force) {
   if (!force && SIM.id === artId && (SIM.busy || SIM.ok)) return;
   const seq = ++SIM.seq;
   const _isNewArt = SIM.id !== artId;
-  if (_isNewArt && !force && isMobSimDefaultFold()) SIM.fold = true;
+  if (_isNewArt && !force) SIM.fold = false;
   SIM.id = artId; SIM.busy = true; SIM.checkingBody = false; SIM.aiBusy = false; SIM.aiRanked = false; SIM.aiErr = ''; SIM.stage1Mode = ''; SIM.showLimit = 8; SIM.groups = []; SIM.fromCache = false; SIM.cachedAt = 0; SIM.ok = false; SIM.err = ''; SIM.kws = []; SIM.domToks = []; SIM.tToks = []; SIM.bToks = []; SIM.hd = ''; SIM.sub = ''; SIM.body = ''; SIM.imgs = []; SIM.src = null; SIM.items = []; SIM.extra = {};
   const cached = getAiCache(artId);
   if (AI.artId !== artId) {
@@ -6190,13 +6190,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.45';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.46';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.45';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.46';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6236,7 +6236,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.45';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.46';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6372,7 +6372,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.45';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.46';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6421,7 +6421,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.45';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.46';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6437,7 +6437,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.45';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.46';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6449,7 +6449,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.45';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.46';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7851,8 +7851,8 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kaa-cmt-prev-info{flex:1;min-width:0;font-size:11.5px;color:#4e5968;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kaa-cmt-prev-del{border:0;background:#f2f4f6;color:#6b7684;width:24px;height:24px;border-radius:7px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .kaa-cmt-prev-del:hover{background:#e5e8eb;color:#191f28}
-.kaa-cmt-att{margin-top:7px}
-.kaa-cmt-att img{display:block;max-width:200px;max-height:180px;width:auto;height:auto;border-radius:10px;border:1px solid rgba(15,23,42,.08);cursor:zoom-in}
+.kaa-cmt-att{margin-top:8px}
+.kaa-cmt-att img{display:block;width:100%;max-width:100%;max-height:none;height:auto;border-radius:10px;border:1px solid rgba(15,23,42,.08);cursor:zoom-in}
 .kaa-cmt-msg{font-size:11.5px;line-height:1.35;color:#6b7684;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kaa-cmt-msg.saved{color:#1b9664;font-weight:600}
 .kaa-cmt-msg.ok{color:#1b9664;font-weight:600}
@@ -8399,7 +8399,7 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
 #kcs-art-app .kaa-side .kaa-cmt-form,#kcs-art-app .kaa-side .kaa-cmt-edwrap{background:rgba(241,243,246,.78)!important;border-color:rgba(15,23,42,.05)!important}
 #kcs-art-app a.kaa-next-btn.pri,#kcs-art-app a.kaa-next-btn.end{border-radius:999px!important;border:0!important;background:rgba(255,255,255,.78)!important;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);box-shadow:0 5px 16px rgba(15,23,42,.06)!important}
 #kcs-art-app a.kaa-next-btn.pri:hover,#kcs-art-app a.kaa-next-btn.end:hover{background:rgba(255,255,255,.94)!important}
-#kcs-art-app button.kaa-next-btn.close-tab{width:100%;height:46px;border-radius:999px;border:0;background:rgba(255,255,255,.88);box-shadow:0 4px 16px rgba(15,23,42,.06);color:#333d4b;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
+#kcs-art-app button.kaa-next-btn.close-tab{width:100%;height:46px;border-radius:999px;border:0;background:rgba(255,255,255,.88);box-shadow:0 4px 16px rgba(15,23,42,.06);color:#333d4b;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
 #kcs-art-app button.kaa-next-btn.close-tab:hover{background:#fff;color:#191f28;box-shadow:0 6px 20px rgba(15,23,42,.09)}
 /* PC/모바일 공용 유사한 질문 패널 (#kcs-panel.kcs-sim) 리퀴드 글래스 스타일 */
 #kcs-panel.kcs-sim{background:rgba(255,255,255,.74)!important;-webkit-backdrop-filter:blur(22px) saturate(170%)!important;backdrop-filter:blur(22px) saturate(170%)!important;border:0!important;border-radius:20px!important;box-shadow:0 14px 36px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.04)!important}
@@ -8452,7 +8452,7 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-grp:last-child{margin-bottom:0!important}
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-title{font-size:17.5px!important;font-weight:700!important;letter-spacing:-0.04em!important}
   #kcs-art-app .kaa-side-cmt .kaa-cmt-h b{font-size:17.5px!important;font-weight:700!important;letter-spacing:-0.04em!important}
-  #kcs-art-app button.kaa-next-btn.close-tab{width:100%;height:46px;border-radius:999px;border:0;background:rgba(255,255,255,.88);box-shadow:0 4px 16px rgba(15,23,42,.06);color:#333d4b;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
+  #kcs-art-app button.kaa-next-btn.close-tab{width:100%;height:46px;border-radius:999px;border:0;background:rgba(255,255,255,.88);box-shadow:0 4px 16px rgba(15,23,42,.06);color:#333d4b;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
   #kcs-art-app button.kaa-next-btn.close-tab:hover{background:#fff;color:#191f28;box-shadow:0 6px 20px rgba(15,23,42,.09)}
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-gh{display:flex!important;align-items:flex-start!important;gap:7px!important;background:rgba(15,23,42,.045)!important;border-radius:10px!important;padding:8px 11px!important;margin:0 0 6px!important}
   #kcs-art-app .kaa-side #kaa-panel-dock #kcs-panel .kcs-sim-gh b{background:transparent!important;color:#3182f6!important;padding:0!important;border-radius:0!important;font-size:13.5px!important;font-weight:800!important;line-height:1.42!important;flex:none!important}
@@ -16784,7 +16784,7 @@ function renderArtApp(force) {
     const nextArtUrl = nextTarget
       ? (MOBILE ? `https://m.cafe.naver.com/ca-fe/web/cafes/${CAFE}/articles/${nextTarget.id}` : `https://cafe.naver.com/f-e/cafes/${CAFE}/articles/${nextTarget.id}`)
       : '';
-    const nextNavHTML = `<div class="kaa-next-bar"><button type="button" class="kaa-next-btn close-tab" data-kaa="close-art-tab" data-fallback="${esc(listUrl)}">답변 창 닫기</button></div>`;
+    const nextNavHTML = `<div class="kaa-next-bar"><button type="button" class="kaa-next-btn close-tab" data-kaa="close-art-tab" data-fallback="${esc(listUrl)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex:none" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>답변 창 닫기</span></button></div>`;
     const showCmtAlarm = (!MOBILE || ART.cmtAlarmAvail);
     const cmtAlarmOn = !!ART.cmtAlarm;
     const cmtAlarmBtnHTML = showCmtAlarm
