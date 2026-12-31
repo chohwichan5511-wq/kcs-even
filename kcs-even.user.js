@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.33
+// @version      2.6.34
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.33';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.34';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6190,13 +6190,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6236,7 +6236,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6348,7 +6348,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.6.33';
+      const cur = normVerStr(SCRIPT_VER) || '2.6.34';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6373,7 +6373,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.33';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.34';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6422,7 +6422,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6438,7 +6438,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6450,7 +6450,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.33';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -14826,23 +14826,47 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
   let uploadStarted = false;
   let uploadHttpDone = false;
   let uploadHttpErr = false;
+  let lastPostUrl = '';
+  let postCnt = 0;
+  let formSubCnt = 0;
+  let caughtAlert = '';
+  let lastHandlerErr = '';
   const isUploadReq = (url, body) => {
     const u = String(url || '').toLowerCase();
-    const isFormOrBlob = (typeof FormData !== 'undefined' && body instanceof FormData)
-      || (realWin.FormData && body instanceof realWin.FormData)
-      || (typeof Blob !== 'undefined' && body instanceof Blob)
-      || (realWin.Blob && body instanceof realWin.Blob);
-    if (isFormOrBlob) return true;
+    const tag = body ? Object.prototype.toString.call(body) : '';
+    if (tag === '[object FormData]' || tag === '[object Blob]' || tag === '[object File]') return true;
     return /(?:upphoto|photo|image|attach|upload|file)/.test(u) && !/\.js(?:\?|$)|\.css(?:\?|$)/.test(u);
   };
   const netCleanups = [];
   netWins.forEach(nw => {
+    try {
+      if (typeof nw.alert === 'function') {
+        const _oa = nw.alert;
+        nw.alert = function (msg) {
+          caughtAlert = String(msg || '').replace(/\s+/g, ' ').slice(0, 80);
+          return undefined;
+        };
+        netCleanups.push(() => { try { nw.alert = _oa; } catch (e) {} });
+      }
+    } catch (e) {}
+    try {
+      if (nw.HTMLFormElement && nw.HTMLFormElement.prototype && typeof nw.HTMLFormElement.prototype.submit === 'function') {
+        const _ofs = nw.HTMLFormElement.prototype.submit;
+        nw.HTMLFormElement.prototype.submit = function () {
+          formSubCnt++;
+          lastPostUrl = String((this && this.action) || 'form').slice(-40);
+          return _ofs.apply(this, arguments);
+        };
+        netCleanups.push(() => { try { nw.HTMLFormElement.prototype.submit = _ofs; } catch (e) {} });
+      }
+    } catch (e) {}
     try {
       if (typeof nw.fetch === 'function') {
         const _of = nw.fetch;
         nw.fetch = function (input, init) {
           const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
           const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+          if (method === 'POST' || method === 'PUT') { postCnt++; lastPostUrl = String(url || '').slice(-42); }
           const tracked = (method === 'POST' || method === 'PUT') && isUploadReq(url, init && init.body);
           if (tracked) { uploadStarted = true; inFlightUploads++; }
           const p = _of.apply(this, arguments);
@@ -14871,6 +14895,7 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
           return _oo.apply(this, arguments);
         };
         nw.XMLHttpRequest.prototype.send = function (body) {
+          if (this.__kcsMethod === 'POST' || this.__kcsMethod === 'PUT') { postCnt++; lastPostUrl = String(this.__kcsUrl || '').slice(-42); }
           const tracked = (this.__kcsMethod === 'POST' || this.__kcsMethod === 'PUT') && isUploadReq(this.__kcsUrl, body);
           if (tracked) {
             uploadStarted = true;
@@ -14987,7 +15012,7 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
       return null;
     };
 
-    for (let t = 0; t < 90; t++) {
+    for (let t = 0; t < 55; t++) {
       await sleep(200);
       const spinning = !!(observeScope.querySelector('[class*="loading"], [class*="spinner"], [class*="progress"], [aria-busy="true"]'));
       const prev = checkPreview();
@@ -15007,7 +15032,7 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
           } else if (rProps && typeof rProps.onChange === 'function') {
             rProps.onChange(fakeEv);
           } else if (typeof fInp.onchange === 'function') {
-            fInp.onchange(fakeEv);
+            fInp.onchange.call(fInp, fakeEv);
           } else {
             try {
               const cev = docHit.createEvent('Event');
@@ -15017,7 +15042,9 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
             fireFileEvents(win);
             if (realWin !== win) fireFileEvents(realWin);
           }
-        } catch (e) {}
+        } catch (e) {
+          lastHandlerErr = (e && e.message) ? String(e.message).slice(0, 60) : String(e).slice(0, 60);
+        }
       }
 
       if (inFlightUploads > 0 || spinning) continue;
@@ -15054,13 +15081,18 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
     }
 
     if (!uploaded) {
+      const fnSrc = (typeof fInp.onchange === 'function') ? String(fInp.onchange).replace(/\s+/g, ' ').slice(0, 120) : '-';
+      const formAct = fInp.form ? String(fInp.form.getAttribute('action') || 'form').slice(-36) : '-';
+      const extra = ` |post:${postCnt}/${formSubCnt}:${lastPostUrl || '-'}|form:${formAct}|alrt:${caughtAlert || '-'}|err:${lastHandlerErr || '-'}|fn:${fnSrc}`;
       const hFlag = (fInp._vei && fInp._vei.onChange) ? 'v3' : (Object.keys(fInp).some(k => k.startsWith('__react')) ? 'r' : (typeof fInp.onchange === 'function' ? 'on' : '0'));
       const nInps = docHit ? [...docHit.querySelectorAll('input[type="file"]')].filter(el => !isOwnEl(el)).length : 0;
       const fMeta = `${fInp.id || '-'}/${(fInp.className || '').toString().trim().slice(0, 14) || '-'}/${fInp.files ? fInp.files.length : 0}/n:${nInps}/h:${hFlag}`;
-      const diag = ` [${fMeta}|up:${uploadStarted ? 1 : 0},${uploadHttpDone ? 1 : 0},${uploadHttpErr ? 1 : 0}|mob:${MOBILE ? 1 : 0}|ifr:${docHit !== document ? 1 : 0}]`;
-      throw new Error((uploadHttpErr
-        ? '네이버 서버에 댓글 사진을 업로드하지 못했습니다. 댓글은 저장되지 않았으니 다시 시도하거나 [원래 카페 ↗]에서 등록해 주시기 바랍니다.'
-        : '댓글 사진 첨부가 확인되지 않아 댓글을 저장하지 않았습니다. 다시 시도하거나 [원래 카페 ↗]에서 사진을 첨부해 주시기 바랍니다.') + diag);
+      const diag = ` [${fMeta}|up:${uploadStarted ? 1 : 0},${uploadHttpDone ? 1 : 0},${uploadHttpErr ? 1 : 0}|mob:${MOBILE ? 1 : 0}|ifr:${docHit !== document ? 1 : 0}${extra}]`;
+      throw new Error((caughtAlert
+        ? `네이버 알림: ${caughtAlert}`
+        : uploadHttpErr
+          ? '네이버 서버에 댓글 사진을 업로드하지 못했습니다. 댓글은 저장되지 않았으니 다시 시도하거나 [원래 카페 ↗]에서 등록해 주시기 바랍니다.'
+          : '댓글 사진 첨부가 확인되지 않아 댓글을 저장하지 않았습니다. 다시 시도하거나 [원래 카페 ↗]에서 사진을 첨부해 주시기 바랍니다.') + diag);
     }
     await sleep(450);
   } finally {
