@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.29
+// @version      2.6.30
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.29';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.30';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6190,13 +6190,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.29';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.30';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.29';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.30';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6236,7 +6236,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.29';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.30';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6348,7 +6348,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.6.29';
+      const cur = normVerStr(SCRIPT_VER) || '2.6.30';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6373,7 +6373,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.29';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.30';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6422,7 +6422,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.29';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.30';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6438,7 +6438,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.29';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.30';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6450,7 +6450,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.29';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.30';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -14661,7 +14661,7 @@ function resolveCommentWriterWrap(ta, docHit, extraFallback) {
   let w = ta.closest('.CommentWriter, [class*="CommentWriter"], [class*="CommentWrite"], [class*="comment_write"], [class*="CommentEdit"], form');
   if (w && !isOwn(w) && hasAttachOrSubmit(w)) return w;
   let cur = (w && !isOwn(w)) ? w : ta.parentElement;
-  for (let lv = 0; lv < 4 && cur && cur !== (docHit && docHit.body) && cur !== (docHit && docHit.documentElement); lv++, cur = cur.parentElement) {
+  for (let lv = 0; lv < 6 && cur && cur !== (docHit && docHit.body) && cur !== (docHit && docHit.documentElement); lv++, cur = cur.parentElement) {
     if (isOwn(cur)) break;
     if (cur.matches && cur.matches('.CommentBox, [class*="CommentBox"], .comment_list, [class*="comment_list"]')) break;
     if (hasAttachOrSubmit(cur)) return cur;
@@ -14906,42 +14906,61 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
 
     const fireFileEvents = targetWin => {
       const EvCtor = (targetWin && targetWin.Event) || Event;
-      try { fInp.dispatchEvent(new EvCtor('input', { bubbles: true })); } catch (e) {}
-      try { fInp.dispatchEvent(new EvCtor('change', { bubbles: true })); } catch (e) {}
+      try { fInp.dispatchEvent(new EvCtor('input', { bubbles: true, composed: true })); } catch (e) {}
+      try { fInp.dispatchEvent(new EvCtor('change', { bubbles: true, composed: true })); } catch (e) {}
     };
-    fireFileEvents(realWin);
+    fireFileEvents(win);
+    if (realWin !== win) fireFileEvents(realWin);
 
-    /* 6) 실제 새 이미지 미리보기 + 서버 업로드 완료 엄격 검증 (최대 18초 대기, 미완료 시 절대 댓글 등록 금지) */
+    /* 6) 실제 새 이미지 미리보기 + 서버 업로드 완료 검증 (최대 18초 대기) */
     let uploaded = false;
     let blobSeenAt = 0;
+    let httpDoneAt = 0;
     let retriedFramework = false;
+    const collectCheckRoots = () => {
+      const list = [];
+      const pushUnique = el => { if (el && !list.includes(el)) list.push(el); };
+      pushUnique(observeScope);
+      if (wrap && wrap !== docHit) pushUnique(wrap);
+      try {
+        if (docHit) {
+          docHit.querySelectorAll('[class*="attach_image"], [class*="register_image"], [class*="CommentWriter_attach"], .image_preview').forEach(el => {
+            if (!isOwnEl(el)) pushUnique(el);
+          });
+        }
+      } catch (e) {}
+      return list;
+    };
     const checkPreview = () => {
-      const curImgs = [...observeScope.querySelectorAll('img')].filter(im => !isOwnEl(im) && !isArtBodyImg(im) && !isAvatarImg(im));
-      const newImg = curImgs.find(im => {
-        const s = im.getAttribute('src') || im.src || '';
-        if (!s || /blank|spacer|transparent|loading/i.test(s)) return false;
-        return !before.imgSet.has(im) || !before.imgSrcs.has(s);
-      });
-      if (newImg) {
-        const s = newImg.getAttribute('src') || newImg.src || '';
-        if (/^https?:\/\//i.test(s)) return { kind: 'http', el: newImg };
-        if ((/^blob:/i.test(s) || /^data:image\//i.test(s)) && (!newImg.complete || newImg.naturalWidth > 0)) return { kind: 'blob', el: newImg };
+      const scopes = collectCheckRoots();
+      for (const sc of scopes) {
+        const curImgs = [...sc.querySelectorAll('img')].filter(im => !isOwnEl(im) && !isArtBodyImg(im) && !isAvatarImg(im));
+        const newImg = curImgs.find(im => {
+          const s = im.getAttribute('src') || im.src || '';
+          if (!s || /blank|spacer|transparent|loading/i.test(s)) return false;
+          return !before.imgSet.has(im) || !before.imgSrcs.has(s);
+        });
+        if (newImg) {
+          const s = newImg.getAttribute('src') || newImg.src || '';
+          if (/^https?:\/\//i.test(s)) return { kind: 'http', el: newImg };
+          if ((/^blob:/i.test(s) || /^data:image\//i.test(s)) && (!newImg.complete || newImg.naturalWidth > 0)) return { kind: 'blob', el: newImg };
+        }
+        const newBg = [...sc.querySelectorAll('[style*="background-image"]')].find(el => {
+          if (isOwnEl(el) || isArtBodyImg(el) || isAvatarImg(el)) return false;
+          const bg = (el.style && el.style.backgroundImage) || '';
+          return bg && bg !== 'none' && !before.bgUrls.has(bg) && /(?:https?:|blob:|data:image)/i.test(bg);
+        });
+        if (newBg) {
+          const bg = (newBg.style && newBg.style.backgroundImage) || '';
+          return { kind: /https?:/i.test(bg) ? 'http' : 'blob', el: newBg };
+        }
+        const newDel = [...sc.querySelectorAll('button, a, [role="button"]')].find(el => {
+          if (isOwnEl(el) || before.delBtns.has(el)) return false;
+          const hint = ((el.className || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '')).toLowerCase();
+          return /del|remove|close|delete|삭제/.test(hint);
+        });
+        if (newDel) return { kind: 'del', el: newDel };
       }
-      const newBg = [...observeScope.querySelectorAll('[style*="background-image"]')].find(el => {
-        if (isOwnEl(el) || isArtBodyImg(el) || isAvatarImg(el)) return false;
-        const bg = (el.style && el.style.backgroundImage) || '';
-        return bg && bg !== 'none' && !before.bgUrls.has(bg) && /(?:https?:|blob:|data:image)/i.test(bg);
-      });
-      if (newBg) {
-        const bg = (newBg.style && newBg.style.backgroundImage) || '';
-        return { kind: /https?:/i.test(bg) ? 'http' : 'blob', el: newBg };
-      }
-      const newDel = [...observeScope.querySelectorAll('button, a, [role="button"]')].find(el => {
-        if (isOwnEl(el) || before.delBtns.has(el)) return false;
-        const hint = ((el.className || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '')).toLowerCase();
-        return /del|remove|close|delete|삭제/.test(hint);
-      });
-      if (newDel) return { kind: 'del', el: newDel };
       return null;
     };
 
@@ -14958,8 +14977,9 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
           const rProps = rKey ? fInp[rKey] : null;
           if (rProps && typeof rProps.onChange === 'function') {
             rProps.onChange({ target: fInp, currentTarget: fInp, preventDefault() {}, stopPropagation() {} });
-          } else if (win !== realWin) {
+          } else {
             fireFileEvents(win);
+            if (realWin !== win) fireFileEvents(realWin);
           }
         } catch (e) {}
       }
@@ -14985,6 +15005,14 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
       if (prev && prev.kind === 'del' && uploadHttpDone) {
         uploaded = true;
         break;
+      }
+      /* 서버 업로드 요청이 HTTP 2xx로 완료됐는데 미리보기가 관찰 영역 밖에 렌더링된 경우에도 허용 */
+      if (uploadHttpDone && inFlightUploads === 0) {
+        if (!httpDoneAt) httpDoneAt = t;
+        if (t - httpDoneAt >= 5) {
+          uploaded = true;
+          break;
+        }
       }
       if (uploadHttpErr && !prev && t >= 10) break;
     }
@@ -15376,20 +15404,22 @@ async function submitArtComment() {
       await attachImageToNativeWriter(wrap, docHit, imgFile, tapEl, collectRoots);
     }
 
-    /* 본문 텍스트 입력 (textarea + contenteditable 모두 지원, PC Vue/React 반응성 트리거 강화) */
-    try { ta.focus(); } catch (e) {}
-    if (ta.tagName === 'TEXTAREA' || ta.tagName === 'INPUT') {
-      const ctorProto = ta.tagName === 'INPUT' ? win.HTMLInputElement.prototype : win.HTMLTextAreaElement.prototype;
-      const proto = Object.getOwnPropertyDescriptor(ctorProto, 'value');
-      if (proto && proto.set) proto.set.call(ta, txt); else ta.value = txt;
-      try { ta.dispatchEvent(new win.InputEvent('input', { bubbles: true, cancelable: true, data: txt, inputType: 'insertText' })); } catch (e) { ta.dispatchEvent(new Event('input', { bubbles: true })); }
-      try { ta.dispatchEvent(new win.CompositionEvent('compositionend', { bubbles: true, data: txt })); } catch (e) {}
-      ta.dispatchEvent(new Event('change', { bubbles: true }));
-      try { ta.dispatchEvent(new win.KeyboardEvent('keyup', { bubbles: true, key: ' ' })); } catch (e) {}
-    } else {
-      ta.textContent = txt;
-      try { ta.dispatchEvent(new win.InputEvent('input', { bubbles: true, data: txt, inputType: 'insertText' })); } catch (e) { ta.dispatchEvent(new Event('input', { bubbles: true })); }
-      ta.dispatchEvent(new Event('change', { bubbles: true }));
+    /* 본문 텍스트 입력 (사진 단독 댓글일 때는 빈 입력 이벤트로 첨부 상태가 초기화되지 않도록 건너뜀) */
+    if (txt) {
+      try { ta.focus(); } catch (e) {}
+      if (ta.tagName === 'TEXTAREA' || ta.tagName === 'INPUT') {
+        const ctorProto = ta.tagName === 'INPUT' ? win.HTMLInputElement.prototype : win.HTMLTextAreaElement.prototype;
+        const proto = Object.getOwnPropertyDescriptor(ctorProto, 'value');
+        if (proto && proto.set) proto.set.call(ta, txt); else ta.value = txt;
+        try { ta.dispatchEvent(new win.InputEvent('input', { bubbles: true, cancelable: true, data: txt, inputType: 'insertText' })); } catch (e) { ta.dispatchEvent(new Event('input', { bubbles: true })); }
+        try { ta.dispatchEvent(new win.CompositionEvent('compositionend', { bubbles: true, data: txt })); } catch (e) {}
+        ta.dispatchEvent(new Event('change', { bubbles: true }));
+        try { ta.dispatchEvent(new win.KeyboardEvent('keyup', { bubbles: true, key: ' ' })); } catch (e) {}
+      } else {
+        ta.textContent = txt;
+        try { ta.dispatchEvent(new win.InputEvent('input', { bubbles: true, data: txt, inputType: 'insertText' })); } catch (e) { ta.dispatchEvent(new Event('input', { bubbles: true })); }
+        ta.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     }
     await sleep(260);
 
@@ -15416,7 +15446,7 @@ async function submitArtComment() {
     tapEl(btn);
 
     applyCommentPostedState(targetArtId, txt, targetTitle);
-    await sleep(imgFile ? 1800 : 1000);
+    await sleep(imgFile ? 2200 : 1000);
     if (helperIfr) { try { helperIfr.remove(); } catch (e) {} helperIfr = null; }
     if (navigatedToComments && location.pathname !== startPath) {
       try { history.back(); } catch (e) {}
