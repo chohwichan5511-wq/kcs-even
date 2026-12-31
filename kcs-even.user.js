@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.34
+// @version      2.6.35
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -31,7 +31,7 @@
 (function () {
 'use strict';
 const ROOT = document.documentElement;
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.34';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.35';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6190,13 +6190,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.35';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.35';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6236,7 +6236,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.35';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6348,7 +6348,7 @@ async function checkScriptUpdate(force) {
       }));
     } catch (e) {}
     if (UPD.open) {
-      const cur = normVerStr(SCRIPT_VER) || '2.6.34';
+      const cur = normVerStr(SCRIPT_VER) || '2.6.35';
       UPD.msg = cmpVer(cur, ver) < 0 ? `새 버전 v${ver}을 다운로드하거나 복사할 수 있습니다.` : `현재 최신 버전(v${cur})을 사용 중입니다.`;
     }
   } catch (e) {
@@ -6373,7 +6373,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.34';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.35';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6422,7 +6422,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.35';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6438,7 +6438,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.35';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6450,7 +6450,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.34';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.35';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -14924,6 +14924,56 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
   };
 
   try {
+    /* 4.5) 네이버 지연 로딩 업로더(function(e){O?(n.onupload(e),h=null):h=e}) 초기화:
+       OS 파일 선택창은 차단하면서 label/사진 버튼을 선행 클릭해 O=true / 업로더 모듈 로드를 깨움 */
+    const wakeLazyUploader = async () => {
+      let wakeBtn = null;
+      try {
+        if (fInp && fInp.id && docHit) wakeBtn = docHit.querySelector(`label[for="${CSS.escape(fInp.id)}"]`);
+      } catch (e) {}
+      if (!wakeBtn && observeScope) {
+        wakeBtn = [...observeScope.querySelectorAll('button, a, label, [role="button"]')].find(el => {
+          if (isOwnEl(el)) return false;
+          const hint = ((el.className || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '') + ' ' + (el.textContent || '')).toLowerCase();
+          return /(?:attach_photo|button_file|btn_photo|btn_attach|photo|camera|image|사진|이미지)/.test(hint) && !/스티커|sticker|삭제|delete|취소|cancel|등록|register/.test(hint);
+        }) || null;
+      }
+      if (!wakeBtn) return false;
+      const protoBack = [];
+      netWins.forEach(nw => {
+        try {
+          if (nw && nw.HTMLInputElement && nw.HTMLInputElement.prototype && !protoBack.some(p => p.proto === nw.HTMLInputElement.prototype)) {
+            const proto = nw.HTMLInputElement.prototype;
+            const orig = proto.click;
+            protoBack.push({ proto, orig });
+            proto.click = function () {
+              if (this && this.type === 'file' && !isOwnEl(this)) return undefined;
+              return orig.apply(this, arguments);
+            };
+          }
+        } catch (e) {}
+      });
+      const blockFileDialog = e => {
+        if (e && (e.target === fInp || (e.target && e.target.type === 'file' && !isOwnEl(e.target)))) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      };
+      try { if (docHit) docHit.addEventListener('click', blockFileDialog, true); } catch (e) {}
+      try {
+        ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach(ev => {
+          try { wakeBtn.dispatchEvent(new win.MouseEvent(ev, { bubbles: true, cancelable: true, view: win })); } catch (e) {}
+        });
+        try { wakeBtn.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win })); } catch (e) {}
+        await sleep(320);
+      } finally {
+        try { if (docHit) docHit.removeEventListener('click', blockFileDialog, true); } catch (e) {}
+        protoBack.forEach(p => { try { p.proto.click = p.orig; } catch (e) {} });
+      }
+      return true;
+    };
+    const _didWake = await wakeLazyUploader();
+
     /* 5) page 컨텍스트(realWin) 일치 File 객체 생성 + 기존 value 초기화 + DataTransfer 주입 */
     const rawType = (preparedFile.type && /^image\//i.test(preparedFile.type)) ? preparedFile.type : 'image/jpeg';
     const ext = (rawType.split('/')[1] || 'jpg').replace(/jpeg/i, 'jpg').replace(/[^a-z0-9]/gi, '') || 'jpg';
@@ -14960,7 +15010,7 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
     fireFileEvents(win);
     if (realWin !== win) fireFileEvents(realWin);
 
-    /* 6) 실제 새 이미지 미리보기 + 서버 업로드 완료 검증 (최대 18초 대기) */
+    /* 6) 실제 새 이미지 미리보기 + 서버 업로드 완료 검증 (최대 11초 대기) */
     let uploaded = false;
     let blobSeenAt = 0;
     let httpDoneAt = 0;
@@ -15017,8 +15067,9 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
       const spinning = !!(observeScope.querySelector('[class*="loading"], [class*="spinner"], [class*="progress"], [aria-busy="true"]'));
       const prev = checkPreview();
 
-      /* 1.4초 동안 네트워크 요청도, 스피너도, 미리보기도 전혀 반응이 없으면 Vue/React/레거시 이벤트 1회 재트리거 */
-      if (t === 7 && !retriedFramework && !uploadStarted && inFlightUploads === 0 && !spinning && !prev) {
+      /* 지연 로딩 모듈(O=true) 초기화 완료를 기다려 t=6 / t=14에 change 이벤트 재트리거 */
+      if ((t === 6 || t === 14) && !uploadStarted && inFlightUploads === 0 && !spinning && !prev) {
+        if (t === 6) await wakeLazyUploader();
         retriedFramework = true;
         try {
           const fakeEv = { target: fInp, currentTarget: fInp, type: 'change', bubbles: true, preventDefault() {}, stopPropagation() {} };
