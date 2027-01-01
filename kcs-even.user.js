@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.66
+// @version      2.6.67
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -76,7 +76,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.66';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.67';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -1238,6 +1238,7 @@ const AI = {
   seq: 0,
   analysis: null, /* { coreTerms, searchQueries, bookKeywords, summary } */
   pdfMeta: null, /* { name, totalPages, indexedAt } */
+  extraBooks: [], /* [{ key, id, name, totalPages, indexedAt }] */
   pdfBusy: false,
   pdfProg: '',
   pdfMsg: '',
@@ -1730,8 +1731,13 @@ async function loadPdfMeta() {
     const db = await openPdfDB();
     return await new Promise(ok => {
       const tx = db.transaction('meta', 'readonly');
-      const r = tx.objectStore('meta').get('book');
-      r.onsuccess = () => { AI.pdfMeta = r.result || null; ok(AI.pdfMeta); };
+      const r = tx.objectStore('meta').getAll();
+      r.onsuccess = () => {
+        const all = Array.isArray(r.result) ? r.result : [];
+        AI.pdfMeta = all.find(x => x && x.key === 'book') || null;
+        AI.extraBooks = all.filter(x => x && typeof x.key === 'string' && x.key.startsWith('book_')).sort((a, b) => (a.indexedAt || 0) - (b.indexedAt || 0));
+        ok(AI.pdfMeta);
+      };
       r.onerror = () => ok(null);
     });
   } catch (e) { return null; }
@@ -1756,21 +1762,127 @@ async function savePdfIndexToDB(meta, pages) {
     const tx = db.transaction(['meta', 'pages'], 'readwrite');
     tx.objectStore('meta').put(Object.assign({ key: 'book' }, meta));
     const ps = tx.objectStore('pages');
-    ps.clear();
-    for (const pg of pages) ps.put(pg);
+    /* 기존 기본서(숫자 p)만 교체하고 추가 교재(book_*:n)는 그대로 보존 */
+    const reqCur = ps.openCursor();
+    reqCur.onsuccess = ev => {
+      const cur = ev.target.result;
+      if (cur) {
+        if (typeof cur.key === 'number') cur.delete();
+        cur.continue();
+      } else {
+        for (const pg of pages) ps.put(pg);
+      }
+    };
     tx.oncomplete = () => ok();
     tx.onerror = () => no(tx.error || new Error('IndexedDB 저장 실패'));
   });
   AI.pdfMeta = Object.assign({ key: 'book' }, meta);
-  PDF_PAGES = pages;
+  PDF_PAGES = null;
+}
+async function saveExtraPdfToDB(bookMeta, pages) {
+  const db = await openPdfDB();
+  await new Promise((ok, no) => {
+    const tx = db.transaction(['meta', 'pages'], 'readwrite');
+    tx.objectStore('meta').put(bookMeta);
+    const ps = tx.objectStore('pages');
+    for (const pg of pages) ps.put(pg);
+    tx.oncomplete = () => ok();
+    tx.onerror = () => no(tx.error || new Error('IndexedDB 저장 실패'));
+  });
+  AI.extraBooks = (AI.extraBooks || []).filter(b => b.key !== bookMeta.key).concat([bookMeta]);
+  PDF_PAGES = null;
+}
+async function deleteExtraPdf(bookId) {
+  const key = String(bookId || '').startsWith('book_') ? String(bookId) : ('book_' + String(bookId || ''));
+  try {
+    const db = await openPdfDB();
+    await new Promise(ok => {
+      const tx = db.transaction(['meta', 'pages'], 'readwrite');
+      tx.objectStore('meta').delete(key);
+      const ps = tx.objectStore('pages');
+      const reqCur = ps.openCursor();
+      reqCur.onsuccess = ev => {
+        const cur = ev.target.result;
+        if (cur) {
+          if (typeof cur.key === 'string' && cur.key.startsWith(key + ':')) cur.delete();
+          cur.continue();
+        }
+      };
+      tx.oncomplete = ok; tx.onerror = ok;
+    });
+  } catch (e) {}
+  AI.extraBooks = (AI.extraBooks || []).filter(b => b.key !== key);
+  PDF_PAGES = null;
+  AI.pdfMsg = '추가 교재를 삭제했습니다.';
+  renderCurrentPanel();
+}
+async function indexExtraPdfFiles(fileList) {
+  const files = Array.from(fileList || []).filter(Boolean);
+  if (!files.length || AI.pdfBusy) return;
+  AI.pdfBusy = true; AI.pdfMsg = '';
+  let okCnt = 0;
+  try {
+    const lib = await ensurePdfJs();
+    if (!lib || !lib.getDocument) throw new Error('PDF 분석 엔진을 초기화하지 못했습니다.');
+    for (let fi = 0; fi < files.length; fi++) {
+      const file = files[fi];
+      const shortName = String(file.name || '추가교재').replace(/\.pdf$/i, '').trim() || '추가교재';
+      const id = Date.now().toString(36) + '_' + fi;
+      const key = 'book_' + id;
+      AI.pdfProg = `[${fi + 1}/${files.length}] ${file.name} 읽는 중...`;
+      renderCurrentPanel();
+      const buf = await file.arrayBuffer();
+      const doc = await lib.getDocument({ data: new Uint8Array(buf), useWorkerFetch: false, isEvalSupported: false }).promise;
+      const total = doc.numPages;
+      const pages = [];
+      for (let p = 1; p <= total; p++) {
+        const page = await doc.getPage(p);
+        const tc = await page.getTextContent();
+        const raw = tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+        pages.push({
+          p: `${key}:${p}`,
+          bookId: key,
+          bookName: shortName,
+          pageNo: p,
+          label: `[${shortName}] p.${p}`,
+          sec: shortName,
+          text: raw,
+          norm: raw.toLowerCase().replace(/\s+/g, '')
+        });
+        if (p % 15 === 0 || p === total) {
+          AI.pdfProg = `[${fi + 1}/${files.length}] ${shortName} 색인 중... ${p} / ${total}쪽 (${Math.round(p / total * 100)}%)`;
+          renderCurrentPanel();
+          await sleep(0);
+        }
+      }
+      const meta = { key, id, name: file.name, shortName, totalPages: total, indexedAt: Date.now(), isExtra: true };
+      await saveExtraPdfToDB(meta, pages);
+      okCnt++;
+    }
+    AI.pdfProg = '';
+    AI.pdfMsg = `추가 교재 ${okCnt}권 색인을 완료했습니다.`;
+  } catch (e) {
+    AI.pdfProg = '';
+    AI.pdfMsg = '추가 교재 색인 실패: ' + (e.message || e);
+  }
+  AI.pdfBusy = false;
+  renderCurrentPanel();
 }
 async function clearPdfIndex() {
   try {
     const db = await openPdfDB();
     await new Promise(ok => {
       const tx = db.transaction(['meta', 'pages'], 'readwrite');
-      tx.objectStore('meta').clear();
-      tx.objectStore('pages').clear();
+      tx.objectStore('meta').delete('book');
+      const ps = tx.objectStore('pages');
+      const reqCur = ps.openCursor();
+      reqCur.onsuccess = ev => {
+        const cur = ev.target.result;
+        if (cur) {
+          if (typeof cur.key === 'number') cur.delete();
+          cur.continue();
+        }
+      };
       tx.oncomplete = ok; tx.onerror = ok;
     });
   } catch (e) {}
@@ -1844,7 +1956,7 @@ async function indexPdfFile(file) {
 }
 
 async function exportPdfIndex() {
-  const pages = await loadPdfPages();
+  const pages = (await loadPdfPages()).filter(x => typeof x.p === 'number');
   if (!AI.pdfMeta || !pages.length) { AI.pdfMsg = '내보낼 기본서 색인이 없습니다.'; renderCurrentPanel(); return; }
   const payload = JSON.stringify({ v: 1, meta: AI.pdfMeta, pages: pages.map(x => [x.p, x.label, x.sec, x.text]) });
   const blob = new Blob([payload], { type: 'application/json' });
@@ -1889,13 +2001,14 @@ async function searchPdfPages(rawQuestion, domToks, aiBookKeywords, topK) {
 
   /* 질문에 명시된 권·쪽수 직접 추출 (예: "3권 148p", "2권 p.156" - 기본 976쪽 합본 PDF일 때만 오프셋 적용) */
   const explicitPages = new Set();
-  if (pages.length >= 950 && pages.length <= 990) {
+  const primaryLen = pages.filter(x => typeof x.p === 'number').length;
+  if (primaryLen >= 950 && primaryLen <= 990) {
     const volRe = /([123])권\s*(?:p\.?|쪽|페이지)?\s*(\d{1,3})/gi;
     let vm;
     while ((vm = volRe.exec(qNorm))) {
       const vol = +vm[1], bp = +vm[2];
       const pdfP = vol === 1 ? bp : vol === 2 ? bp + 304 : bp + 652;
-      if (pdfP >= 1 && pdfP <= pages.length) { explicitPages.add(pdfP); explicitPages.add(pdfP + 1); }
+      if (pdfP >= 1 && pdfP <= primaryLen) { explicitPages.add(pdfP); explicitPages.add(pdfP + 1); }
     }
   }
 
@@ -1946,7 +2059,9 @@ async function searchPdfPages(rawQuestion, domToks, aiBookKeywords, topK) {
   }
   if (picked.length && picked.length < k) {
     const top1 = picked[0];
-    const nextPg = pages.find(x => x.p === top1.p + 1);
+    const nextPg = (typeof top1.p === 'number')
+      ? pages.find(x => x.p === top1.p + 1)
+      : pages.find(x => x.bookId && top1.p && String(x.p) === `${x.bookId}:${(Number(String(top1.p).split(':')[1]) || 0) + 1}` && String(top1.p).startsWith(x.bookId + ':'));
     if (nextPg && nextPg.sec === top1.sec && !pickedSet.has(nextPg.p) && nextPg.text.length > 80) {
       picked.push({ p: nextPg.p, label: nextPg.label, sec: nextPg.sec, text: nextPg.text, score: top1.score * 0.7, hits: 1 });
     }
@@ -2803,15 +2918,17 @@ async function generateAiAnswer(artId, opts) {
       return best.filter(q => q.topic || q.label);
     })();
 
-    /* 3) IndexedDB 기본서 PDF에서 관련 페이지 검색 (복수 질문이면 전체 질문의 쟁점 키워드까지 포함해 검색 범위 확장) */
+    /* 3) IndexedDB 기본서 + 추가 교재 PDF 전체에서 관련 페이지 검색 */
     let refs = [];
-    if (AI.pdfMeta) {
-      AI.status = '기본서 PDF에서 관련 근거를 찾고 있습니다...';
+    const extraCnt = Array.isArray(AI.extraBooks) ? AI.extraBooks.length : 0;
+    if (AI.pdfMeta || extraCnt > 0) {
+      AI.status = extraCnt > 0 ? `기본서·추가 교재(${extraCnt}권)에서 관련 근거를 찾고 있습니다...` : '기본서 PDF에서 관련 근거를 찾고 있습니다...';
       renderSimPanel();
       const subQText = detectedSubQs.map(q => `${q.topic} ${q.detail || ''}`).join(' ');
       const domToks = extractDomainTerms(sub + ' ' + body + ' ' + subQText);
       const bookKws = (AI.analysis && AI.analysis.bookKeywords) || [];
-      const pdfLimit = detectedSubQs.length >= 4 ? Math.min(12, detectedSubQs.length * 2) : 8;
+      const baseLimit = detectedSubQs.length >= 4 ? Math.min(12, detectedSubQs.length * 2) : 8;
+      const pdfLimit = Math.min(16, baseLimit + Math.min(6, extraCnt * 2));
       refs = await searchPdfPages(sub + ' ' + body + ' ' + ((AI.analysis && AI.analysis.summary) || '') + ' ' + subQText, domToks, bookKws, pdfLimit);
     }
     AI.refs = refs;
@@ -2828,24 +2945,20 @@ async function generateAiAnswer(artId, opts) {
       }
       const simPool = simMatches ? (SIM.items.length ? SIM.items : (recomputeSim() || [])) : [];
       let answered = [];
+      const seenAns = new Set();
       if (simMatches && SIM.groups && SIM.groups.length >= 2) {
-        const seenAns = new Set();
-        const maxAns = Math.min(6, Math.max(3, SIM.groups.length));
         for (const g of SIM.groups) {
-          const hit = (g.items || []).find(it => (it.c || 0) > 0 && !seenAns.has(String(it.id)));
-          if (hit) { seenAns.add(String(hit.id)); answered.push(hit); }
-          if (answered.length >= maxAns) break;
-        }
-        if (answered.length < 3) {
-          for (const it of simPool) {
+          for (const it of (g.items || [])) {
             if ((it.c || 0) > 0 && !seenAns.has(String(it.id))) {
               seenAns.add(String(it.id)); answered.push(it);
-              if (answered.length >= 3) break;
             }
           }
         }
-      } else {
-        answered = simPool.filter(it => (it.c || 0) > 0).slice(0, 3);
+      }
+      for (const it of simPool) {
+        if ((it.c || 0) > 0 && !seenAns.has(String(it.id))) {
+          seenAns.add(String(it.id)); answered.push(it);
+        }
       }
       if (answered.length) {
         AI.status = `유사 질문 기존 답변 ${answered.length}건을 참고하고 있습니다...`;
@@ -5518,6 +5631,13 @@ function renderAiCfgHTML() {
         ${AI.pdfMeta ? '<button type="button" class="kcs-btn" data-act="ai-pdf-export">JSON 백업</button><button type="button" class="kcs-btn" data-act="ai-pdf-del">삭제</button>' : ''}
         <button type="button" class="kcs-btn" data-act="ai-pdf-import"${AI.pdfBusy ? ' disabled' : ''}>JSON 불러오기</button>
       </div>
+      <div class="kcs-ai-exbox">
+        <div class="kcs-ai-exhead">
+          <span>추가 교재 (${(AI.extraBooks && AI.extraBooks.length) || 0}권)</span>
+          <button type="button" class="kcs-ai-lb-btn" data-act="ai-pdf-extra-pick"${AI.pdfBusy ? ' disabled' : ''}>+ 교재 추가 (PDF)</button>
+        </div>
+        ${(AI.extraBooks && AI.extraBooks.length) ? `<div class="kcs-ai-exlist">${AI.extraBooks.map(b => `<div class="kcs-ai-exrow"><span class="kcs-ai-exname" title="${esc(b.name)}">${esc(b.name)} (${esc(Number(b.totalPages) || 0)}쪽)</span><button type="button" class="kcs-ai-exdel" data-act="ai-pdf-extra-del" data-book-id="${esc(b.key)}">삭제</button></div>`).join('')}</div>` : '<div class="kcs-st" style="margin-top:2px">추가 등록된 교재가 없습니다.</div>'}
+      </div>
       ${AI.pdfMsg ? `<div class="kcs-st" style="margin-top:5px">${esc(AI.pdfMsg)}</div>` : ''}
     </div>
     <div class="kcs-ai-pdfbox">
@@ -6267,13 +6387,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6313,7 +6433,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6449,7 +6569,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.66';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.67';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6498,7 +6618,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6514,7 +6634,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6526,7 +6646,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7964,6 +8084,13 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kcs-ai-mdl-grid .kcs-ai-lb{margin:0!important;font-size:11.5px;color:#4e5968}
 .kcs-ai-mdl-grid .kcs-id{margin-top:3px!important}
 @media (max-width:420px){.kcs-ai-mdl-grid{grid-template-columns:1fr}}
+.kcs-ai-exbox{margin-top:10px;padding-top:9px;border-top:1px solid rgba(15,23,42,.07)}
+.kcs-ai-exhead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:#333d4b;margin-bottom:4px}
+.kcs-ai-exlist{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.kcs-ai-exrow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(15,23,42,.035);border-radius:8px;padding:5px 8px;font-size:11.5px;color:#333d4b}
+.kcs-ai-exname{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kcs-ai-exdel{flex:none;border:0;background:transparent;color:#8b95a1;font-size:11px;font-weight:600;padding:2px 5px;border-radius:5px;cursor:pointer}
+.kcs-ai-exdel:hover{background:rgba(224,62,62,.1);color:#c92a2a}
 @media (max-width:640px){.kaa-rev-head b{font-size:17px}}
 .kaa-cmt-draftclr{display:inline-flex;align-items:center;border:0;background:transparent;color:#8b95a1;border-radius:6px;padding:2px 6px;font-size:11.5px;font-weight:600;flex:none;white-space:nowrap;margin-left:auto}
 .kaa-cmt-draftclr:hover{background:#f2f4f6;color:#e03e3e}
@@ -15037,7 +15164,7 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
   addNetWin(win);
   try { if (typeof unsafeWindow !== 'undefined' && unsafeWindow) addNetWin(unsafeWindow); } catch (e) {}
   try { if (win && win.wrappedJSObject) addNetWin(win.wrappedJSObject); } catch (e) {}
-  const isOwnEl = el => !el || (el.closest && el.closest('#kcs-panel,#kcs-art-app,#kcs-app')) || el === pdfInput || el === idxInput || el === cmtFileInput || el === editCmtFileInput;
+  const isOwnEl = el => !el || (el.closest && el.closest('#kcs-panel,#kcs-art-app,#kcs-app')) || el === pdfInput || el === extraPdfInput || el === idxInput || el === cmtFileInput || el === editCmtFileInput;
   const isArtBodyImg = el => !!(el && el.closest && el.closest('.se-main-container, .ContentRenderer, .article_viewer'));
   const isAvatarImg = el => !!(el && el.closest && el.closest('[class*="profile"], [class*="Profile"], [class*="avatar"], [class*="Avatar"], [class*="thumb_profile"]'));
   const searchScope = (wrap && wrap !== docHit) ? wrap : docHit;
@@ -19873,6 +20000,10 @@ const pdfInput = document.createElement('input');
 pdfInput.type = 'file'; pdfInput.accept = '.pdf,application/pdf'; pdfInput.style.display = 'none';
 document.body.appendChild(pdfInput);
 pdfInput.addEventListener('change', () => { const f = pdfInput.files && pdfInput.files[0]; pdfInput.value = ''; if (f) indexPdfFile(f); });
+const extraPdfInput = document.createElement('input');
+extraPdfInput.type = 'file'; extraPdfInput.accept = '.pdf,application/pdf'; extraPdfInput.multiple = true; extraPdfInput.style.display = 'none';
+document.body.appendChild(extraPdfInput);
+extraPdfInput.addEventListener('change', () => { const fs = extraPdfInput.files ? Array.from(extraPdfInput.files) : []; extraPdfInput.value = ''; if (fs.length) indexExtraPdfFiles(fs); });
 const idxInput = document.createElement('input');
 idxInput.type = 'file'; idxInput.accept = '.json,application/json'; idxInput.style.display = 'none';
 document.body.appendChild(idxInput);
@@ -21166,6 +21297,8 @@ document.addEventListener('click', e => {
     if (curId && AI_CFG.apiKey && AI_CFG.aiSearch && !SIM.aiRanked) loadSimilar(curId, true);
   }
   else if (a === 'ai-pdf-pick') { pdfInput.click(); }
+  else if (a === 'ai-pdf-extra-pick') { extraPdfInput.click(); }
+  else if (a === 'ai-pdf-extra-del') { const bid = b.getAttribute('data-book-id') || ''; if (bid && confirm('이 추가 교재를 삭제하시겠습니까?')) deleteExtraPdf(bid); }
   else if (a === 'ai-pdf-export') { exportPdfIndex(); }
   else if (a === 'ai-pdf-import') { idxInput.click(); }
   else if (a === 'ai-pdf-del') { if (confirm('저장된 기본서 PDF 색인을 삭제하시겠습니까?')) clearPdfIndex(); }
