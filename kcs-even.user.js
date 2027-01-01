@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.56
+// @version      2.6.57
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -76,7 +76,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.56';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.57';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -795,7 +795,14 @@ function isUsableTextAiModel(id) {
   if (/(?:image|imagen|tts|audio|speech|live|veo|lyria|video|robotics|computer-use|deep-research|embedding|aqa|bison|gecko|whisper|nano-banana)/i.test(s)) return false;
   return true;
 }
-let AI_CFG = { apiKey: '', model: 'gemini-2.5-flash', autoAnswer: false, aiSearch: true, useImages: true, useSimComments: true, appendMent: true, mentText: '' };
+let AI_CFG = { apiKey: '', model: 'gemini-2.5-flash', modelSum: 'gemini-2.5-flash-lite', modelSim: 'gemini-2.5-flash-lite', modelRev: 'gemini-2.5-flash-lite', autoAnswer: false, aiSearch: true, useImages: true, useSimComments: true, appendMent: true, mentText: '' };
+function getModelFor(kind) {
+  const k = String(kind || 'ans');
+  if (k === 'sum') return (AI_CFG.modelSum && isUsableTextAiModel(AI_CFG.modelSum)) ? AI_CFG.modelSum : getFastAiModel();
+  if (k === 'sim') return (AI_CFG.modelSim && isUsableTextAiModel(AI_CFG.modelSim)) ? AI_CFG.modelSim : getFastAiModel();
+  if (k === 'rev') return (AI_CFG.modelRev && isUsableTextAiModel(AI_CFG.modelRev)) ? AI_CFG.modelRev : getFastAiModel();
+  return (AI_CFG.model && isUsableTextAiModel(AI_CFG.model)) ? AI_CFG.model : 'gemini-2.5-flash';
+}
 function getMentText() {
   const custom = (AI_CFG && typeof AI_CFG.mentText === 'string') ? AI_CFG.mentText.trim() : '';
   return custom || (typeof MENT === 'string' ? MENT : '');
@@ -2440,7 +2447,7 @@ async function aiAnalyzeQuestion(sub, body, imgParts) {
   ].join('\n');
   const parts = [{ text: prompt }];
   if (imgParts && imgParts.length) parts.push({ inlineData: imgParts[0] });
-  const raw = await callGemini({ parts, model: getFastAiModel(), jsonMode: true });
+  const raw = await callGemini({ parts, model: getModelFor('sim'), jsonMode: true, kind: 'sim' });
   const parsed = extractJsonObj(raw);
   return {
     problemSource: typeof parsed.problemSource === 'string' ? parsed.problemSource.trim().slice(0, 40) : '',
@@ -2490,7 +2497,7 @@ async function aiRerankSimilarBatch(sub, body, summary, chunk, srcLabel) {
     '[후보 목록]',
     list
   ].join('\n');
-  const raw = await callGemini({ parts: [{ text: prompt }], model: getFastAiModel(), jsonMode: true });
+  const raw = await callGemini({ parts: [{ text: prompt }], model: getModelFor('sim'), jsonMode: true, kind: 'sim' });
   const parsed = extractJsonObj(raw);
   if (Array.isArray(parsed)) return parsed;
   if (parsed && Array.isArray(parsed.picks)) return parsed.picks;
@@ -2576,7 +2583,7 @@ async function aiRerankSimilarGroupedBatch(sub, batchItems, evalPool, srcLabel) 
     '[후보 목록]',
     list
   ].join('\n');
-  const raw = await callGemini({ parts: [{ text: prompt }], model: getFastAiModel(), jsonMode: true });
+  const raw = await callGemini({ parts: [{ text: prompt }], model: getModelFor('sim'), jsonMode: true, kind: 'sim' });
   const parsed = extractJsonObj(raw);
   if (Array.isArray(parsed)) return parsed;
   if (parsed && Array.isArray(parsed.groups)) return parsed.groups;
@@ -5432,7 +5439,16 @@ async function enrichSimWriters(seq, artId) {
 
 function renderAiCfgHTML() {
   const mdlList = getSelectableAiModels();
-  const mdlOpts = mdlList.map(([v, l]) => `<option value="${esc(v)}"${AI_CFG.model === v ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  const buildMdlOpts = sel => {
+    const cur = (sel && isUsableTextAiModel(sel)) ? sel : '';
+    const arr = mdlList.slice();
+    if (cur && !arr.some(m => m[0] === cur)) arr.unshift([cur, cur]);
+    return arr.map(([v, l]) => `<option value="${esc(v)}"${cur === v ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  };
+  const mdlOptsSum = buildMdlOpts(getModelFor('sum'));
+  const mdlOptsSim = buildMdlOpts(getModelFor('sim'));
+  const mdlOptsAns = buildMdlOpts(getModelFor('ans'));
+  const mdlOptsRev = buildMdlOpts(getModelFor('rev'));
   const mdlCntTxt = AI_MODELS_LIVE.length ? ` (${AI_MODELS_LIVE.length}개)` : '';
   const pdfSt = AI.pdfMeta
     ? `<span class="kcs-ai-ok">등록됨 · ${esc(AI.pdfMeta.name)} (${esc(Number(AI.pdfMeta.totalPages) || 0)}쪽)</span>`
@@ -5443,9 +5459,21 @@ function renderAiCfgHTML() {
     <label class="kcs-ai-lb">Gemini API 키 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">무료 발급 ↗</a>${hasSavedKey ? ' <button type="button" class="kcs-ai-lb-btn" data-act="ai-key-clear">키 삭제</button>' : ''}
       <input id="kcs-ai-key" class="kcs-id" type="password" autocomplete="off" placeholder="${esc(keyPh)}" value="">
     </label>
-    <label class="kcs-ai-lb">AI 모델${mdlCntTxt} <button type="button" class="kcs-ai-lb-btn" data-act="ai-models-refresh"${AI.modelsBusy ? ' disabled' : ''}>${AI.modelsBusy ? '불러오는 중…' : '전체 모델 불러오기 ↻'}</button>
-      <select id="kcs-ai-model" class="kcs-id">${mdlOpts}</select>
-    </label>
+    <div class="kcs-ai-lb" style="margin-bottom:4px">기능별 AI 모델${mdlCntTxt} <button type="button" class="kcs-ai-lb-btn" data-act="ai-models-refresh"${AI.modelsBusy ? ' disabled' : ''}>${AI.modelsBusy ? '불러오는 중…' : '전체 모델 불러오기 ↻'}</button></div>
+    <div class="kcs-ai-mdl-grid">
+      <label class="kcs-ai-lb">AI 질문 요약
+        <select id="kcs-ai-model-sum" class="kcs-id">${mdlOptsSum}</select>
+      </label>
+      <label class="kcs-ai-lb">AI 유사질문 찾기
+        <select id="kcs-ai-model-sim" class="kcs-id">${mdlOptsSim}</select>
+      </label>
+      <label class="kcs-ai-lb">AI 답변 생성
+        <select id="kcs-ai-model" class="kcs-id">${mdlOptsAns}</select>
+      </label>
+      <label class="kcs-ai-lb">AI 댓글 검수
+        <select id="kcs-ai-model-rev" class="kcs-id">${mdlOptsRev}</select>
+      </label>
+    </div>
     ${AI.modelsMsg ? `<div class="kcs-st" style="margin:-3px 0 7px">${esc(AI.modelsMsg)}</div>` : ''}
     <div class="kcs-ai-checks">
       <label><input type="checkbox" data-ai-opt="aiSearch"${AI_CFG.aiSearch ? ' checked' : ''}> 유사 질문 검색에 AI 사용</label>
@@ -5514,7 +5542,7 @@ function renderSimPanel() {
 
   /* 입력창·선택창에 포커스 중이면 끊기지 않도록 DOM 갱신 유예 */
   const actEl = document.activeElement;
-  if (actEl && panel.contains(actEl) && /^(kcs-ai-key|kcs-ai-draft|kcs-ai-refine|kcs-ai-model|kcs-sim-limit)$/.test(actEl.id)) return;
+  if (actEl && panel.contains(actEl) && /^(kcs-ai-key|kcs-ai-draft|kcs-ai-refine|kcs-ai-model|kcs-ai-model-sum|kcs-ai-model-sim|kcs-ai-model-rev|kcs-ai-ment|kcs-sim-limit)$/.test(actEl.id)) return;
 
   const db = loadSimDB();
   const dbCount = Object.keys(db.map).length;
@@ -6220,13 +6248,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.56';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.57';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.56';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.57';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6266,7 +6294,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.56';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.57';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6402,7 +6430,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.56';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.57';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6451,7 +6479,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.56';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.57';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6467,7 +6495,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.56';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.57';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6479,7 +6507,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.56';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.57';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7913,6 +7941,10 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kcs-rev-txt.fix{color:#4e5968}
 .kaa-rev-empty{padding:4px 4px 6px;font-size:13px;color:#4e5968;line-height:1.5}
 .kaa-rev-err{padding:4px 4px 6px;font-size:13px;color:#be125d;line-height:1.5}
+.kcs-ai-mdl-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-bottom:6px}
+.kcs-ai-mdl-grid .kcs-ai-lb{margin:0!important;font-size:11.5px;color:#4e5968}
+.kcs-ai-mdl-grid .kcs-id{margin-top:3px!important}
+@media (max-width:420px){.kcs-ai-mdl-grid{grid-template-columns:1fr}}
 @media (max-width:640px){.kaa-rev-head b{font-size:17px}}
 .kaa-cmt-draftclr{display:inline-flex;align-items:center;border:0;background:transparent;color:#8b95a1;border-radius:6px;padding:2px 6px;font-size:11.5px;font-weight:600;flex:none;white-space:nowrap;margin-left:auto}
 .kaa-cmt-draftclr:hover{background:#f2f4f6;color:#e03e3e}
@@ -13272,7 +13304,7 @@ async function reviewArtComment() {
     const raw = await callGemini({
       parts: [{ text: prompt }],
       systemText,
-      model: getFastAiModel(),
+      model: getModelFor('rev'),
       jsonMode: true,
       kind: 'cmt_review'
     });
@@ -13359,7 +13391,7 @@ async function loadArtSummary(artId, force) {
       const b64 = await fetchImageBase64(a.imgs[0]);
       if (b64) parts.push({ inlineData: b64 });
     }
-    const raw = await callGemini({ parts, model: getFastAiModel(), jsonMode: true });
+    const raw = await callGemini({ parts, model: getModelFor('sum'), jsonMode: true, kind: 'sim' });
     if (!alive() || ART.id !== artId || mySumSeq !== _sumSeq) return;
     const parsed = extractJsonObj(raw);
     let questions = [];
@@ -21080,11 +21112,14 @@ document.addEventListener('click', e => {
     renderCurrentPanel();
   }
   else if (a === 'ai-cfg-save') {
-    const ki = document.getElementById('kcs-ai-key'), mi = document.getElementById('kcs-ai-model'), mti = document.getElementById('kcs-ai-ment');
+    const ki = document.getElementById('kcs-ai-key'), mi = document.getElementById('kcs-ai-model'), mSum = document.getElementById('kcs-ai-model-sum'), mSim = document.getElementById('kcs-ai-model-sim'), mRev = document.getElementById('kcs-ai-model-rev'), mti = document.getElementById('kcs-ai-ment');
     const prevSig = aiKeySig(AI_CFG.apiKey);
     const enteredKey = ki ? ki.value.trim() : '';
     if (enteredKey) AI_CFG.apiKey = enteredKey;
     if (mi) AI_CFG.model = mi.value;
+    if (mSum) AI_CFG.modelSum = mSum.value;
+    if (mSim) AI_CFG.modelSim = mSim.value;
+    if (mRev) AI_CFG.modelRev = mRev.value;
     if (mti) AI_CFG.mentText = mti.value.trim();
     saveAiCfg();
     AI.cfgMsg = '설정을 저장했습니다.';
@@ -21440,6 +21475,9 @@ document.addEventListener('change', e => {
     }
   }
   else if (i.id === 'kcs-ai-model') { AI_CFG.model = i.value; saveAiCfg(); }
+  else if (i.id === 'kcs-ai-model-sum') { AI_CFG.modelSum = i.value; saveAiCfg(); }
+  else if (i.id === 'kcs-ai-model-sim') { AI_CFG.modelSim = i.value; saveAiCfg(); }
+  else if (i.id === 'kcs-ai-model-rev') { AI_CFG.modelRev = i.value; saveAiCfg(); }
   else if (i.id === 'kcs-sim-limit') { setSimDbLimit(Number(i.value)); }
 }, true);
 
