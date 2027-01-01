@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.58
+// @version      2.6.59
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -76,7 +76,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.58';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.59';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6248,13 +6248,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.58';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.59';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.58';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.59';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6294,7 +6294,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.58';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.59';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6430,7 +6430,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.58';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.59';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6479,7 +6479,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.58';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.59';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6495,7 +6495,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.58';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.59';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6507,7 +6507,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.58';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.59';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7902,8 +7902,8 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kaa-cmt-draftbtn{display:inline-flex;align-items:center;gap:3px;height:32px;border:1px solid #e0e4ea;background:#fff;color:#4e5968;border-radius:9px;padding:0 10px;font-size:12px;font-weight:600;flex:none;white-space:nowrap}
 .kaa-cmt-draftbtn:hover{background:#f2f4f6;color:#191f28}
 .kaa-cmt-draftbtn.saved{background:#eff8f4;border-color:#c6ebd9;color:#1b9664}
-.kaa-cmt-revbtn{display:inline-flex;align-items:center;gap:4px;height:32px;border:0;background:rgba(225,29,110,.09);color:#be125d;border-radius:9px;padding:0 10px;font-size:12px;font-weight:600;flex:none;white-space:nowrap;cursor:pointer;transition:background-color .14s ease,color .14s ease}
-.kaa-cmt-revbtn:hover{background:rgba(225,29,110,.16);color:#9d174d}
+.kaa-cmt-revbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:32px;border:0;background:#be125d;color:#fff;border-radius:9px;padding:0 13px;font-size:12.5px;font-weight:600;flex:none;white-space:nowrap;cursor:pointer;transition:background-color .14s ease}
+.kaa-cmt-revbtn:hover{background:#9d174d;color:#fff}
 .kaa-cmt-revbtn:disabled{opacity:.6;cursor:default}
 .kaa-cmt-rev-wrap{display:flex;flex-direction:column;gap:8px}
 .kaa-cmt-rev-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -7959,7 +7959,7 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kaa-cmt-msg.saved{color:#1b9664;font-weight:600}
 .kaa-cmt-msg.ok{color:#1b9664;font-weight:600}
 .kaa-cmt-msg.err{color:#e03e3e;font-weight:600;white-space:normal;overflow:visible;text-overflow:unset;word-break:break-word}
-.kaa-cmt-sub{display:inline-flex;align-items:center;justify-content:center;height:32px;background:#3182f6;color:#fff;border:0;border-radius:9px;padding:0 15px;font-size:12.5px;font-weight:700;white-space:nowrap;flex:none}
+.kaa-cmt-sub{display:inline-flex;align-items:center;justify-content:center;height:32px;background:#3182f6;color:#fff;border:0;border-radius:9px;padding:0 15px;font-size:12.5px;font-weight:600;white-space:nowrap;flex:none}
 .kaa-cmt-sub:hover{background:#1b64da}
 .kaa-cmt-sub:disabled{opacity:.5;cursor:default}
 .kaa-next-bar{display:flex;align-items:center;gap:8px;margin-top:12px}
@@ -17025,10 +17025,10 @@ function renderArtApp(force) {
         <div class="kaa-cmt-foot-l">
           <button type="button" class="kaa-cmt-imgbtn${ART.cmtFile ? ' on' : ''}" data-kaa="pick-img"${ART.cmtBusy ? ' disabled' : ''} title="댓글에 사진 첨부 (Ctrl+V 붙여넣기 가능)">${icCam}<span>${ART.cmtFile ? '사진 변경' : '사진'}</span></button>
           <button type="button" class="kaa-cmt-draftbtn${ART.cmtDraftAt ? ' saved' : ''}" data-kaa="save-draft"${ART.cmtBusy ? ' disabled' : ''} title="작성 중인 댓글을 지금 임시저장 (입력 중에도 자동 저장됨)">임시저장</button>
-          <button type="button" class="kaa-cmt-revbtn" data-kaa="review-cmt"${(ART.cmtBusy || ART.cmtRevBusy) ? ' disabled' : ''} title="댓글 내용의 모순·생략·호응·맞춤법을 AI로 검수합니다">${ART.cmtRevBusy ? '검수 중...' : (ART.cmtRevDone ? '다시 검수' : '검수')}</button>
         </div>
         <div class="kaa-cmt-foot-r">
           <button type="button" class="kaa-cmt-close" data-kaa="close-cmt-dock" title="입력창 닫기">닫기</button>
+          <button type="button" class="kaa-cmt-revbtn" data-kaa="review-cmt"${(ART.cmtBusy || ART.cmtRevBusy) ? ' disabled' : ''} title="댓글 내용의 모순·생략·호응·맞춤법을 AI로 검수합니다">${ART.cmtRevBusy ? '검수 중...' : (ART.cmtRevDone ? '다시 검수' : '검수')}</button>
           <button type="button" class="kaa-cmt-sub" data-kaa="submit-cmt"${ART.cmtBusy ? ' disabled' : ''}>${ART.cmtBusy ? '등록 중...' : '등록'}</button>
         </div>
       </div>
