@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.65
+// @version      2.6.66
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -76,7 +76,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.65';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.66';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6267,13 +6267,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6313,7 +6313,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6449,7 +6449,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.65';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.66';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6498,7 +6498,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6514,7 +6514,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6526,7 +6526,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.66';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7958,8 +7958,6 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kcs-rev-lbl.fix{color:#1d64d8}
 .kcs-rev-txt{min-width:0;flex:1;word-break:break-word;color:#191f28}
 .kcs-rev-txt.fix{color:#4e5968}
-.kcs-rev-dismiss{flex:none;border:0;background:transparent;color:#9aa3ad;font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;cursor:pointer;line-height:1.3;margin-top:1px;transition:background-color .12s ease,color .12s ease}
-.kcs-rev-dismiss:hover{background:rgba(15,23,42,.06);color:#333d4b}
 .kaa-rev-empty{padding:4px 4px 6px;font-size:13px;color:#4e5968;line-height:1.5}
 .kaa-rev-err{padding:4px 4px 6px;font-size:13px;color:#be125d;line-height:1.5}
 .kcs-ai-mdl-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-bottom:6px}
@@ -15574,15 +15572,6 @@ function applyCommentDeletedState(targetArtId, cidStr, numCid) {
     if (!curArtId()) renderPanel();
   }
 }
-function dismissCmtRevItem(id) {
-  const nid = Number(id) || 0;
-  const revEd = document.getElementById('kcs-art-cmt-rev');
-  if (revEd && ART.cmtRevOpen && typeof syncRevEditorToDraft === 'function') syncRevEditorToDraft(revEd);
-  ART.cmtRevItems = (ART.cmtRevItems || []).filter(it => Number(it.id) !== nid);
-  if (Number(ART.cmtRevActiveId) === nid) ART.cmtRevActiveId = 0;
-  if (!ART.cmtRevItems.length) ART.cmtRevOpen = false;
-  renderArtApp(true);
-}
 async function submitArtComment() {
   const revEd = document.getElementById('kcs-art-cmt-rev');
   if (revEd && ART.cmtRevOpen && typeof syncRevEditorToDraft === 'function') syncRevEditorToDraft(revEd);
@@ -17047,7 +17036,6 @@ function renderArtApp(force) {
         <div class="kaa-rev-head">
           <b>수정사항 ${ART.cmtRevItems.length}건</b>
           <div class="kaa-rev-head-r">
-            <span class="kaa-rev-hint">항목 클릭 시 본문 강조</span>
             <button type="button" class="kaa-rev-x" data-kaa="clear-rev-panel">닫기</button>
           </div>
         </div>
@@ -17057,7 +17045,6 @@ function renderArtApp(force) {
             ${it.error ? `<div class="kcs-rev-row"><span class="kcs-rev-lbl err">오류</span><span class="kcs-rev-txt">${esc(it.error)}</span></div>` : ''}
             ${it.fix ? `<div class="kcs-rev-row"><span class="kcs-rev-lbl fix">수정</span><span class="kcs-rev-txt fix">${esc(it.fix)}</span></div>` : ''}
           </div>
-          <button type="button" class="kcs-rev-dismiss" data-rev-dismiss="${esc(String(it.id))}" title="이 항목 무시하기">무시</button>
         </div>`).join('')}</div>
       </div>`;
     } else if (ART.cmtRevDone && !ART.cmtRevBusy) {
@@ -21914,14 +21901,6 @@ document.addEventListener('submit', e => {
 document.addEventListener('click', e => {
   const t = e.target;
   if (!t || !t.closest || !t.closest('#kcs-art-app')) return;
-  const revDis = t.closest('[data-rev-dismiss]');
-  if (revDis) {
-    e.preventDefault();
-    e.stopPropagation();
-    const id = revDis.getAttribute('data-rev-dismiss');
-    if (id && typeof dismissCmtRevItem === 'function') dismissCmtRevItem(id);
-    return;
-  }
   const revItem = t.closest('.kcs-rev-item[data-rev-id]');
   if (revItem) {
     e.preventDefault();
