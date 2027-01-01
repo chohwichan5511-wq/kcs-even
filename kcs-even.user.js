@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.53
+// @version      2.6.54
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -76,7 +76,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.53';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.54';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6203,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.53';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.53';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.53';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6385,7 +6385,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.53';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.54';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6434,7 +6434,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.53';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6450,7 +6450,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.53';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6462,7 +6462,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.53';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7857,6 +7857,45 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kaa-cmt-draftbtn{display:inline-flex;align-items:center;gap:3px;height:32px;border:1px solid #e0e4ea;background:#fff;color:#4e5968;border-radius:9px;padding:0 10px;font-size:12px;font-weight:600;flex:none;white-space:nowrap}
 .kaa-cmt-draftbtn:hover{background:#f2f4f6;color:#191f28}
 .kaa-cmt-draftbtn.saved{background:#eff8f4;border-color:#c6ebd9;color:#1b9664}
+.kaa-cmt-revbtn{display:inline-flex;align-items:center;gap:4px;height:32px;border:0;background:rgba(225,29,110,.09);color:#be125d;border-radius:9px;padding:0 10px;font-size:12px;font-weight:600;flex:none;white-space:nowrap;cursor:pointer;transition:background-color .14s ease,color .14s ease}
+.kaa-cmt-revbtn:hover{background:rgba(225,29,110,.16);color:#9d174d}
+.kaa-cmt-revbtn:disabled{opacity:.6;cursor:default}
+.kaa-cmt-rev-wrap{display:flex;flex-direction:column;gap:8px}
+.kaa-cmt-rev-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kaa-cmt-rev-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(225,29,110,.1);color:#be125d;font-size:11.5px;font-weight:700}
+.kaa-cmt-rev-badge i{width:6px;height:6px;border-radius:999px;background:#e11d6e;display:inline-block}
+.kaa-cmt-rev-edit{border:0;background:rgba(15,23,42,.06);color:#4e5968;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:600;cursor:pointer;transition:background-color .14s ease,color .14s ease}
+.kaa-cmt-rev-edit:hover{background:rgba(15,23,42,.11);color:#191f28}
+.kaa-cmt-rev-view{background:rgba(242,245,250,.9);border-radius:14px;padding:12px 13px;font-size:15px;line-height:1.7;color:#191f28;white-space:pre-wrap;word-break:break-word;cursor:text}
+.kcs-rev-hl{background:rgba(255,92,158,.24);border-radius:5px;padding:1px 4px;margin:0 -1px;cursor:pointer;transition:background-color .18s ease,box-shadow .18s ease}
+.kcs-rev-hl:hover{background:rgba(255,92,158,.36)}
+.kcs-rev-hl.is-act{background:rgba(255,72,148,.42);box-shadow:0 0 0 2px rgba(236,72,153,.38);animation:kcsRevPulse .85s ease}
+@keyframes kcsRevPulse{0%{box-shadow:0 0 0 0 rgba(236,72,153,.55)}70%{box-shadow:0 0 0 6px rgba(236,72,153,0)}100%{box-shadow:0 0 0 2px rgba(236,72,153,.38)}}
+.kcs-rev-num{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e11d6e;color:#fff;font-size:11px;font-weight:700;vertical-align:text-top;margin-right:3px;transform:translateY(1px);line-height:1;transition:transform .16s ease,background-color .16s ease}
+.kcs-rev-hl.is-act .kcs-rev-num{transform:translateY(1px) scale(1.12);background:#be125d}
+.kaa-rev-panel{margin-top:12px;background:rgba(255,255,255,.86);border:0;border-radius:18px;box-shadow:0 6px 22px rgba(15,23,42,.055),0 1px 3px rgba(15,23,42,.03);padding:14px 14px 10px}
+.kaa-rev-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 10px}
+.kaa-rev-head b{font-size:17.5px;font-weight:700;letter-spacing:-0.04em;color:#191f28;line-height:1.25}
+.kaa-rev-head-r{display:inline-flex;align-items:center;gap:8px}
+.kaa-rev-hint{font-size:11.5px;color:#8b95a1}
+.kaa-rev-x{border:0;background:transparent;color:#8b95a1;font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px;cursor:pointer}
+.kaa-rev-x:hover{background:#f2f4f6;color:#333d4b}
+.kaa-rev-list{display:flex;flex-direction:column}
+.kcs-rev-item{display:flex;align-items:flex-start;gap:10px;padding:11px 8px;border-radius:14px;cursor:pointer;transition:background-color .15s ease,box-shadow .15s ease}
+.kcs-rev-item+.kcs-rev-item{border-top:1px solid rgba(15,23,42,.06);border-top-left-radius:0;border-top-right-radius:0}
+.kcs-rev-item:hover{background:rgba(255,241,246,.82)}
+.kcs-rev-item.is-act{background:rgba(255,232,242,.92);box-shadow:0 4px 14px rgba(225,29,110,.1);border-radius:14px}
+.kcs-rev-item-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:#e11d6e;color:#fff;font-size:11.5px;font-weight:700;flex:none;margin-top:2px;line-height:1}
+.kcs-rev-item-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px;font-size:13px;line-height:1.55}
+.kcs-rev-row{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.kcs-rev-lbl{flex:none;width:28px;font-size:11.5px;font-weight:700;padding-top:2px}
+.kcs-rev-lbl.err{color:#be125d}
+.kcs-rev-lbl.fix{color:#1d64d8}
+.kcs-rev-txt{min-width:0;flex:1;word-break:break-word;color:#191f28}
+.kcs-rev-txt.fix{color:#4e5968}
+.kaa-rev-empty{padding:4px 4px 6px;font-size:13px;color:#4e5968;line-height:1.5}
+.kaa-rev-err{padding:4px 4px 6px;font-size:13px;color:#be125d;line-height:1.5}
+@media (max-width:640px){.kaa-rev-head b{font-size:17px}}
 .kaa-cmt-draftclr{display:inline-flex;align-items:center;border:0;background:transparent;color:#8b95a1;border-radius:6px;padding:2px 6px;font-size:11.5px;font-weight:600;flex:none;white-space:nowrap;margin-left:auto}
 .kaa-cmt-draftclr:hover{background:#f2f4f6;color:#e03e3e}
 .kaa-cmt-prev{display:flex;align-items:center;gap:9px;padding:7px 9px;background:#fff;border:1px solid #e5e8eb;border-radius:10px}
@@ -13057,7 +13096,161 @@ const openHiddenFileInput = inp => {
   inp.click();
 };
 const isImgFileLike = f => !!(f && (/^image\//i.test(f.type || '') || /\.(png|jpe?g|gif|webp|bmp|heic|heif)$/i.test(f.name || '') || !f.type));
-const ART = { id: '', loading: false, data: null, comments: [], cmtDraft: '', cmtDraftAt: 0, cmtDraftRestored: false, cmtFile: null, cmtFileUrl: '', cmtBusy: false, cmtMsg: '', cmtErr: false, cmtDocked: false, cmtAlarm: null, cmtAlarmAvail: false, cmtAlarmBusy: false, editId: '', editDraft: '', editFile: null, editFileUrl: '', editOrigImg: '', editRemoveOrigImg: false, editBusy: false, delBusy: false, err: '', sumId: '', sumBusy: false, sumData: null, sumErr: '', sumCachedAt: 0 };
+const ART = { id: '', loading: false, data: null, comments: [], cmtDraft: '', cmtDraftAt: 0, cmtDraftRestored: false, cmtFile: null, cmtFileUrl: '', cmtBusy: false, cmtMsg: '', cmtErr: false, cmtDocked: false, cmtAlarm: null, cmtAlarmAvail: false, cmtAlarmBusy: false, cmtRevBusy: false, cmtRevErr: '', cmtRevDone: false, cmtRevItems: [], cmtRevText: '', cmtRevOpen: false, cmtRevActiveId: 0, editId: '', editDraft: '', editFile: null, editFileUrl: '', editOrigImg: '', editRemoveOrigImg: false, editBusy: false, delBusy: false, err: '', sumId: '', sumBusy: false, sumData: null, sumErr: '', sumCachedAt: 0 };
+let _cmtRevSeq = 0;
+function clearCmtRevState() {
+  _cmtRevSeq++;
+  ART.cmtRevBusy = false;
+  ART.cmtRevErr = '';
+  ART.cmtRevDone = false;
+  ART.cmtRevItems = [];
+  ART.cmtRevText = '';
+  ART.cmtRevOpen = false;
+  ART.cmtRevActiveId = 0;
+}
+function buildCmtRevHtml(rawText, items, activeId) {
+  const src = String(rawText || '');
+  if (!src) return '';
+  const ranges = [];
+  const list = Array.isArray(items) ? items : [];
+  for (const it of list) {
+    const qs = Array.isArray(it.quotes) ? it.quotes : [];
+    for (const qRaw of qs) {
+      const q = String(qRaw || '').trim();
+      if (q.length < 2) continue;
+      let start = 0;
+      while (start < src.length) {
+        const idx = src.indexOf(q, start);
+        if (idx < 0) break;
+        const end = idx + q.length;
+        const overlaps = ranges.some(r => idx < r.end && end > r.start);
+        if (!overlaps) {
+          ranges.push({ start: idx, end, id: it.id });
+          break;
+        }
+        start = idx + 1;
+      }
+    }
+  }
+  ranges.sort((a, b) => a.start - b.start);
+  let out = '';
+  let pos = 0;
+  for (const r of ranges) {
+    if (r.start > pos) out += esc(src.slice(pos, r.start));
+    const act = Number(activeId) === Number(r.id) ? ' is-act' : '';
+    out += `<span class="kcs-rev-hl${act}" data-rev-id="${esc(String(r.id))}"><span class="kcs-rev-num">${esc(String(r.id))}</span>${esc(src.slice(r.start, r.end))}</span>`;
+    pos = r.end;
+  }
+  if (pos < src.length) out += esc(src.slice(pos));
+  return out;
+}
+function focusCmtRevItem(id) {
+  const nid = Number(id) || 0;
+  ART.cmtRevActiveId = nid;
+  document.querySelectorAll('.kcs-rev-hl').forEach(el => {
+    const on = Number(el.dataset.revId) === nid;
+    el.classList.remove('is-act');
+    if (on) { void el.offsetWidth; el.classList.add('is-act'); }
+  });
+  document.querySelectorAll('.kcs-rev-item').forEach(el => {
+    el.classList.toggle('is-act', Number(el.dataset.revId) === nid);
+  });
+  const firstHl = document.querySelector(`.kcs-rev-hl[data-rev-id="${nid}"]`);
+  if (firstHl && firstHl.scrollIntoView) {
+    try { firstHl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+  }
+}
+async function reviewArtComment() {
+  if (ART.cmtRevBusy) return;
+  const ta = document.getElementById('kcs-art-cmt');
+  if (ta) ART.cmtDraft = ta.value;
+  const fullTxt = String(ART.cmtDraft || '').trim();
+  if (!fullTxt) {
+    ART.cmtMsg = '검수할 댓글 내용을 먼저 입력해 주세요.';
+    ART.cmtErr = true;
+    updateCmtDraftStatusUI();
+    return;
+  }
+  if (!AI_CFG.apiKey) {
+    ART.cmtRevDone = true;
+    ART.cmtRevItems = [];
+    ART.cmtRevOpen = false;
+    ART.cmtRevErr = 'AI 설정에서 Gemini API 키를 먼저 등록해 주세요.';
+    renderArtApp(true);
+    return;
+  }
+  const ment = (typeof getMentText === 'function' ? getMentText() : '') || '';
+  const checkTxt = (ment && fullTxt.endsWith(ment)) ? fullTxt.slice(0, fullTxt.length - ment.length).trim() : fullTxt;
+  if (!checkTxt) {
+    ART.cmtMsg = '검수할 답변 본문을 입력해 주세요.';
+    ART.cmtErr = true;
+    updateCmtDraftStatusUI();
+    return;
+  }
+  const mySeq = ++_cmtRevSeq;
+  ART.cmtRevBusy = true;
+  ART.cmtRevErr = '';
+  ART.cmtRevActiveId = 0;
+  renderArtApp(true);
+  const artTitle = (ART.data && ART.data.sub) ? String(ART.data.sub).slice(0, 120) : '';
+  const artBody = (ART.data && ART.data.body) ? String(ART.data.body).slice(0, 2200) : '';
+  const systemText = [
+    '당신은 감정평가 수험 Q&A 카페의 조교 답변 검수자입니다.',
+    '작성된 댓글 답변을 읽고, 독자(수험생)가 오해 없이 정확하게 이해할 수 있도록 아래 항목을 종합적으로 점검합니다:',
+    '- 답변 내부에서 서로 모순되거나 충돌하는 내용',
+    '- 중요한 조건/전제/기준이 생략되어 오해 소지가 있는 부분',
+    '- 질문 맥락과 어긋나거나 논리적으로 비약된 부분',
+    '- 한국어 맞춤법, 띄어쓰기, 주어-서술어 호응 오류 및 부자연스러운 문장',
+    '단, 단순한 말투 취향이나 사소한 스타일 차이는 지적하지 말고, 실제로 수정할 가치가 있는 문제만 짚으십시오.',
+    '오류 분류명/카테고리 태그는 절대 출력하지 말고, 오직 error(오류사항)와 fix(수정사항)만 간결하고 명확하게 작성하십시오.',
+    'quotes 배열의 각 문자열은 반드시 [댓글 원문] 안에 토씨 하나 틀리지 않고 그대로 존재하는 연속 부분 문자열이어야 합니다. (서로 모순되는 두 문장은 두 문구를 모두 quotes 배열에 담으십시오.)',
+    '문제가 없다면 {"issues":[]}를 반환하십시오.',
+    '응답은 반드시 JSON 형식 {"issues":[{"quotes":["원문 발췌"],"error":"오류 설명","fix":"수정 제안"}]} 만 출력하십시오.'
+  ].join('\n');
+  const prompt = [
+    artTitle ? `[질문 제목]\n${artTitle}` : '',
+    artBody ? `[질문 본문]\n${artBody}` : '',
+    `[댓글 원문]\n${checkTxt}`
+  ].filter(Boolean).join('\n\n');
+  try {
+    const raw = await callGemini({
+      parts: [{ text: prompt }],
+      systemText,
+      model: AI_CFG.model || getFastAiModel(),
+      jsonMode: true,
+      kind: 'cmt_review'
+    });
+    if (mySeq !== _cmtRevSeq) return;
+    const cleaned = String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    const parsed = JSON.parse(cleaned);
+    const arr = (parsed && Array.isArray(parsed.issues)) ? parsed.issues : [];
+    const norm = [];
+    for (const it of arr) {
+      if (!it || typeof it !== 'object') continue;
+      const errTxt = String(it.error || '').trim();
+      const fixTxt = String(it.fix || '').trim();
+      if (!errTxt && !fixTxt) continue;
+      const qs = Array.isArray(it.quotes) ? it.quotes.map(x => String(x || '').trim()).filter(Boolean) : [];
+      norm.push({ id: norm.length + 1, quotes: qs, error: errTxt, fix: fixTxt });
+    }
+    ART.cmtRevBusy = false;
+    ART.cmtRevDone = true;
+    ART.cmtRevErr = '';
+    ART.cmtRevItems = norm;
+    ART.cmtRevText = checkTxt;
+    ART.cmtRevOpen = norm.length > 0;
+    ART.cmtRevActiveId = 0;
+    renderArtApp(true);
+  } catch (err) {
+    if (mySeq !== _cmtRevSeq) return;
+    ART.cmtRevBusy = false;
+    ART.cmtRevDone = true;
+    ART.cmtRevItems = [];
+    ART.cmtRevOpen = false;
+    ART.cmtRevErr = '검수 중 오류가 발생했습니다: ' + ((err && err.message) ? err.message : String(err || '알 수 없는 오류'));
+    renderArtApp(true);
+  }
+}
 const SUM_CACHE = {}; /* 글별 AI 질문 요약 캐시 */
 const SUM_INFLIGHT = {}; /* 진행 중인 질문 요약 Promise 공유 (중복 호출 방지) */
 let _sumSeq = 0;
@@ -14240,7 +14433,7 @@ async function loadArtDetail(artId, force) {
   if (!force && ART.id === artId && (ART.loading || ART.data)) return;
   const myArtSeq = ++_artDetailSeq;
   ART.id = artId; ART.loading = true; ART.err = ''; ART.cmtMsg = ''; ART.cmtErr = false;
-  if (!force) { closeCmtDock(false); if (AM_BRIDGE && AM_BRIDGE.bgOnly && !AM.open) amStopBridge(); ART.data = null; ART.comments = []; const _sd = getCmtDraft(artId); ART.cmtDraft = (_sd && _sd.txt) ? _sd.txt : ''; ART.cmtDraftAt = (_sd && _sd.t) ? _sd.t : 0; ART.cmtDraftRestored = !!(_sd && _sd.txt); ART.mentAdded = !!(ART.cmtDraft && ART.cmtDraft.includes(MENT)); ART.sumId = ''; ART.sumData = null; ART.sumBusy = false; ART.sumErr = ''; ART.sumCachedAt = 0; ART.wStat = null; ART.wStatBusy = false; if (ART.cmtFileUrl) { try { URL.revokeObjectURL(ART.cmtFileUrl); } catch (e) {} } ART.cmtFile = null; ART.cmtFileUrl = ''; ART.cmtAlarm = null; ART.cmtAlarmAvail = false; ART.cmtAlarmBusy = false; _cmtAlarmCache = null; _cmtAlarmOpSeq++; clearEditCmtState(); }
+  if (!force) { closeCmtDock(false); if (AM_BRIDGE && AM_BRIDGE.bgOnly && !AM.open) amStopBridge(); ART.data = null; ART.comments = []; const _sd = getCmtDraft(artId); ART.cmtDraft = (_sd && _sd.txt) ? _sd.txt : ''; ART.cmtDraftAt = (_sd && _sd.t) ? _sd.t : 0; ART.cmtDraftRestored = !!(_sd && _sd.txt); ART.mentAdded = !!(ART.cmtDraft && ART.cmtDraft.includes(MENT)); ART.sumId = ''; ART.sumData = null; ART.sumBusy = false; ART.sumErr = ''; ART.sumCachedAt = 0; ART.wStat = null; ART.wStatBusy = false; if (ART.cmtFileUrl) { try { URL.revokeObjectURL(ART.cmtFileUrl); } catch (e) {} } ART.cmtFile = null; ART.cmtFileUrl = ''; ART.cmtAlarm = null; ART.cmtAlarmAvail = false; ART.cmtAlarmBusy = false; _cmtAlarmCache = null; _cmtAlarmOpSeq++; clearCmtRevState(); clearEditCmtState(); }
   renderArtApp(true);
   if (!ART.data) startArtLoadCountUp(artId);
   try {
@@ -15211,6 +15404,7 @@ function applyCommentPostedState(targetArtId, txt, titleFallback) {
   if (sameArt) {
     ART.cmtDraft = '';
     ART.mentAdded = false;
+    clearCmtRevState();
     closeCmtDock(true);
     if (ART.cmtFileUrl) { try { URL.revokeObjectURL(ART.cmtFileUrl); } catch (e) {} }
     ART.cmtFile = null; ART.cmtFileUrl = '';
@@ -16702,8 +16896,42 @@ function renderArtApp(force) {
     const _statusMsg = ART.cmtMsg || _draftMsg;
     const _hasDraftAny = isMeaningfulDraft(ART.cmtDraft) || !!ART.cmtDraftAt;
     const _showMeta = !!(_statusMsg || _hasDraftAny);
+    const _showRevView = !!(ART.cmtRevOpen && ART.cmtRevItems.length && ART.cmtRevText);
+    const _revViewHTML = _showRevView
+      ? `<div class="kaa-cmt-rev-wrap">
+          <div class="kaa-cmt-rev-top">
+            <span class="kaa-cmt-rev-badge"><i></i>검수 결과 ${ART.cmtRevItems.length}건</span>
+            <button type="button" class="kaa-cmt-rev-edit" data-kaa="close-rev-view">직접 편집</button>
+          </div>
+          <div class="kaa-cmt-rev-view" data-kaa="close-rev-view-bg">${buildCmtRevHtml(ART.cmtRevText, ART.cmtRevItems, ART.cmtRevActiveId)}</div>
+        </div>`
+      : '';
+    let _revPanelHTML = '';
+    if (ART.cmtRevErr) {
+      _revPanelHTML = `<div class="kaa-rev-panel"><div class="kaa-rev-head"><b>수정사항</b><div class="kaa-rev-head-r"><button type="button" class="kaa-rev-x" data-kaa="clear-rev-panel">닫기</button></div></div><div class="kaa-rev-err">${esc(ART.cmtRevErr)}</div></div>`;
+    } else if (ART.cmtRevDone && ART.cmtRevItems.length) {
+      _revPanelHTML = `<div class="kaa-rev-panel">
+        <div class="kaa-rev-head">
+          <b>수정사항 ${ART.cmtRevItems.length}건</b>
+          <div class="kaa-rev-head-r">
+            <span class="kaa-rev-hint">항목 클릭 시 본문 강조</span>
+            <button type="button" class="kaa-rev-x" data-kaa="clear-rev-panel">닫기</button>
+          </div>
+        </div>
+        <div class="kaa-rev-list">${ART.cmtRevItems.map(it => `<div class="kcs-rev-item${Number(ART.cmtRevActiveId) === Number(it.id) ? ' is-act' : ''}" data-rev-id="${esc(String(it.id))}">
+          <span class="kcs-rev-item-num">${esc(String(it.id))}</span>
+          <div class="kcs-rev-item-body">
+            ${it.error ? `<div class="kcs-rev-row"><span class="kcs-rev-lbl err">오류</span><span class="kcs-rev-txt">${esc(it.error)}</span></div>` : ''}
+            ${it.fix ? `<div class="kcs-rev-row"><span class="kcs-rev-lbl fix">수정</span><span class="kcs-rev-txt fix">${esc(it.fix)}</span></div>` : ''}
+          </div>
+        </div>`).join('')}</div>
+      </div>`;
+    } else if (ART.cmtRevDone && !ART.cmtRevBusy) {
+      _revPanelHTML = `<div class="kaa-rev-panel"><div class="kaa-rev-head"><b>수정사항 0건</b><div class="kaa-rev-head-r"><button type="button" class="kaa-rev-x" data-kaa="clear-rev-panel">닫기</button></div></div><div class="kaa-rev-empty">전달상 오류나 수정할 부분이 보이지 않습니다.</div></div>`;
+    }
     cmtWriterHTML = `<div class="kaa-cmt-box${ART.cmtDocked && !isPCArt ? ' kcs-docked' : ''}">
-      <textarea id="kcs-art-cmt" class="kaa-cmt-ta" placeholder="댓글을 입력하거나 사진을 붙여넣어 주세요...">${esc(ART.cmtDraft)}</textarea>
+      ${_revViewHTML}
+      <textarea id="kcs-art-cmt" class="kaa-cmt-ta" style="${_showRevView ? 'display:none' : ''}" placeholder="댓글을 입력하거나 사진을 붙여넣어 주세요...">${esc(ART.cmtDraft)}</textarea>
       ${cmtPrevHTML}
       <div class="kaa-cmt-meta" style="${_showMeta ? '' : 'display:none'}">
         <span class="kaa-cmt-msg${ART.cmtErr ? ' err' : (ART.cmtMsg ? ' ok' : (ART.cmtDraftAt ? ' saved' : ''))}">${esc(_statusMsg)}</span>
@@ -16713,13 +16941,14 @@ function renderArtApp(force) {
         <div class="kaa-cmt-foot-l">
           <button type="button" class="kaa-cmt-imgbtn${ART.cmtFile ? ' on' : ''}" data-kaa="pick-img"${ART.cmtBusy ? ' disabled' : ''} title="댓글에 사진 첨부 (Ctrl+V 붙여넣기 가능)">${icCam}<span>${ART.cmtFile ? '사진 변경' : '사진'}</span></button>
           <button type="button" class="kaa-cmt-draftbtn${ART.cmtDraftAt ? ' saved' : ''}" data-kaa="save-draft"${ART.cmtBusy ? ' disabled' : ''} title="작성 중인 댓글을 지금 임시저장 (입력 중에도 자동 저장됨)">임시저장</button>
+          <button type="button" class="kaa-cmt-revbtn" data-kaa="review-cmt"${(ART.cmtBusy || ART.cmtRevBusy) ? ' disabled' : ''} title="댓글 내용의 모순·생략·호응·맞춤법을 AI로 검수합니다">${ART.cmtRevBusy ? '검수 중...' : (ART.cmtRevDone ? '다시 검수' : '검수')}</button>
         </div>
         <div class="kaa-cmt-foot-r">
           <button type="button" class="kaa-cmt-close" data-kaa="close-cmt-dock" title="입력창 닫기">닫기</button>
           <button type="button" class="kaa-cmt-sub" data-kaa="submit-cmt"${ART.cmtBusy ? ' disabled' : ''}>${ART.cmtBusy ? '등록 중...' : '등록'}</button>
         </div>
       </div>
-    </div>`;
+    </div>${_revPanelHTML}`;
   }
 
   /* 본문 슬롯은 글 ID·데이터가 바뀔 때만 갱신하고, 댓글 수 텍스트만 바뀐 경우 본문 DOM을 절대 재생성하지 않음 */
@@ -20540,10 +20769,26 @@ document.addEventListener('click', e => {
     if (b.dataset.kaa === 'clear-draft') {
       e.preventDefault(); e.stopPropagation();
       ART.cmtDraft = ''; ART.mentAdded = false; ART.cmtMsg = ''; ART.cmtErr = false;
+      clearCmtRevState();
       const ta = document.getElementById('kcs-art-cmt');
       if (ta) { ta.value = ''; autoGrowTa(ta); }
       if (ART.id) clearCmtDraft(ART.id, true);
-      updateCmtDraftStatusUI();
+      renderArtApp(true);
+      return;
+    }
+    if (b.dataset.kaa === 'review-cmt') { e.preventDefault(); e.stopPropagation(); reviewArtComment(); return; }
+    if (b.dataset.kaa === 'close-rev-view') {
+      e.preventDefault(); e.stopPropagation();
+      ART.cmtRevOpen = false;
+      renderArtApp(true);
+      const ta = document.getElementById('kcs-art-cmt');
+      if (ta) { autoGrowTa(ta); ta.focus(); }
+      return;
+    }
+    if (b.dataset.kaa === 'clear-rev-panel') {
+      e.preventDefault(); e.stopPropagation();
+      clearCmtRevState();
+      renderArtApp(true);
       return;
     }
     if (b.dataset.kaa === 'sum-refresh') { e.preventDefault(); e.stopPropagation(); if (ART.id) loadArtSummary(ART.id, true); return; }
@@ -21526,6 +21771,27 @@ document.addEventListener('submit', e => {
   appRoot.addEventListener('touchcancel', () => {
     if (tId) resetTouch();
   }, true);
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const revEl = t.closest('[data-rev-id]');
+  if (revEl && revEl.closest('#kcs-art-app')) {
+    e.preventDefault();
+    e.stopPropagation();
+    const id = revEl.getAttribute('data-rev-id');
+    if (id && typeof focusCmtRevItem === 'function') focusCmtRevItem(id);
+    return;
+  }
+  const revBg = t.closest('.kaa-cmt-rev-view');
+  if (revBg && revBg.closest('#kcs-art-app')) {
+    e.preventDefault();
+    e.stopPropagation();
+    ART.cmtRevOpen = false;
+    renderArtApp(true);
+    const ta = document.getElementById('kcs-art-cmt');
+    if (ta) { autoGrowTa(ta); ta.focus(); }
+  }
+}, false);
 })();
 scan();
 setTimeout(maybeRestoreSddSession, 120);
