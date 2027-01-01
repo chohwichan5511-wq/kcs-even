@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.64
+// @version      2.6.65
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -76,7 +76,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.64';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.65';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6267,13 +6267,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.64';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.64';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6313,7 +6313,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.64';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6449,7 +6449,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.64';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.65';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6498,7 +6498,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.64';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6514,7 +6514,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.64';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6526,7 +6526,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.64';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.65';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7958,6 +7958,8 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kcs-rev-lbl.fix{color:#1d64d8}
 .kcs-rev-txt{min-width:0;flex:1;word-break:break-word;color:#191f28}
 .kcs-rev-txt.fix{color:#4e5968}
+.kcs-rev-dismiss{flex:none;border:0;background:transparent;color:#9aa3ad;font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;cursor:pointer;line-height:1.3;margin-top:1px;transition:background-color .12s ease,color .12s ease}
+.kcs-rev-dismiss:hover{background:rgba(15,23,42,.06);color:#333d4b}
 .kaa-rev-empty{padding:4px 4px 6px;font-size:13px;color:#4e5968;line-height:1.5}
 .kaa-rev-err{padding:4px 4px 6px;font-size:13px;color:#be125d;line-height:1.5}
 .kcs-ai-mdl-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-bottom:6px}
@@ -13308,10 +13310,24 @@ async function reviewArtComment() {
   const systemText = [
     '당신은 작성된 댓글 문장을 독자가 오해 없이 명확하게 읽을 수 있도록 점검하는 문장 검수자입니다.',
     '중요: 내용의 사실 여부(진위), 정오답, 전문 지식·법리·계산 결과의 맞고 틀림은 절대 판단하거나 지적하지 마십시오.',
-    '오직 [댓글 원문] 자체의 텍스트만 보고 아래 항목만 점검하십시오:',
+    '오직 [댓글 원문] 자체의 텍스트만 보고 아래 항목을 종합적으로 점검하십시오:',
     '- 같은 댓글 안에서 앞뒤 말이 서로 모순되거나 충돌하는 내용',
     '- 설명이나 조건·기준이 생략되어 읽는 사람이 오해할 수 있는 부분',
     '- 한국어 맞춤법, 띄어쓰기, 주어-서술어 호응 오류 및 부자연스러운 문장',
+    '- 지시대명사 모호함(이것, 해당 부분, 그 경우 등 지시 대상이 불분명한 곳)',
+    '- 과잉 일반화 표현(항상, 무조건, 절대 등)과 앞뒤 예외·조건(다만, ~인 경우 등)의 충돌',
+    '- 지나치게 긴 만연체 문장이나 의미가 중복된 표현',
+    '- 이중 부정·부정문 꼬임으로 인해 반대로 읽힐 위험이 있는 문장',
+    '- 비교 기준이나 비교 대상이 누락된 표현(더 높다, 유리하다 등)',
+    '- 주체(행위자)가 모호해 누가 하는지 헷갈리는 표현(조정해야 한다, 제외한다 등)',
+    '- 접속어 오용(인과가 아닌데 따라서, 대조가 아닌데 반면 등)',
+    '- 가정·조건부 설명 뒤에 갑자기 일반 원칙처럼 단정해 원칙과 예외가 섞인 부분',
+    '- 의미가 달라지는 조사·어휘 혼동(로서/로써, ~데/~대, 은/는·이/가 등)',
+    '- 설명이 길어 핵심 결론(가능/불가능, 반영/제외 등)이 한눈에 안 들어오는 문장',
+    '- 수치·비율 표현의 중의성(2배 증가, 10% 공제 후 추가 5% 등 다르게 계산될 여지)',
+    '- 서로 다른 개념·조건이 한 문단에 뭉쳐 줄바꿈·구분이 필요한 가독성 문제',
+    '- 중요한 조건·예외가 괄호 안에 길게 숨겨져 앞부분만 읽고 오해할 수 있는 구조',
+    '- 전제·조건을 나중에 덧붙여 앞 문장만 읽으면 단정으로 오해하게 되는 순서 혼란',
     '단, 단순한 말투 취향이나 사소한 스타일 차이는 지적하지 말고, 실제로 수정할 가치가 있는 문제만 짚으십시오.',
     '오류 분류명/카테고리 태그는 절대 출력하지 말고, 오직 error(오류사항)와 fix(수정사항)만 간결하고 명확하게 작성하십시오.',
     'quotes 배열의 각 문자열은 반드시 [댓글 원문] 안에 토씨 하나 틀리지 않고 그대로 존재하는 연속 부분 문자열이어야 합니다. (서로 모순되는 두 문장은 두 문구를 모두 quotes 배열에 담으십시오.)',
@@ -15558,7 +15574,18 @@ function applyCommentDeletedState(targetArtId, cidStr, numCid) {
     if (!curArtId()) renderPanel();
   }
 }
+function dismissCmtRevItem(id) {
+  const nid = Number(id) || 0;
+  const revEd = document.getElementById('kcs-art-cmt-rev');
+  if (revEd && ART.cmtRevOpen && typeof syncRevEditorToDraft === 'function') syncRevEditorToDraft(revEd);
+  ART.cmtRevItems = (ART.cmtRevItems || []).filter(it => Number(it.id) !== nid);
+  if (Number(ART.cmtRevActiveId) === nid) ART.cmtRevActiveId = 0;
+  if (!ART.cmtRevItems.length) ART.cmtRevOpen = false;
+  renderArtApp(true);
+}
 async function submitArtComment() {
+  const revEd = document.getElementById('kcs-art-cmt-rev');
+  if (revEd && ART.cmtRevOpen && typeof syncRevEditorToDraft === 'function') syncRevEditorToDraft(revEd);
   const targetArtId = String(ART.id || '');
   const targetTitle = (ART.data && ART.data.sub) || '';
   let txt = (ART.cmtDraft || '').trim();
@@ -15566,6 +15593,9 @@ async function submitArtComment() {
   if (txt && _subMent && !ART.mentAdded && !txt.includes(_subMent)) txt = txt + '\n\n' + _subMent;
   const imgFile = ART.cmtFile;
   if ((!txt && !imgFile) || ART.cmtBusy) return;
+  if (ART.cmtRevDone && ART.cmtRevItems && ART.cmtRevItems.length > 0) {
+    if (!confirm(`검수 수정사항 ${ART.cmtRevItems.length}건이 남아 있습니다.\n그대로 댓글을 등록할까요?`)) return;
+  }
   ART.cmtBusy = true;
   ART.cmtMsg = imgFile ? '사진을 업로드하고 댓글을 등록하고 있습니다...' : '댓글을 등록하고 있습니다...';
   ART.cmtErr = false;
@@ -17027,6 +17057,7 @@ function renderArtApp(force) {
             ${it.error ? `<div class="kcs-rev-row"><span class="kcs-rev-lbl err">오류</span><span class="kcs-rev-txt">${esc(it.error)}</span></div>` : ''}
             ${it.fix ? `<div class="kcs-rev-row"><span class="kcs-rev-lbl fix">수정</span><span class="kcs-rev-txt fix">${esc(it.fix)}</span></div>` : ''}
           </div>
+          <button type="button" class="kcs-rev-dismiss" data-rev-dismiss="${esc(String(it.id))}" title="이 항목 무시하기">무시</button>
         </div>`).join('')}</div>
       </div>`;
     } else if (ART.cmtRevDone && !ART.cmtRevBusy) {
@@ -21883,6 +21914,14 @@ document.addEventListener('submit', e => {
 document.addEventListener('click', e => {
   const t = e.target;
   if (!t || !t.closest || !t.closest('#kcs-art-app')) return;
+  const revDis = t.closest('[data-rev-dismiss]');
+  if (revDis) {
+    e.preventDefault();
+    e.stopPropagation();
+    const id = revDis.getAttribute('data-rev-dismiss');
+    if (id && typeof dismissCmtRevItem === 'function') dismissCmtRevItem(id);
+    return;
+  }
   const revItem = t.closest('.kcs-rev-item[data-rev-id]');
   if (revItem) {
     e.preventDefault();
