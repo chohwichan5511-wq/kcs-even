@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.54
+// @version      2.6.55
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -76,7 +76,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.54';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.55';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -983,10 +983,12 @@ const AI_KRW_RATE = 1420;
 const AI_PRICES = {
   'gemini-3.8-flash': { in: 0.75, out: 3.75 },
   'gemini-3.6-flash': { in: 0.75, out: 3.75 },
+  'gemini-3.5-flash': { in: 1.50, out: 9.00 },
   'gemini-3.5-flash-lite': { in: 0.30, out: 2.50 },
   'gemini-3.1-flash-lite': { in: 0.30, out: 2.50 },
   'gemini-3.1-pro-preview': { in: 1.25, out: 10.00 },
-  'gemini-2.5-flash': { in: 0.75, out: 3.75 },
+  'gemini-2.5-flash': { in: 0.30, out: 2.50 },
+  'gemini-2.5-flash-lite': { in: 0.10, out: 0.40 },
   'gemini-2.5-pro': { in: 1.25, out: 10.00 },
   'gemini-2.0-flash': { in: 0.30, out: 2.50 }
 };
@@ -1006,6 +1008,7 @@ function freshDevUsage(ym, ymd) {
     ym: ym || ymNow(),
     ans: { cnt: 0, inTok: 0, outTok: 0, usd: 0 },
     sim: { cnt: 0, inTok: 0, outTok: 0, usd: 0 },
+    rev: { cnt: 0, inTok: 0, outTok: 0, usd: 0 },
     today: { ymd: ymd || ymdNow(), cnt: 0, inTok: 0, outTok: 0, usd: 0 },
     u: 0
   };
@@ -1019,6 +1022,7 @@ function freshUsage(budget, resetAt) {
     devs: {},
     ans: { cnt: 0, inTok: 0, outTok: 0, usd: 0 },
     sim: { cnt: 0, inTok: 0, outTok: 0, usd: 0 },
+    rev: { cnt: 0, inTok: 0, outTok: 0, usd: 0 },
     today: { ymd: ymdNow(), cnt: 0, inTok: 0, outTok: 0, usd: 0 },
     last: null,
     u: resetAt || 0
@@ -1028,6 +1032,7 @@ function recomputeAiUsageTotals() {
   const ym = ymNow(), ymd = ymdNow();
   const ans = { cnt: 0, inTok: 0, outTok: 0, usd: 0 };
   const sim = { cnt: 0, inTok: 0, outTok: 0, usd: 0 };
+  const rev = { cnt: 0, inTok: 0, outTok: 0, usd: 0 };
   const td = { ymd, cnt: 0, inTok: 0, outTok: 0, usd: 0 };
   const devs = AI_USAGE.devs || {};
   Object.keys(devs).forEach(k => {
@@ -1046,6 +1051,12 @@ function recomputeAiUsageTotals() {
       sim.outTok += Number(d.sim.outTok) || 0;
       sim.usd += Number(d.sim.usd) || 0;
     }
+    if (d.rev) {
+      rev.cnt += Number(d.rev.cnt) || 0;
+      rev.inTok += Number(d.rev.inTok) || 0;
+      rev.outTok += Number(d.rev.outTok) || 0;
+      rev.usd += Number(d.rev.usd) || 0;
+    }
     if (d.today && d.today.ymd === ymd) {
       td.cnt += Number(d.today.cnt) || 0;
       td.inTok += Number(d.today.inTok) || 0;
@@ -1055,6 +1066,7 @@ function recomputeAiUsageTotals() {
   });
   AI_USAGE.ans = ans;
   AI_USAGE.sim = sim;
+  AI_USAGE.rev = rev;
   AI_USAGE.today = td;
 }
 let AI_USAGE = freshUsage(5000);
@@ -1120,31 +1132,34 @@ function recordAiUsage(mdl, meta, kind) {
   if (!AI_USAGE.devs[AI_DEV_ID] || AI_USAGE.devs[AI_DEV_ID].ym !== ym) AI_USAGE.devs[AI_DEV_ID] = freshDevUsage(ym, ymd);
   const myD = AI_USAGE.devs[AI_DEV_ID];
   if (!myD.today || myD.today.ymd !== ymd) myD.today = { ymd, cnt: 0, inTok: 0, outTok: 0, usd: 0 };
-  const bucket = kind === 'ans' ? myD.ans : myD.sim;
+  if (!myD.rev) myD.rev = { cnt: 0, inTok: 0, outTok: 0, usd: 0 };
+  const normKind = (kind === 'ans') ? 'ans' : ((kind === 'cmt_review' || kind === 'rev') ? 'rev' : 'sim');
+  const bucket = normKind === 'ans' ? myD.ans : (normKind === 'rev' ? myD.rev : myD.sim);
   bucket.cnt++; bucket.inTok += inTok; bucket.outTok += outTok; bucket.usd += usd;
   myD.today.cnt++; myD.today.inTok += inTok; myD.today.outTok += outTok; myD.today.usd += usd;
   myD.u = now;
   AI_USAGE.u = now;
-  AI_USAGE.last = { usd, krw: Math.round(usd * AI_KRW_RATE), inTok, outTok, kind: kind === 'ans' ? 'ans' : 'sim', t: now };
+  AI_USAGE.last = { usd, krw: Math.round(usd * AI_KRW_RATE), inTok, outTok, kind: normKind, t: now };
   recomputeAiUsageTotals();
   saveAiUsage();
   schedPush();
 }
 function getAiUsageSummary() {
   syncUsagePeriod();
-  const ans = AI_USAGE.ans, sim = AI_USAGE.sim, td = AI_USAGE.today;
-  const monCnt = ans.cnt + sim.cnt;
-  const monTok = ans.inTok + ans.outTok + sim.inTok + sim.outTok;
-  const monUsd = ans.usd + sim.usd;
+  const ans = AI_USAGE.ans, sim = AI_USAGE.sim, rev = AI_USAGE.rev || { cnt: 0, inTok: 0, outTok: 0, usd: 0 }, td = AI_USAGE.today;
+  const monCnt = ans.cnt + sim.cnt + rev.cnt;
+  const monTok = ans.inTok + ans.outTok + sim.inTok + sim.outTok + rev.inTok + rev.outTok;
+  const monUsd = ans.usd + sim.usd + rev.usd;
   const monKrw = Math.round(monUsd * AI_KRW_RATE);
   const ansKrw = Math.round(ans.usd * AI_KRW_RATE);
   const simKrw = Math.round(sim.usd * AI_KRW_RATE);
+  const revKrw = Math.round(rev.usd * AI_KRW_RATE);
   const tdTok = td.inTok + td.outTok;
   const tdKrw = Math.round(td.usd * AI_KRW_RATE);
   const budget = Math.max(100, Number(AI_USAGE.budget) || 5000);
   const pct = Math.min(100, (monKrw / budget) * 100);
   const monNum = new Date().getMonth() + 1;
-  return { monNum, monCnt, monTok, monUsd, monKrw, ansCnt: ans.cnt, ansKrw, simCnt: sim.cnt, simKrw, tdCnt: td.cnt, tdTok, tdKrw, budget, pct };
+  return { monNum, monCnt, monTok, monUsd, monKrw, ansCnt: ans.cnt, ansKrw, simCnt: sim.cnt, simKrw, revCnt: rev.cnt, revKrw, tdCnt: td.cnt, tdTok, tdKrw, budget, pct };
 }
 function renderAiCostDrawerHTML(u) {
   const pctTxt = u.pct >= 10 ? u.pct.toFixed(0) : u.pct.toFixed(1);
@@ -1160,6 +1175,7 @@ function renderAiCostDrawerHTML(u) {
     </div>
     <div class="kcs-cost-line"><span>AI 답변 생성 (${u.ansCnt}회)</span><b>${u.ansKrw.toLocaleString('ko-KR')}원</b></div>
     <div class="kcs-cost-line"><span>유사 질문 검색 (${u.simCnt}회)</span><b>${u.simKrw.toLocaleString('ko-KR')}원</b></div>
+    <div class="kcs-cost-line"><span>댓글 AI 검수 (${u.revCnt || 0}회)</span><b>${(u.revKrw || 0).toLocaleString('ko-KR')}원</b></div>
     <div class="kcs-cost-div"></div>
     <div class="kcs-cost-line"><span>오늘 합계 (${u.tdCnt}회 · ${fmtTok(u.tdTok)})</span><b>${u.tdKrw.toLocaleString('ko-KR')}원</b></div>
     <div class="kcs-cost-line"><span>이번 달 합계 (${fmtTok(u.monTok)} 토큰)</span><b class="bl">약 ${u.monKrw.toLocaleString('ko-KR')}원 ($${u.monUsd.toFixed(2)})</b></div>
@@ -2189,6 +2205,7 @@ async function fetchGeminiModels(force) {
   }
 }
 function getFastAiModel() {
+  if (!AI_BAD_MODELS.has('gemini-2.5-flash-lite')) return 'gemini-2.5-flash-lite';
   const rawPool = (AI_MODELS_LIVE.length ? AI_MODELS_LIVE : AI_MODELS)
     .map(m => m && m[0])
     .filter(id => id && isUsableTextAiModel(id) && !AI_BAD_MODELS.has(id));
@@ -6203,13 +6220,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.55';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.55';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6249,7 +6266,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.55';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6385,7 +6402,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.54';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.55';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6434,7 +6451,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.55';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6450,7 +6467,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.55';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6462,7 +6479,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.54';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.55';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7866,12 +7883,13 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kaa-cmt-rev-badge i{width:6px;height:6px;border-radius:999px;background:#e11d6e;display:inline-block}
 .kaa-cmt-rev-edit{border:0;background:rgba(15,23,42,.06);color:#4e5968;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:600;cursor:pointer;transition:background-color .14s ease,color .14s ease}
 .kaa-cmt-rev-edit:hover{background:rgba(15,23,42,.11);color:#191f28}
-.kaa-cmt-rev-view{background:rgba(242,245,250,.9);border-radius:14px;padding:12px 13px;font-size:15px;line-height:1.7;color:#191f28;white-space:pre-wrap;word-break:break-word;cursor:text}
-.kcs-rev-hl{background:rgba(255,92,158,.24);border-radius:5px;padding:1px 4px;margin:0 -1px;cursor:pointer;transition:background-color .18s ease,box-shadow .18s ease}
-.kcs-rev-hl:hover{background:rgba(255,92,158,.36)}
-.kcs-rev-hl.is-act{background:rgba(255,72,148,.42);box-shadow:0 0 0 2px rgba(236,72,153,.38);animation:kcsRevPulse .85s ease}
-@keyframes kcsRevPulse{0%{box-shadow:0 0 0 0 rgba(236,72,153,.55)}70%{box-shadow:0 0 0 6px rgba(236,72,153,0)}100%{box-shadow:0 0 0 2px rgba(236,72,153,.38)}}
-.kcs-rev-num{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e11d6e;color:#fff;font-size:11px;font-weight:700;vertical-align:text-top;margin-right:3px;transform:translateY(1px);line-height:1;transition:transform .16s ease,background-color .16s ease}
+.kaa-cmt-rev-view{background:rgba(242,245,250,.9);border-radius:14px;padding:12px 13px;font-size:15px;line-height:1.7;color:#191f28;white-space:pre-wrap;word-break:break-word;cursor:text;outline:none;min-height:82px;transition:box-shadow .14s ease,background-color .14s ease}
+.kaa-cmt-rev-view:focus{background:rgba(255,255,255,.94);box-shadow:0 0 0 2px rgba(49,130,246,.2)}
+.kcs-rev-hl{background:rgba(255,92,158,.24);border-radius:5px;padding:1px 4px;margin:0 -1px;cursor:text;transition:background-color .18s ease,box-shadow .18s ease}
+.kcs-rev-hl:hover{background:rgba(255,92,158,.34)}
+.kcs-rev-hl.is-act{background:rgba(255,56,138,.48)!important;box-shadow:0 0 0 2px rgba(225,29,110,.48)!important;animation:kcsRevPulse .85s ease}
+@keyframes kcsRevPulse{0%{box-shadow:0 0 0 0 rgba(225,29,110,.6)}70%{box-shadow:0 0 0 7px rgba(225,29,110,0)}100%{box-shadow:0 0 0 2px rgba(225,29,110,.48)}}
+.kcs-rev-num{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e11d6e;color:#fff;font-size:11px;font-weight:700;vertical-align:text-top;margin-right:3px;transform:translateY(1px);line-height:1;user-select:none;-webkit-user-select:none;cursor:pointer;transition:transform .16s ease,background-color .16s ease}
 .kcs-rev-hl.is-act .kcs-rev-num{transform:translateY(1px) scale(1.12);background:#be125d}
 .kaa-rev-panel{margin-top:12px;background:rgba(255,255,255,.86);border:0;border-radius:18px;box-shadow:0 6px 22px rgba(15,23,42,.055),0 1px 3px rgba(15,23,42,.03);padding:14px 14px 10px}
 .kaa-rev-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 10px}
@@ -13108,6 +13126,36 @@ function clearCmtRevState() {
   ART.cmtRevOpen = false;
   ART.cmtRevActiveId = 0;
 }
+function findQuoteRange(src, rawQ, existing) {
+  let q = String(rawQ || '').trim();
+  if (q.length < 2) return null;
+  const variants = [q];
+  const stripped = q.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
+  if (stripped && stripped !== q && stripped.length >= 2) variants.push(stripped);
+  for (const v of variants) {
+    let start = 0;
+    while (start < src.length) {
+      const idx = src.indexOf(v, start);
+      if (idx < 0) break;
+      const end = idx + v.length;
+      if (!existing.some(r => idx < r.end && end > r.start)) return { start: idx, end };
+      start = idx + 1;
+    }
+    /* 공백·줄바꿈 차이를 허용하는 정규식 매칭 폴백 */
+    const tokens = v.split(/\s+/).filter(Boolean).map(tok => tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (tokens.length >= 2) {
+      try {
+        const re = new RegExp(tokens.join('\\s+'), 'g');
+        let m;
+        while ((m = re.exec(src)) !== null) {
+          const idx = m.index, end = idx + m[0].length;
+          if (!existing.some(r => idx < r.end && end > r.start)) return { start: idx, end };
+        }
+      } catch (e) {}
+    }
+  }
+  return null;
+}
 function buildCmtRevHtml(rawText, items, activeId) {
   const src = String(rawText || '');
   if (!src) return '';
@@ -13116,20 +13164,8 @@ function buildCmtRevHtml(rawText, items, activeId) {
   for (const it of list) {
     const qs = Array.isArray(it.quotes) ? it.quotes : [];
     for (const qRaw of qs) {
-      const q = String(qRaw || '').trim();
-      if (q.length < 2) continue;
-      let start = 0;
-      while (start < src.length) {
-        const idx = src.indexOf(q, start);
-        if (idx < 0) break;
-        const end = idx + q.length;
-        const overlaps = ranges.some(r => idx < r.end && end > r.start);
-        if (!overlaps) {
-          ranges.push({ start: idx, end, id: it.id });
-          break;
-        }
-        start = idx + 1;
-      }
+      const hit = findQuoteRange(src, qRaw, ranges);
+      if (hit) ranges.push({ start: hit.start, end: hit.end, id: it.id });
     }
   }
   ranges.sort((a, b) => a.start - b.start);
@@ -13138,15 +13174,35 @@ function buildCmtRevHtml(rawText, items, activeId) {
   for (const r of ranges) {
     if (r.start > pos) out += esc(src.slice(pos, r.start));
     const act = Number(activeId) === Number(r.id) ? ' is-act' : '';
-    out += `<span class="kcs-rev-hl${act}" data-rev-id="${esc(String(r.id))}"><span class="kcs-rev-num">${esc(String(r.id))}</span>${esc(src.slice(r.start, r.end))}</span>`;
+    out += `<span class="kcs-rev-hl${act}" data-rev-id="${esc(String(r.id))}"><span class="kcs-rev-num" contenteditable="false" data-rev-id="${esc(String(r.id))}">${esc(String(r.id))}</span>${esc(src.slice(r.start, r.end))}</span>`;
     pos = r.end;
   }
   if (pos < src.length) out += esc(src.slice(pos));
   return out;
 }
+function getRevEditorPlainText(el) {
+  if (!el) return '';
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('.kcs-rev-num').forEach(n => n.remove());
+  return (clone.innerText || clone.textContent || '').replace(/\r\n/g, '\n');
+}
+function syncRevEditorToDraft(el) {
+  if (!el) return;
+  const val = getRevEditorPlainText(el);
+  ART.cmtDraft = val;
+  ART.cmtRevText = val;
+  const ta = document.getElementById('kcs-art-cmt');
+  if (ta) { ta.value = val; }
+  if (ART.id) scheduleCmtDraftSave(ART.id, val);
+  updateCmtDraftStatusUI();
+}
 function focusCmtRevItem(id) {
   const nid = Number(id) || 0;
   ART.cmtRevActiveId = nid;
+  if (!ART.cmtRevOpen && ART.cmtRevItems.length) {
+    ART.cmtRevOpen = true;
+    renderArtApp(true);
+  }
   document.querySelectorAll('.kcs-rev-hl').forEach(el => {
     const on = Number(el.dataset.revId) === nid;
     el.classList.remove('is-act');
@@ -13157,13 +13213,19 @@ function focusCmtRevItem(id) {
   });
   const firstHl = document.querySelector(`.kcs-rev-hl[data-rev-id="${nid}"]`);
   if (firstHl && firstHl.scrollIntoView) {
-    try { firstHl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    try { firstHl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
   }
 }
 async function reviewArtComment() {
   if (ART.cmtRevBusy) return;
+  const revEd = document.getElementById('kcs-art-cmt-rev');
   const ta = document.getElementById('kcs-art-cmt');
-  if (ta) ART.cmtDraft = ta.value;
+  if (revEd && ART.cmtRevOpen) {
+    ART.cmtDraft = getRevEditorPlainText(revEd);
+    if (ta) ta.value = ART.cmtDraft;
+  } else if (ta) {
+    ART.cmtDraft = ta.value;
+  }
   const fullTxt = String(ART.cmtDraft || '').trim();
   if (!fullTxt) {
     ART.cmtMsg = '검수할 댓글 내용을 먼저 입력해 주세요.';
@@ -13192,14 +13254,12 @@ async function reviewArtComment() {
   ART.cmtRevErr = '';
   ART.cmtRevActiveId = 0;
   renderArtApp(true);
-  const artTitle = (ART.data && ART.data.sub) ? String(ART.data.sub).slice(0, 120) : '';
-  const artBody = (ART.data && ART.data.body) ? String(ART.data.body).slice(0, 2200) : '';
   const systemText = [
-    '당신은 감정평가 수험 Q&A 카페의 조교 답변 검수자입니다.',
-    '작성된 댓글 답변을 읽고, 독자(수험생)가 오해 없이 정확하게 이해할 수 있도록 아래 항목을 종합적으로 점검합니다:',
-    '- 답변 내부에서 서로 모순되거나 충돌하는 내용',
-    '- 중요한 조건/전제/기준이 생략되어 오해 소지가 있는 부분',
-    '- 질문 맥락과 어긋나거나 논리적으로 비약된 부분',
+    '당신은 작성된 댓글 문장을 독자가 오해 없이 명확하게 읽을 수 있도록 점검하는 문장 검수자입니다.',
+    '중요: 내용의 사실 여부(진위), 정오답, 전문 지식·법리·계산 결과의 맞고 틀림은 절대 판단하거나 지적하지 마십시오.',
+    '오직 [댓글 원문] 자체의 텍스트만 보고 아래 항목만 점검하십시오:',
+    '- 같은 댓글 안에서 앞뒤 말이 서로 모순되거나 충돌하는 내용',
+    '- 설명이나 조건·기준이 생략되어 읽는 사람이 오해할 수 있는 부분',
     '- 한국어 맞춤법, 띄어쓰기, 주어-서술어 호응 오류 및 부자연스러운 문장',
     '단, 단순한 말투 취향이나 사소한 스타일 차이는 지적하지 말고, 실제로 수정할 가치가 있는 문제만 짚으십시오.',
     '오류 분류명/카테고리 태그는 절대 출력하지 말고, 오직 error(오류사항)와 fix(수정사항)만 간결하고 명확하게 작성하십시오.',
@@ -13207,16 +13267,12 @@ async function reviewArtComment() {
     '문제가 없다면 {"issues":[]}를 반환하십시오.',
     '응답은 반드시 JSON 형식 {"issues":[{"quotes":["원문 발췌"],"error":"오류 설명","fix":"수정 제안"}]} 만 출력하십시오.'
   ].join('\n');
-  const prompt = [
-    artTitle ? `[질문 제목]\n${artTitle}` : '',
-    artBody ? `[질문 본문]\n${artBody}` : '',
-    `[댓글 원문]\n${checkTxt}`
-  ].filter(Boolean).join('\n\n');
+  const prompt = `[댓글 원문]\n${checkTxt}`;
   try {
     const raw = await callGemini({
       parts: [{ text: prompt }],
       systemText,
-      model: AI_CFG.model || getFastAiModel(),
+      model: getFastAiModel(),
       jsonMode: true,
       kind: 'cmt_review'
     });
@@ -16901,9 +16957,9 @@ function renderArtApp(force) {
       ? `<div class="kaa-cmt-rev-wrap">
           <div class="kaa-cmt-rev-top">
             <span class="kaa-cmt-rev-badge"><i></i>검수 결과 ${ART.cmtRevItems.length}건</span>
-            <button type="button" class="kaa-cmt-rev-edit" data-kaa="close-rev-view">직접 편집</button>
+            <button type="button" class="kaa-cmt-rev-edit" data-kaa="close-rev-view">기본 입력창</button>
           </div>
-          <div class="kaa-cmt-rev-view" data-kaa="close-rev-view-bg">${buildCmtRevHtml(ART.cmtRevText, ART.cmtRevItems, ART.cmtRevActiveId)}</div>
+          <div id="kcs-art-cmt-rev" class="kaa-cmt-rev-view" contenteditable="true" spellcheck="false" data-rev-editor="1">${buildCmtRevHtml(ART.cmtRevText, ART.cmtRevItems, ART.cmtRevActiveId)}</div>
         </div>`
       : '';
     let _revPanelHTML = '';
@@ -21773,25 +21829,42 @@ document.addEventListener('submit', e => {
   }, true);
 document.addEventListener('click', e => {
   const t = e.target;
-  if (!t || !t.closest) return;
-  const revEl = t.closest('[data-rev-id]');
-  if (revEl && revEl.closest('#kcs-art-app')) {
+  if (!t || !t.closest || !t.closest('#kcs-art-app')) return;
+  const revItem = t.closest('.kcs-rev-item[data-rev-id]');
+  if (revItem) {
     e.preventDefault();
     e.stopPropagation();
-    const id = revEl.getAttribute('data-rev-id');
+    const id = revItem.getAttribute('data-rev-id');
     if (id && typeof focusCmtRevItem === 'function') focusCmtRevItem(id);
     return;
   }
-  const revBg = t.closest('.kaa-cmt-rev-view');
-  if (revBg && revBg.closest('#kcs-art-app')) {
+  const revNum = t.closest('.kcs-rev-num[data-rev-id]');
+  if (revNum) {
     e.preventDefault();
     e.stopPropagation();
-    ART.cmtRevOpen = false;
-    renderArtApp(true);
-    const ta = document.getElementById('kcs-art-cmt');
-    if (ta) { autoGrowTa(ta); ta.focus(); }
+    const id = revNum.getAttribute('data-rev-id');
+    if (id && typeof focusCmtRevItem === 'function') focusCmtRevItem(id);
+    return;
   }
-}, false);
+  const revHl = t.closest('.kcs-rev-hl[data-rev-id]');
+  if (revHl) {
+    /* 텍스트 편집 커서 배치를 방해하지 않으면서 해당 항목 강조만 연동 */
+    const id = revHl.getAttribute('data-rev-id');
+    if (id && typeof focusCmtRevItem === 'function') focusCmtRevItem(id);
+  }
+}, true);
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const ed = t.closest('#kcs-art-cmt-rev[data-rev-editor="1"]');
+  if (ed && typeof syncRevEditorToDraft === 'function') syncRevEditorToDraft(ed);
+}, true);
+document.addEventListener('compositionend', e => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const ed = t.closest('#kcs-art-cmt-rev[data-rev-editor="1"]');
+  if (ed && typeof syncRevEditorToDraft === 'function') syncRevEditorToDraft(ed);
+}, true);
 })();
 scan();
 setTimeout(maybeRestoreSddSession, 120);
