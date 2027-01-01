@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.67
+// @version      2.6.68
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -76,7 +76,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.67';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.68';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -2999,7 +2999,7 @@ async function generateAiAnswer(artId, opts) {
       '4. [유사 질문 기존 답변 최우선 및 출처 병기] 제공된 유사 질문의 기존 답변(댓글)을 최우선 기준으로 삼아 결론·해석·논리 방향을 일치시키십시오. 유사 질문의 기존 답변과 기본서 내용이 상충하거나 표현·기준에 차이가 있을 경우 반드시 유사 질문의 기존 답변을 우선 채택하십시오. 유사 질문의 기존 답변을 근거로 답변한 경우 본문에 해당 유사 질문 글번호를 간결히 병기하고(예: 유사질문 #309123), 응답 맨 마지막 단독 줄에 [[SIM_REFS: 309123, 308411]] 형식으로 실제 근거로 사용한 유사 질문 글번호를 기재하십시오(제공된 유사 질문이 현재 질문과 무관하여 근거로 사용하지 않은 경우 [[SIM_REFS: NONE]]으로 기재).',
       '5. [기본서 근거 보조 활용] 유사 질문의 기존 답변이 없거나 보완 근거가 필요한 경우 제공된 《유도은 S+감정평가실무》 기본서 발췌 내용을 근거로 활용하고, 인용 시 해당 권·쪽수(예: 기본서 3권 p.148)를 간결히 병기하십시오. 발췌에 없는 쪽수나 조문을 임의로 지어내지 마십시오.',
       '6. [첨부 사진 전체 분석] 첨부된 문제·답안 사진이 여러 장인 경우 모든 사진을 빠짐없이 확인하여 질문과 직결된 조건·수식·오류 포인트만 정확히 짚어 주십시오.',
-      AI_CFG.appendMent ? `7. [마무리 멘트] 답변 맨 마지막 줄에 한 줄 띄우고 정확히 다음 문장을 붙이십시오: ${getMentText()}` : '7. 불필요한 맺음말 없이 핵심 정리로 바로 끝내십시오.'
+      '7. [마무리 멘트 제외] 재질문 안내 멘트나 불필요한 맺음말을 붙이지 말고 핵심 정리로 바로 끝내십시오. (마무리 멘트는 댓글창 삽입 시 자동 부착됩니다.)'
     ].join('\n');
 
     const subQContext = detectedSubQs.length >= 2
@@ -5614,7 +5614,6 @@ function renderAiCfgHTML() {
       <label><input type="checkbox" data-ai-opt="aiSearch"${AI_CFG.aiSearch ? ' checked' : ''}> 유사 질문 검색에 AI 사용</label>
       <label><input type="checkbox" data-ai-opt="useImages"${AI_CFG.useImages ? ' checked' : ''}> 첨부 사진(문제·답안) 함께 분석</label>
       <label><input type="checkbox" data-ai-opt="useSimComments"${AI_CFG.useSimComments ? ' checked' : ''}> 유사 질문의 기존 답변 최우선 참고</label>
-      <label><input type="checkbox" data-ai-opt="appendMent"${AI_CFG.appendMent ? ' checked' : ''}> 답변 끝에 재질문 안내 멘트 포함</label>
       <label><input type="checkbox" data-ai-opt="autoAnswer"${AI_CFG.autoAnswer ? ' checked' : ''}> 게시글 열면 자동으로 초안 생성</label>
     </div>
     <label class="kcs-ai-lb" style="margin-top:8px">마무리(재질문 안내) 멘트 <button type="button" class="kcs-ai-lb-btn" data-act="ai-ment-reset">기본값 복원</button>
@@ -6387,13 +6386,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.68';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.68';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6433,7 +6432,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.68';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6569,7 +6568,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.67';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.68';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6618,7 +6617,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.68';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6634,7 +6633,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.68';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6646,7 +6645,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.67';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.68';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
