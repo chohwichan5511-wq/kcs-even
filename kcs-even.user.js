@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.62
+// @version      2.6.63
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -76,7 +76,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.62';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.63';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -1045,7 +1045,6 @@ function recomputeAiUsageTotals() {
   Object.keys(devs).forEach(k => {
     const d = devs[k];
     if (!d || typeof d !== 'object') return;
-    if (d.ym && d.ym !== ym) { delete devs[k]; return; }
     if (d.ans) {
       ans.cnt += Number(d.ans.cnt) || 0;
       ans.inTok += Number(d.ans.inTok) || 0;
@@ -1104,11 +1103,8 @@ try {
 } catch (e) {}
 function syncUsagePeriod() {
   const ym = ymNow(), ymd = ymdNow();
-  if (AI_USAGE.ym !== ym) {
-    const b = AI_USAGE.budget || 5000, bu = AI_USAGE.budgetU || 0;
-    AI_USAGE = freshUsage(b, 0);
-    AI_USAGE.budgetU = bu;
-  }
+  /* 월간 초기화 없이 누적 총 사용량 유지; 오늘(today) 집계만 날짜 변경 시 회전 */
+  if (!AI_USAGE.ym) AI_USAGE.ym = ym;
   if (!AI_USAGE.devs || typeof AI_USAGE.devs !== 'object') AI_USAGE.devs = {};
   const myD = AI_USAGE.devs[AI_DEV_ID];
   if (myD && (!myD.today || myD.today.ymd !== ymd)) myD.today = { ymd, cnt: 0, inTok: 0, outTok: 0, usd: 0 };
@@ -1136,7 +1132,7 @@ function recordAiUsage(mdl, meta, kind) {
   const pr = AI_PRICES[mdl] || (_mLo.includes('pro') ? { in: 1.25, out: 10.00 } : (_mLo.includes('lite') || _mLo.includes('gemma') ? { in: 0.30, out: 2.50 } : { in: 0.75, out: 3.75 }));
   const usd = (inTok * pr.in + outTok * pr.out) / 1e6;
   const now = Date.now(), ym = ymNow(), ymd = ymdNow();
-  if (!AI_USAGE.devs[AI_DEV_ID] || AI_USAGE.devs[AI_DEV_ID].ym !== ym) AI_USAGE.devs[AI_DEV_ID] = freshDevUsage(ym, ymd);
+  if (!AI_USAGE.devs[AI_DEV_ID] || typeof AI_USAGE.devs[AI_DEV_ID] !== 'object') AI_USAGE.devs[AI_DEV_ID] = freshDevUsage('all', ymd);
   const myD = AI_USAGE.devs[AI_DEV_ID];
   if (!myD.today || myD.today.ymd !== ymd) myD.today = { ymd, cnt: 0, inTok: 0, outTok: 0, usd: 0 };
   if (!myD.rev) myD.rev = { cnt: 0, inTok: 0, outTok: 0, usd: 0 };
@@ -1174,7 +1170,7 @@ function renderAiCostDrawerHTML(u) {
   const fillW = u.monKrw > 0 ? Math.max(2, Math.min(100, u.pct)) : 0;
   return `<div class="kcs-cost-drawer">
     <div class="kcs-cost-dh">
-      <span>${u.monNum}월 AI 사용량 상세</span>
+      <span>AI 누적 사용량 상세</span>
       <span style="display:flex;gap:4px">
         <button type="button" class="kcs-cost-smbtn" data-act="ai-cost-budget">예산 설정</button>
         <button type="button" class="kcs-cost-smbtn" data-act="ai-cost-reset">초기화</button>
@@ -1185,11 +1181,11 @@ function renderAiCostDrawerHTML(u) {
     <div class="kcs-cost-line"><span>댓글 AI 검수 (${u.revCnt || 0}회)</span><b>${(u.revKrw || 0).toLocaleString('ko-KR')}원</b></div>
     <div class="kcs-cost-div"></div>
     <div class="kcs-cost-line"><span>오늘 합계 (${u.tdCnt}회 · ${fmtTok(u.tdTok)})</span><b>${u.tdKrw.toLocaleString('ko-KR')}원</b></div>
-    <div class="kcs-cost-line"><span>이번 달 합계 (${fmtTok(u.monTok)} 토큰)</span><b class="bl">약 ${u.monKrw.toLocaleString('ko-KR')}원 ($${u.monUsd.toFixed(2)})</b></div>
+    <div class="kcs-cost-line"><span>누적 합계 (${fmtTok(u.monTok)} 토큰)</span><b class="bl">약 ${u.monKrw.toLocaleString('ko-KR')}원 ($${u.monUsd.toFixed(2)})</b></div>
     <div class="kcs-cost-barbox">
-      <div class="kcs-cost-btop"><span>월간 예산 대비</span><b>${u.monKrw.toLocaleString('ko-KR')}원 / ${u.budget.toLocaleString('ko-KR')}원</b></div>
+      <div class="kcs-cost-btop"><span>총 예산 대비</span><b>${u.monKrw.toLocaleString('ko-KR')}원 / ${u.budget.toLocaleString('ko-KR')}원</b></div>
       <div class="kcs-cost-track"><div class="kcs-cost-fill${barCls}" style="width:${fillW}%"></div></div>
-      <div class="kcs-cost-bsub"><span>오늘 ${u.tdCnt}회 (${u.tdKrw.toLocaleString('ko-KR')}원) · 이달 ${u.monCnt}회</span><span>${pctTxt}%</span></div>
+      <div class="kcs-cost-bsub"><span>오늘 ${u.tdCnt}회 (${u.tdKrw.toLocaleString('ko-KR')}원) · 누적 ${u.monCnt}회</span><span>${pctTxt}%</span></div>
     </div>
   </div>`;
 }
@@ -5807,17 +5803,18 @@ function normAu(a) {
   const devs = {};
   Object.keys(a.devs || {}).sort().forEach(k => {
     const d = a.devs[k];
-    if (d && typeof d === 'object' && d.ym === a.ym) {
+    if (d && typeof d === 'object') {
       devs[k] = {
-        ym: d.ym,
+        ym: d.ym || a.ym || 'all',
         ans: { cnt: Number(d.ans && d.ans.cnt) || 0, inTok: Number(d.ans && d.ans.inTok) || 0, outTok: Number(d.ans && d.ans.outTok) || 0, usd: Number(d.ans && d.ans.usd) || 0 },
         sim: { cnt: Number(d.sim && d.sim.cnt) || 0, inTok: Number(d.sim && d.sim.inTok) || 0, outTok: Number(d.sim && d.sim.outTok) || 0, usd: Number(d.sim && d.sim.usd) || 0 },
+        rev: { cnt: Number(d.rev && d.rev.cnt) || 0, inTok: Number(d.rev && d.rev.inTok) || 0, outTok: Number(d.rev && d.rev.outTok) || 0, usd: Number(d.rev && d.rev.usd) || 0 },
         today: d.today && d.today.ymd ? { ymd: d.today.ymd, cnt: Number(d.today.cnt) || 0, inTok: Number(d.today.inTok) || 0, outTok: Number(d.today.outTok) || 0, usd: Number(d.today.usd) || 0 } : null,
         u: Number(d.u) || 0
       };
     }
   });
-  return { ym: a.ym || '', budget: Number(a.budget) || 5000, budgetU: Number(a.budgetU) || 0, resetAt: Number(a.resetAt) || 0, devs, u: Number(a.u) || 0 };
+  return { ym: a.ym || 'all', budget: Number(a.budget) || 5000, budgetU: Number(a.budgetU) || 0, resetAt: Number(a.resetAt) || 0, devs, u: Number(a.u) || 0 };
 }
 const auOf = () => {
   syncUsagePeriod();
@@ -5828,16 +5825,11 @@ function mergeAu(ra) {
   if (!ra || typeof ra !== 'object') return false;
   syncUsagePeriod();
   let ch = false;
-  const ym = ymNow();
   /* 예산은 최신 수정 시점(budgetU) 우선 */
   if (Number(ra.budget) >= 100 && (ra.budgetU || 0) > (AI_USAGE.budgetU || 0)) {
     AI_USAGE.budget = Math.round(Number(ra.budget));
     AI_USAGE.budgetU = ra.budgetU || Date.now();
     ch = true;
-  }
-  if (ra.ym !== ym) {
-    if (ch) saveAiUsage();
-    return ch;
   }
   const lReset = AI_USAGE.resetAt || 0, rReset = ra.resetAt || 0;
   /* 원격에서 더 최근에 초기화했으면 로컬 기기 사용량도 초기화 후 원격 값 반영 */
@@ -5852,16 +5844,16 @@ function mergeAu(ra) {
     if (ch) { recomputeAiUsageTotals(); saveAiUsage(); }
     return ch;
   }
-  /* 기기별 사용량(CRDT) 합산: PC·모바일 동시 사용해도 누락 없이 합산 */
+  /* 기기별 사용량(CRDT) 합산: 월 구분 없이 누적 합산 + rev(댓글 AI 검수) 포함 */
   const rDevs = ra.devs && typeof ra.devs === 'object' ? ra.devs : {};
   Object.keys(rDevs).forEach(k => {
     const rd = rDevs[k];
-    if (!rd || typeof rd !== 'object' || rd.ym !== ym) return;
+    if (!rd || typeof rd !== 'object') return;
     const ld = AI_USAGE.devs[k];
-    const rCnt = ((rd.ans && rd.ans.cnt) || 0) + ((rd.sim && rd.sim.cnt) || 0);
-    const lCnt = ld ? (((ld.ans && ld.ans.cnt) || 0) + ((ld.sim && ld.sim.cnt) || 0)) : -1;
+    const rCnt = ((rd.ans && rd.ans.cnt) || 0) + ((rd.sim && rd.sim.cnt) || 0) + ((rd.rev && rd.rev.cnt) || 0);
+    const lCnt = ld ? (((ld.ans && ld.ans.cnt) || 0) + ((ld.sim && ld.sim.cnt) || 0) + ((ld.rev && ld.rev.cnt) || 0)) : -1;
     if (!ld || rCnt > lCnt || (rCnt === lCnt && (rd.u || 0) > (ld.u || 0))) {
-      const normed = normAu({ ym, devs: { [k]: rd } });
+      const normed = normAu({ ym: rd.ym || 'all', devs: { [k]: rd } });
       if (normed && normed.devs && normed.devs[k]) {
         AI_USAGE.devs[k] = normed.devs[k];
         ch = true;
@@ -6248,13 +6240,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.62';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.63';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.62';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.63';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6294,7 +6286,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.62';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.63';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6430,7 +6422,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.62';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.63';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6479,7 +6471,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.62';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.63';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6495,7 +6487,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.62';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.63';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6507,7 +6499,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.62';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.63';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
