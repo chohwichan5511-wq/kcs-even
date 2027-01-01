@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.51
+// @version      2.6.52
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -76,7 +76,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.51';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.52';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -2517,7 +2517,7 @@ async function aiRerankSimilar(sub, body, summary, candidates, srcLabel) {
       const hasBody = !!(BODY_CACHE[it.id] || it.snip || it.desc);
       const contentMatch = !!pk.contentMatch && pct >= 70 && (hasBody || pct >= 75);
       const sameProb = (it.srcTier || 0) >= 3;
-      if (!contentMatch && !sameProb && pct < 65) continue;
+      if (!contentMatch && !sameProb && pct < 60) continue;
       out.push(Object.assign({}, it, {
         aiReason: String(pk.reason || '').slice(0, 36),
         aiPct: pct,
@@ -2541,11 +2541,11 @@ async function aiRerankSimilarGroupedBatch(sub, batchItems, evalPool, srcLabel) 
     '아래 [세부 질문 요약 목록]의 각 질문에 대해, 후보 글의 제목과 본문이 해당 세부 질문의 "핵심 개념·쟁점"을 실제로 다루는 글만 엄격하게 배정하세요.',
     '',
     '[필수 엄격 규칙 - 반드시 준수]',
-    '1. [주제 일치 최우선] 같은 회차·같은 문제([동일문제])라도 묻는 세부 쟁점이 다르면 절대 배정하지 마세요. (예: 질문 1이 "고손액 산정 시 x2 미적용"인데 후보가 같은 33회 1번의 "건축비지수·이농이어비"나 "축산업"을 묻는 글이라면 완전히 무관하므로 반드시 제외하세요.)',
-    '2. [다른 출처도 허용] 출처가 달라도([기타출처]) 해당 세부 질문의 핵심 개념·쟁점(예: 고손액, 이식적기/부적기, 수목보상)을 실제로 다루는 글은 적극적으로 선별하세요(72~90점, contentMatch: true).',
-    '3. [억지 채우기 금지] 해당 세부 질문과 실질적으로 같은 쟁점을 묻는 후보가 없으면 절대로 무관한 글을 억지로 넣지 말고 해당 질문의 "picks"를 빈 배열([])로 반환하세요.',
-    '4. [점수 기준] 동일문제+동일쟁점: 88~99 / 타출처+동일쟁점: 72~87. 실질 쟁점이 일치할 때만 "contentMatch": true로 판정하고, 70점 미만이거나 쟁점이 다른 글은 결과에서 제외하세요.',
-    '5. [reason 검증] reason은 반드시 후보 글이 해당 세부 질문의 topic과 왜 같은 쟁점인지 15자 이내로 적으세요. reason이 해당 질문 topic과 무관하면 그 후보는 배정해서는 안 됩니다.',
+    '1. [주제 일치 최우선] 같은 회차·같은 문제([동일문제])이면서 같은 세부 쟁점을 묻는 글을 최상위(88~99점, contentMatch: true)로 배정하세요.',
+    '2. [다른 출처도 허용] 출처가 달라도([기타출처]) 해당 세부 질문의 핵심 개념·쟁점을 실제로 다루는 글은 적극적으로 선별하세요(72~87점, contentMatch: true).',
+    '3. [관련 글 보조 포함] 완전히 같은 질문이 적을 때는 동일문제([동일문제]) 중 관련성이 있는 글이나 유사한 개념·풀이법을 다루는 글을 55~71점(contentMatch: false)으로 보조 포함하세요. 완전히 무관한 글(55점 미만)만 제외합니다.',
+    '4. [점수 기준] 동일문제+동일쟁점: 88~99 / 타출처+동일쟁점: 72~87 / 동일문제·유사개념 참고글: 55~71(contentMatch: false).',
+    '5. [reason 검증] reason은 후보 글이 해당 세부 질문과 어떤 점이 일치하거나 관련되는지 15자 이내로 적으세요.',
     `6. [전체 질문 빠짐없이 평가] 세부 질문 목록의 1번부터 ${batchItems.length}번까지 단 하나의 질문도 누락하지 말고 모든 idx(1~${batchItems.length})에 대해 순서대로 groups 항목을 반환하세요. (유사 글이 없는 질문은 "picks": []로 반환)`,
     '',
     '반드시 아래 JSON 형식으로만 응답하세요:',
@@ -2634,9 +2634,9 @@ async function aiRerankSimilarGrouped(sub, subQuestions, candidates, srcLabel) {
               const rawSc = Number(pk.score);
               const isCM = pk.contentMatch === true;
               let aiPct = Number.isFinite(rawSc) && rawSc > 0 ? Math.max(1, Math.min(99, Math.round(rawSc))) : (isCM ? 80 : 50);
-              /* 세부 질문 그룹에는 관련성이 있는(60점 이상 또는 contentMatch:true) 글을 포함하고 70점 이상만 내용일치 배지 부여 */
-              if (!isCM && aiPct < 65) continue;
-              if (aiPct < 60) continue;
+              /* 세부 질문 그룹에는 관련성이 있는(55점 이상 또는 contentMatch:true) 글을 포함하고 70점 이상만 내용일치 배지 부여 */
+              if (!isCM && aiPct < 55) continue;
+              if (aiPct < 55) continue;
               items.push(Object.assign({}, it, { aiPct, contentMatch: isCM && aiPct >= 70, aiReason: String(pk.reason || '').slice(0, 36) }));
             }
           }
@@ -5044,8 +5044,11 @@ async function loadSimilar(artId, force) {
       const exactSrc = allCands.filter(c => (c.srcTier || 0) >= 3);
       const roundSrc = allCands.filter(c => (c.srcTier || 0) === 2);
       if (exactSrc.length + roundSrc.length >= 2) {
-        /* 출처가 유사한 글(동일 문제 + 동일 회차, 최대 80건)을 우선 추출하고 미답변(빨간 점) 제외 */
-        stage1Pool = dedupePreCutoffDuplicates(exactSrc.concat(roundSrc), { excludeId: SIM.id }).filter(isAnsweredSimItem).slice(0, 80);
+        /* 출처가 유사한 글(동일 문제 + 동일 회차, 최대 65건) + 타 출처 논점 일치 상위 후보(최대 15건)를 함께 포함 */
+        const srcPool = dedupePreCutoffDuplicates(exactSrc.concat(roundSrc), { excludeId: SIM.id }).filter(isAnsweredSimItem).slice(0, 65);
+        const srcIds = new Set(srcPool.map(x => String(x.id)));
+        const conceptExtra = dedupePreCutoffDuplicates(allCands.filter(c => (c.srcTier || 0) < 2 && !srcIds.has(String(c.id))), { excludeId: SIM.id }).filter(isAnsweredSimItem).slice(0, 15);
+        stage1Pool = srcPool.concat(conceptExtra);
         SIM.stage1Mode = '출처 일치';
       } else {
         /* 출처 일치 글이 거의 없으면 논점 일치 후보군으로 자동 전환 */
@@ -6200,13 +6203,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.51';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.52';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.51';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.52';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6246,7 +6249,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.51';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.52';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6382,7 +6385,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.51';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.52';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6431,7 +6434,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.51';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.52';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6447,7 +6450,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.51';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.52';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6459,7 +6462,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.51';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.52';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
