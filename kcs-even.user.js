@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.8.10
-// @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
+// @version      2.8.11
+// @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공해요.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
 // @match        https://m.cafe.naver.com/ca-fe/web/cafes/26860714/*
@@ -115,7 +115,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.10';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.11';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -1921,7 +1921,7 @@ async function indexExtraPdfFiles(fileList) {
     AI.pdfMsg = `추가 교재 ${okCnt}권 색인을 마쳤어요.`;
   } catch (e) {
     AI.pdfProg = '';
-    AI.pdfMsg = '추가 교재 색인 실패: ' + (e.message || e);
+    AI.pdfMsg = '추가 교재를 색인하지 못했어요: ' + (e.message || e);
   }
   AI.pdfBusy = false;
   renderCurrentPanel();
@@ -2042,7 +2042,7 @@ async function openPdfDoc(lib, data) {
 
 async function indexPdfFile(file) {
   if (!file || AI.pdfBusy) return;
-  AI.pdfBusy = true; AI.pdfMsg = ''; AI.pdfProg = 'PDF 파일 읽는 중...';
+  AI.pdfBusy = true; AI.pdfMsg = ''; AI.pdfProg = 'PDF 파일을 읽고 있어요...';
   renderCurrentPanel();
   try {
     const lib = await ensurePdfJs();
@@ -2080,7 +2080,7 @@ async function indexPdfFile(file) {
     }
   } catch (e) {
     AI.pdfProg = '';
-    AI.pdfMsg = 'PDF 색인 실패: ' + (e.message || e);
+    AI.pdfMsg = 'PDF를 색인하지 못했어요: ' + (e.message || e);
   }
   AI.pdfBusy = false;
   renderCurrentPanel();
@@ -2102,7 +2102,7 @@ async function exportPdfIndex() {
 
 async function importPdfIndex(file) {
   if (!file || AI.pdfBusy) return;
-  AI.pdfBusy = true; AI.pdfMsg = ''; AI.pdfProg = '색인 파일 불러오는 중...';
+  AI.pdfBusy = true; AI.pdfMsg = ''; AI.pdfProg = '색인 파일을 불러오고 있어요...';
   renderCurrentPanel();
   try {
     const text = await file.text();
@@ -2114,10 +2114,10 @@ async function importPdfIndex(file) {
     }));
     await savePdfIndexToDB(data.meta, pages);
     AI.pdfProg = '';
-    AI.pdfMsg = `색인 불러오기 완료 (${data.meta.totalPages || pages.length}쪽).`;
+    AI.pdfMsg = `색인을 불러왔어요 (${data.meta.totalPages || pages.length}쪽).`;
   } catch (e) {
     AI.pdfProg = '';
-    AI.pdfMsg = '색인 불러오기 실패: ' + (e.message || e);
+    AI.pdfMsg = '색인을 불러오지 못했어요: ' + (e.message || e);
   }
   AI.pdfBusy = false;
   renderCurrentPanel();
@@ -2472,7 +2472,7 @@ async function fetchGeminiModels(force) {
     AI.modelsMsg = `사용할 수 있는 모델 ${sorted.length}개를 불러왔어요.`;
     return sorted;
   } catch (err) {
-    AI.modelsMsg = '모델 목록 조회 실패: ' + String(err && err.message ? err.message : err);
+    AI.modelsMsg = '모델 목록을 불러오지 못했어요: ' + String(err && err.message ? err.message : err);
     return AI_MODELS_LIVE;
   } finally {
     AI.modelsBusy = false;
@@ -6542,13 +6542,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6588,7 +6588,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6724,7 +6724,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.10';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.11';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6773,7 +6773,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6789,7 +6789,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6801,7 +6801,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7042,7 +7042,7 @@ async function syncNow(force) {
     const hadErr = !!syncMsg || syncAuthErr;
     syncAuthErr = false; syncMsg = ''; st.u.lastSync = Date.now();
     if (ch || differs || hadErr) saveLocal();
-  } catch (e) { syncMsg = '동기화 실패: ' + (e.message || e); }
+  } catch (e) { syncMsg = '동기화하지 못했어요: ' + (e.message || e); }
   syncBusy = false;
   if (syncAgain) { syncAgain = false; setTimeout(() => syncNow(true), 0); }
   if (syncMsg || force === true) scan();
@@ -7050,14 +7050,14 @@ async function syncNow(force) {
 async function syncNew() {
   const t = cleanGhToken(prompt('GitHub 토큰(gist 권한)을 붙여넣어 주세요') || '');
   if (!t) return;
-  syncAuthErr = false; syncOffFlag = false; syncMsg = '만드는 중...'; scan();
+  syncAuthErr = false; syncOffFlag = false; syncMsg = '만들고 있어요...'; scan();
   try {
     const p = await req('POST', 'https://api.github.com/gists', gistBody({ description: '감정평가실무 질문 답변 동기화', public: false }), ghH(t));
     let id; try { id = JSON.parse(p.text).id; } catch (e) {}
     if (p.status !== 201 || !id) throw new Error(ghErrText('생성 실패', p.status, p.text));
     st.sync = { id, t }; st.u.syncVer = bestVerOf(); saveLocal(true); renderVerBadges();
     syncMsg = '만들었어요. "코드 복사"로 다른 기기에 옮겨 주세요.';
-  } catch (e) { syncMsg = '시작 실패: ' + (e.message || e); }
+  } catch (e) { syncMsg = '시작하지 못했어요: ' + (e.message || e); }
   scan();
 }
 async function syncJoin() {
@@ -7066,7 +7066,7 @@ async function syncJoin() {
   const m = /^gh:([0-9a-f]+):(\S+)$/i.exec(raw);
   if (!m) { syncMsg = '코드를 확인해 주세요'; scan(); return; }
   const id = m[1].trim(), t = cleanGhToken(m[2]);
-  syncAuthErr = false; syncOffFlag = false; syncMsg = '확인하는 중...'; scan();
+  syncAuthErr = false; syncOffFlag = false; syncMsg = '확인하고 있어요...'; scan();
   try {
     const h = ghH(t);
     const g = await req('GET', 'https://api.github.com/gists/' + id + '?_=' + Date.now(), null, h);
@@ -7083,7 +7083,7 @@ async function syncJoin() {
     if (mmCh && typeof renderMemoSlotOnly === 'function') renderMemoSlotOnly(true);
     if ((bmCh || bmoCh) && typeof renderBmSlotOnly === 'function') renderBmSlotOnly();
     if (acCh && curArtId()) hydrateCurrentArtFromAiCache(curArtId());
-  } catch (e) { syncMsg = '연결 실패: ' + (e.message || e); scan(); return; }
+  } catch (e) { syncMsg = '연결하지 못했어요: ' + (e.message || e); scan(); return; }
   syncNow(true);
 }
 async function syncUpdateToken() {
@@ -7095,7 +7095,7 @@ async function syncUpdateToken() {
   if (m) { nextId = m[1].trim(); nextTok = cleanGhToken(m[2]); }
   else nextTok = cleanGhToken(raw);
   if (!nextTok) { syncMsg = '토큰을 확인해 주세요'; scan(); return; }
-  syncMsg = '토큰 확인 중...'; scan();
+  syncMsg = '토큰을 확인하고 있어요...'; scan();
   try {
     const h = ghH(nextTok);
     const g = await req('GET', 'https://api.github.com/gists/' + nextId + '?_=' + Date.now(), null, h);
@@ -19628,7 +19628,7 @@ function renderMemoCardHTML(forMobile) {
       <span class="ka-memo-tit"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg><span>메모</span></span>
     </div>
     <div class="ka-memo-box">
-      <div class="ka-memo-ed-wrap"><div id="${edId}" class="ka-memo-ed" contenteditable="true" spellcheck="false" data-ph="메모를 입력하세요...">${html}</div></div>
+      <div class="ka-memo-ed-wrap"><div id="${edId}" class="ka-memo-ed" contenteditable="true" spellcheck="false" data-ph="메모를 입력해 주세요...">${html}</div></div>
       <div class="ka-memo-bar">
         <div class="ka-memo-tools">
           <button type="button" class="ka-mtool ka-mtool-b" data-kamemo="bold" data-ed="${edId}" title="굵게 (Ctrl+B)" aria-label="굵게"><b>B</b></button>
@@ -22007,7 +22007,7 @@ document.addEventListener('click', e => {
   else if (a === 'sync-off') { st.sync = ''; syncOffFlag = true; syncAuthErr = false; delete st.u.lastSync; delete st.u.syncVer; syncMsg = ''; saveLocal(); renderVerBadges(); scan(); }
   else if (a === 'sync-token') syncUpdateToken();
   else if (a === 'sync-copy') { copyText(syncCode()); syncMsg = '복사했어요'; scan(); }
-  else if (a === 'sync-now') { syncAuthErr = false; syncMsg = '동기화 중...'; scan(); syncNow(true); }
+  else if (a === 'sync-now') { syncAuthErr = false; syncMsg = '동기화하고 있어요...'; scan(); syncNow(true); }
   else if (a === 'ghost-drop' && b.dataset.gid) {
     const gid = b.dataset.gid;
     if (S[gid]) { S[gid].x = 1; S[gid].xs = 1; S[gid].u = Date.now(); save(); SLOT_KEYS.mbadge = ''; SLOT_KEYS.board = ''; if (st.u.appUI && MENU_LIST_RE.test(location.pathname) && !curArtId()) renderAppBoard(true); scan(); }
