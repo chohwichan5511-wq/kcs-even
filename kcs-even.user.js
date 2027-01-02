@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.99
+// @version      2.6.100
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -53,6 +53,7 @@ if (IS_BOOT_TARGET) {
   if (oldBs) oldBs.remove();
   let _bootArtCol = '#ffffff';
   if (IS_BOOT_ART) {
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
     try {
       const mAid = location.pathname.match(/\/articles\/(\d+)/) || location.search.match(/[?&]articleid=(\d+)/i) || location.hash.match(/[?&#]articleid=(\d+)/i);
       const bootAid = mAid ? mAid[1] : '';
@@ -107,7 +108,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.99';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.100';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6417,13 +6418,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.99';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.100';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.99';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.100';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6463,7 +6464,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.99';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.100';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6599,7 +6600,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.99';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.100';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6648,7 +6649,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.99';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.100';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6664,7 +6665,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.99';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.100';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6676,7 +6677,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.99';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.100';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7937,7 +7938,7 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 html[data-kcs-app="art"],html[data-kcs-app="art"] body{overflow:hidden!important;background:#eff2f7!important}
 html[data-kcs-app="art"][data-kcs-scroll-bg="1"],html[data-kcs-app="art"][data-kcs-scroll-bg="1"] body{overflow-y:auto!important}
 html[data-kcs-app="art"][data-kcs-scroll-bg="1"] body > :not(#kcs-app):not(#kcs-art-app):not(#kcs-panel):not(#kcs-lb):not(#kcs-sdd):not(#kcs-author-modal):not(#kcs-upd-modal):not(#kcs-ptr):not(#kcs-today-pop):not(#kcs-cmt-tip):not(.kcs-helper-ifr):not(input[type="file"]):not(style):not(script){visibility:visible!important;pointer-events:auto!important;opacity:0.01!important}
-#kcs-art-app{display:none!important;position:fixed!important;inset:0!important;z-index:2147481000!important;overflow:hidden!important;background:#f8f9fb!important;color:#191f28;font:14px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-0.03em;padding-bottom:0}
+#kcs-art-app{display:none!important;position:fixed!important;inset:0!important;z-index:2147481000!important;overflow:hidden!important;overflow-anchor:none!important;background:#f8f9fb!important;color:#191f28;font:14px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-0.03em;padding-bottom:0}
 #kcs-art-app[data-art-st="s0"]{background:linear-gradient(180deg,#f2b9ba 0px,#f6dadc 72px,#f8eff1 140px,#f8f9fb 210px,#f8f9fb 100%) #f2b9ba!important;background-color:#f2b9ba!important}
 #kcs-art-app[data-art-st="s1"]{background:linear-gradient(180deg,#f6dfa0 0px,#f8eccb 72px,#f8f4e8 140px,#f8f9fb 210px,#f8f9fb 100%) #f6dfa0!important;background-color:#f6dfa0!important}
 #kcs-art-app[data-art-st="s2"]{background:linear-gradient(180deg,#abd8c6 0px,#d7eae3 72px,#eef5f4 140px,#f8f9fb 210px,#f8f9fb 100%) #abd8c6!important;background-color:#abd8c6!important}
@@ -7998,7 +7999,7 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kaa-img-wrap{border-radius:14px;border:1px solid rgba(15,23,42,.08);overflow:hidden;background:#fafbfc;cursor:zoom-in;box-shadow:0 2px 8px rgba(15,23,42,.04)}
 .kaa-img-wrap img{display:block;width:100%;height:auto;max-width:100%}
 /* 게시글 하단 자동 AI 질문 요약 카드 */
-.kaa-sum-card{margin:0 0 18px;background:#f4f8ff;border:0;border-radius:12px;box-shadow:none;padding:14px 16px}
+.kaa-sum-card{margin:0 0 18px;background:#f4f8ff;border:0;border-radius:12px;box-shadow:none;padding:14px 16px;overflow-anchor:none}
 .kaa-sum-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .kaa-sum-tit{display:inline-flex;align-items:center;gap:6px;font-size:15.5px;font-weight:700;color:#1b64da;letter-spacing:-0.035em;white-space:nowrap}
 #kcs-art-app button.kaa-sum-re{border:0;background:transparent;color:#6b7684;border-radius:6px;padding:2px 6px;font-size:11.5px;font-weight:600;line-height:1.25;height:auto;flex:none}
@@ -14770,7 +14771,20 @@ async function loadArtDetail(artId, force) {
   if (!force && ART.id === artId && (ART.loading || ART.data)) return;
   const myArtSeq = ++_artDetailSeq;
   ART.id = artId; ART.loading = true; ART.err = ''; ART.cmtMsg = ''; ART.cmtErr = false;
-  if (!force) { closeCmtDock(false); if (AM_BRIDGE && AM_BRIDGE.bgOnly && !AM.open) amStopBridge(); ART.data = null; ART.comments = []; const _sd = getCmtDraft(artId); ART.cmtDraft = (_sd && _sd.txt) ? _sd.txt : ''; ART.cmtDraftAt = (_sd && _sd.t) ? _sd.t : 0; ART.cmtDraftRestored = !!(_sd && _sd.txt); ART.mentAdded = !!(ART.cmtDraft && ART.cmtDraft.includes(MENT)); ART.sumId = ''; ART.sumData = null; ART.sumBusy = false; ART.sumErr = ''; ART.sumCachedAt = 0; ART.wStat = null; ART.wStatBusy = false; if (ART.cmtFileUrl) { try { URL.revokeObjectURL(ART.cmtFileUrl); } catch (e) {} } ART.cmtFile = null; ART.cmtFileUrl = ''; ART.cmtAlarm = null; ART.cmtAlarmAvail = false; ART.cmtAlarmBusy = false; _cmtAlarmCache = null; _cmtAlarmOpSeq++; clearCmtRevState(); clearEditCmtState(); }
+  if (!force) {
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+    const resetArtScroll = () => {
+      try { window.scrollTo(0, 0); } catch (e) {}
+      try { if (document.documentElement) document.documentElement.scrollTop = 0; } catch (e) {}
+      try { if (document.body) document.body.scrollTop = 0; } catch (e) {}
+      try { const mp = artRoot && artRoot.querySelector('.kaa-main'); if (mp) mp.scrollTop = 0; } catch (e) {}
+      try { const sp = artRoot && artRoot.querySelector('.kaa-side'); if (sp) sp.scrollTop = 0; } catch (e) {}
+      try { if (typeof syncArtEdgeBg === 'function') { _lastArtEdge = ''; syncArtEdgeBg(); } } catch (e) {}
+    };
+    resetArtScroll();
+    requestAnimationFrame(resetArtScroll);
+    closeCmtDock(false); if (AM_BRIDGE && AM_BRIDGE.bgOnly && !AM.open) amStopBridge(); ART.data = null; ART.comments = []; const _sd = getCmtDraft(artId); ART.cmtDraft = (_sd && _sd.txt) ? _sd.txt : ''; ART.cmtDraftAt = (_sd && _sd.t) ? _sd.t : 0; ART.cmtDraftRestored = !!(_sd && _sd.txt); ART.mentAdded = !!(ART.cmtDraft && ART.cmtDraft.includes(MENT)); ART.sumId = ''; ART.sumData = null; ART.sumBusy = false; ART.sumErr = ''; ART.sumCachedAt = 0; ART.wStat = null; ART.wStatBusy = false; if (ART.cmtFileUrl) { try { URL.revokeObjectURL(ART.cmtFileUrl); } catch (e) {} } ART.cmtFile = null; ART.cmtFileUrl = ''; ART.cmtAlarm = null; ART.cmtAlarmAvail = false; ART.cmtAlarmBusy = false; _cmtAlarmCache = null; _cmtAlarmOpSeq++; clearCmtRevState(); clearEditCmtState();
+  }
   renderArtApp(true);
   if (!ART.data) startArtLoadCountUp(artId);
   try {
