@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.8.1
+// @version      2.8.2
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -113,7 +113,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.1';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.2';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -4391,7 +4391,7 @@ async function fetchArticleMeta(artId) {
     const art = raw && raw.art ? raw.art : null;
     if (art && art.subject) {
       const mid = art.menu && art.menu.id != null ? String(art.menu.id) : '';
-      const hd = typeof art.head === 'string' ? art.head : (art.head && art.head.name ? art.head.name : '');
+      const hd = typeof art.head === 'string' ? art.head : (typeof art.headName === 'string' ? art.headName : (art.head && (art.head.name || art.head.headName) ? (art.head.name || art.head.headName) : ''));
       const body = art.contentHtml ? stripBoilerplate(stripHtml(art.contentHtml)).slice(0, 1500) : '';
       const imgs = extractImageUrls(art.contentHtml || '', art.contentElements);
       const c = Math.max(+(art.commentCount || 0) || 0, (raw && Array.isArray(raw.cmts) ? raw.cmts.length : 0));
@@ -6468,13 +6468,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.1';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.8.1';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6514,7 +6514,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.8.1';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6650,7 +6650,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.1';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.2';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6699,7 +6699,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.1';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6715,7 +6715,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.1';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6727,7 +6727,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.1';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -8250,19 +8250,19 @@ button.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 #kcs-author-modal{display:none;position:fixed;inset:0;z-index:2147483450;background:rgba(15,23,42,.36);align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#191f28;letter-spacing:-0.025em}
 #kcs-author-modal.on{display:flex}
 #kcs-author-modal *{box-sizing:border-box}
-.kcs-am-box{width:900px;max-width:100%;height:560px;max-height:calc(100vh - 48px);background:#fff;border:0;border-radius:22px;box-shadow:0 22px 54px rgba(15,23,42,.16),0 4px 14px rgba(15,23,42,.06);display:grid;grid-template-columns:244px 1fr;overflow:hidden}
+.kcs-am-box{width:916px;max-width:100%;height:560px;max-height:calc(100vh - 48px);background:#fff;border:0;border-radius:22px;box-shadow:0 22px 54px rgba(15,23,42,.16),0 4px 14px rgba(15,23,42,.06);display:grid;grid-template-columns:260px 1fr;overflow:hidden}
 .kcs-am-grip{display:none}
-.kcs-am-left{background:#f8fafc;border-right:0;padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;scrollbar-width:none;min-width:0}
+.kcs-am-left{background:#f8fafc;border-right:0;padding:20px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;scrollbar-width:none;min-width:0}
 .kcs-am-left::-webkit-scrollbar,.kcs-am-list::-webkit-scrollbar,.kcs-am-tabs::-webkit-scrollbar{display:none}
-.kcs-am-prof{display:flex;flex-wrap:wrap;align-items:center;gap:12px;width:100%}
-.kcs-am-ava{position:relative;overflow:hidden;width:48px;height:48px;border-radius:16px;background:#eaf2ff;color:#1b64da;font-size:18px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.kcs-am-prof{display:flex;flex-wrap:wrap;align-items:center;gap:13px;width:100%}
+.kcs-am-ava{position:relative;overflow:hidden;width:58px;height:58px;border-radius:18px;background:#eaf2ff;color:#1b64da;font-size:22px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
 #kcs-author-modal .kcs-am-ava img{border-radius:inherit}
 #kcs-author-modal .kcs-am-ava.has-img{box-shadow:inset 0 0 0 1px rgba(15,23,42,.06)}
 .kcs-am-prof-body{flex:1;min-width:0}
 .kcs-am-nick-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
-.kcs-am-nick{font-size:17px;font-weight:700;line-height:1.25;letter-spacing:-0.03em;color:#191f28;word-break:break-word}
-.kcs-am-badge{display:inline-block;padding:0;border-radius:0;background:transparent;color:#3182f6;font-size:11.5px;font-weight:600;line-height:1.35;white-space:nowrap}
-.kcs-am-sub{flex:1 0 100%;font-size:12px;color:#8b95a1;margin-top:2px;line-height:1.4;word-break:break-word}
+.kcs-am-nick{font-size:20px;font-weight:700;line-height:1.2;letter-spacing:-0.03em;color:#191f28;word-break:break-word}
+.kcs-am-badge{display:inline-block;padding:0;border-radius:0;background:transparent;color:#3182f6;font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap}
+.kcs-am-sub{font-size:13px;color:#8b95a1;margin-top:2px;line-height:1.35;word-break:break-word}
 .kcs-am-mob-acts{display:none}
 .kcs-am-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 .kcs-am-tile{border:0;border-radius:16px;background:#fff;padding:12px;box-shadow:0 1px 3px rgba(15,23,42,.05);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;min-width:0;font-family:inherit;transition:background-color .14s,transform .12s}
@@ -8298,6 +8298,7 @@ button.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kcs-am-row:hover{background:#f8f9fb}
 .kcs-am-row.cur{background:#f4f8ff;padding:14px 10px;margin:0 -10px}
 .kcs-am-row-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:11px;line-height:1.35}
+.kcs-am-hd-grp{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .kcs-am-hd{display:inline-block;max-width:160px;overflow:hidden;text-overflow:ellipsis;padding:2px 7px;border-radius:5px;background:#f2f4f6;color:#4e5968;font-size:10.5px;font-weight:600;flex:none;white-space:nowrap}
 .kcs-am-hd.cur{background:transparent;color:#1b64da;font-weight:700;padding:0;font-size:11px}
 .kcs-am-hd-sp{flex:none}
@@ -8324,14 +8325,14 @@ button.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
   #kcs-author-modal{align-items:flex-end;padding:0}
   .kcs-am-box{display:flex;flex-direction:column;width:100%;height:88vh;height:88dvh;max-height:88vh;max-height:88dvh;border-radius:26px 26px 0 0}
   .kcs-am-grip{display:block;width:36px;height:4px;border-radius:999px;background:#e5e8eb;margin:10px auto 6px;flex:none}
-  .kcs-am-left{flex:none;background:#fff;padding:6px 18px 12px;gap:12px;overflow-y:visible}
-  .kcs-am-prof{flex-wrap:nowrap;align-items:center;gap:10px}
-  .kcs-am-ava{width:38px;height:38px;border-radius:12px;font-size:15px}
+  .kcs-am-left{flex:none;background:#fff;padding:8px 18px 14px;gap:14px;overflow-y:visible}
+  .kcs-am-prof{flex-wrap:nowrap;align-items:center;gap:12px}
+  .kcs-am-ava{width:48px;height:48px;border-radius:15px;font-size:18px}
   .kcs-am-prof-body{flex:1;min-width:0}
-  .kcs-am-nick-row{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:5px}
-  .kcs-am-nick{font-size:15.5px}
-  .kcs-am-badge{font-size:11px}
-  .kcs-am-sub{flex:none;font-size:11px;margin-top:1px}
+  .kcs-am-nick-row{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:6px}
+  .kcs-am-nick{font-size:18px}
+  .kcs-am-badge{font-size:12.5px}
+  .kcs-am-sub{flex:none;font-size:12.5px;margin-top:2px}
   .kcs-am-mob-acts{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto}
   .kcs-am-ext-mob{display:inline-flex;padding:5px 9px;border-radius:999px;background:#f4f6f9;color:#4e5968;font-size:11px;font-weight:600}
   .kcs-am-x-mob{width:30px;height:30px;border-radius:999px;font-size:13px}
@@ -9658,6 +9659,59 @@ function amLookupCachedTitle(id) {
   }
   return '';
 }
+function amLookupCachedHead(id) {
+  if (!id) return '';
+  const sid = String(id);
+  const mc0 = AM_META_CACHE.get(sid);
+  if (mc0 && mc0.hd) return mc0.hd;
+  if (typeof ART !== 'undefined' && ART && String(ART.id) === sid && ART.data && ART.data.hd) {
+    return stripHtml(ART.data.hd).replace(/^\[|\]$/g, '').trim();
+  }
+  if (typeof API !== 'undefined' && API && API.map && API.map[sid] && API.map[sid].hd) {
+    return stripHtml(API.map[sid].hd).replace(/^\[|\]$/g, '').trim();
+  }
+  if (typeof SIM_DB !== 'undefined' && SIM_DB && SIM_DB.map && SIM_DB.map[sid] && SIM_DB.map[sid].hd) {
+    return stripHtml(SIM_DB.map[sid].hd).replace(/^\[|\]$/g, '').trim();
+  }
+  return '';
+}
+function amPickHeadFromObj(x) {
+  if (!x || typeof x !== 'object') return '';
+  const vals = [x.head, x.headName, x.headTitle, x.prefix, x.prefixName, x.categoryName, x.subjectHead, x.articleHead, x.boardHead];
+  for (let i = 0; i < vals.length; i++) {
+    const v = vals[i];
+    if (typeof v === 'string') {
+      const s = stripHtml(v).replace(/^\[|\]$/g, '').trim();
+      if (s) return s;
+    } else if (v && typeof v === 'object') {
+      const n = v.name || v.headName || v.title || v.text || '';
+      if (typeof n === 'string') {
+        const s = stripHtml(n).replace(/^\[|\]$/g, '').trim();
+        if (s) return s;
+      }
+    }
+  }
+  return '';
+}
+function amExtractHead(it, art, o, sid, sub) {
+  let hd = amPickHeadFromObj(it) || amPickHeadFromObj(art) || amPickHeadFromObj(o);
+  if (!hd && typeof sub === 'string') {
+    const m = sub.match(/^\[([^\]]{1,20})\]\s*(.+)$/);
+    if (m && m[2].trim() && !amIsCmtOnlyText(m[2].trim())) hd = m[1].trim();
+  }
+  if (!hd && sid) hd = amLookupCachedHead(sid);
+  return hd || '';
+}
+function amStripHeadPrefix(sub, hd) {
+  const s = String(sub || '').trim();
+  if (!s || !hd) return s;
+  const br = '[' + hd + ']';
+  if (s.startsWith(br)) {
+    const rest = s.slice(br.length).trim();
+    if (rest && !amIsCmtOnlyText(rest)) return rest;
+  }
+  return s;
+}
 function amPickSub(id, cands, excludeSnip) {
   let fallback = '';
   for (let i = 0; i < cands.length; i++) {
@@ -9735,8 +9789,9 @@ function amExtractArticlesFromJson(j) {
     if (!ts && typeof rawDt === 'string' && typeof parseDateTextToMs === 'function') ts = parseDateTextToMs(rawDt);
     const mid = num(it.menuId != null ? it.menuId : (art.menuId != null ? art.menuId : (it.menu && it.menu.id != null ? it.menu.id : undefined)));
     const menuName = stripHtml(typeof it.menuName === 'string' ? it.menuName : (typeof art.menuName === 'string' ? art.menuName : (it.menu && typeof it.menu.name === 'string' ? it.menu.name : '')));
-    const hd = stripHtml(typeof it.head === 'string' ? it.head : (typeof it.headName === 'string' ? it.headName : (typeof art.headName === 'string' ? art.headName : (it.head && typeof it.head.name === 'string' ? it.head.name : ''))));
-    const sub = amPickSub(sid, [it.subject, it.articleSubject, it.articleTitle, it.highlightedSubject, it.title, art.subject, art.articleSubject, art.articleTitle, art.title, o.subject, o.title]);
+    const rawSub = amPickSub(sid, [it.subject, it.articleSubject, it.articleTitle, it.highlightedSubject, it.title, art.subject, art.articleSubject, art.articleTitle, art.title, o.subject, o.title]);
+    const hd = amExtractHead(it, art, o, sid, rawSub);
+    const sub = amStripHeadPrefix(rawSub, hd);
     const read = num(it.readCount != null ? it.readCount : (it.viewCount != null ? it.viewCount : (it.readCnt != null ? it.readCnt : (art.readCount != null ? art.readCount : art.viewCount))));
     const cmt = amPickCmtCount(o, it, art, sid, simMap);
     const w = stripHtml((it.writerInfo && (it.writerInfo.nickName || it.writerInfo.nickname)) || it.writerNickname || it.nickname || (art.writerInfo && (art.writerInfo.nickName || art.writerInfo.nickname)) || '');
@@ -9747,7 +9802,8 @@ function amExtractArticlesFromJson(j) {
     collect(j, pm);
     Object.keys(pm).sort((a, b) => (pm[b].t || 0) - (pm[a].t || 0)).forEach(sid => {
       const x = pm[sid];
-      items.push({ id: sid, sub: x.sub || '(제목 없음)', hd: x.hd || '', mid: x.mid, menuName: '', ts: x.t || 0, read: x.r, cmt: x.c, w: x.w || '', snip: '' });
+      const hd = x.hd || amExtractHead(null, null, null, sid, x.sub || '');
+      items.push({ id: sid, sub: amStripHeadPrefix(x.sub || '(제목 없음)', hd), hd, mid: x.mid, menuName: '', ts: x.t || 0, read: x.r, cmt: x.c, w: x.w || '', snip: '' });
     });
   }
   const pickNum = (...vals) => {
@@ -9836,7 +9892,6 @@ function amExtractRepliesFromJson(j) {
     const ts = extractCmtTs(it) || (cmtObj ? extractCmtTs(cmtObj) : 0) || extractCmtTs(art) || extractCmtTs(raw) || 0;
     const mid = num(it.menuId != null ? it.menuId : (art.menuId != null ? art.menuId : (it.menu && it.menu.id)));
     const menuName = stripHtml(typeof it.menuName === 'string' ? it.menuName : (typeof art.menuName === 'string' ? art.menuName : (it.menu && typeof it.menu.name === 'string' ? it.menu.name : '')));
-    const hd = stripHtml(typeof it.head === 'string' ? it.head : (typeof it.headName === 'string' ? it.headName : (typeof art.headName === 'string' ? art.headName : (it.head && typeof it.head.name === 'string' ? it.head.name : ''))));
     const rawSnip = it.content || it.commentContent || it.replyContent || it.body
       || it.commentText || it.replyText || it.text || it.contents || it.commentBody
       || it.cmtContent || it.commentMessage || it.message || it.snippet || it.summary || it.description
@@ -9845,12 +9900,14 @@ function amExtractRepliesFromJson(j) {
       || (cmtObj ? (cmtObj.content || cmtObj.text || cmtObj.body || cmtObj.contents || cmtObj.commentContent || cmtObj.message || '') : '')
       || raw.content || raw.commentContent || raw.text || '';
     const snip = stripHtml(rawSnip).replace(/\s+/g, ' ').trim();
-    const sub = amPickSub(sid, [
+    const rawSub = amPickSub(sid, [
       it.articleSubject, it.articleTitle, it.originSubject, it.originTitle, it.parentSubject, it.refArticleSubject,
       art.subject, art.articleSubject, art.articleTitle, art.title,
       raw.articleSubject, raw.articleTitle,
       it.subject, it.highlightedSubject, it.title, raw.subject, raw.title
     ], snip);
+    const hd = amExtractHead(it, art, raw, sid, rawSub);
+    const sub = amStripHeadPrefix(rawSub, hd);
     const read = num(it.readCount != null ? it.readCount : (it.viewCount != null ? it.viewCount : (art.readCount != null ? art.readCount : art.viewCount)));
     const cmt = num(it.commentCount != null ? it.commentCount : (it.commentCnt != null ? it.commentCnt : (art.commentCount != null ? art.commentCount : art.commentCnt)));
     items.push({ id: sid, cid: cid ? String(cid) : '', sub: sub || '(제목 없음)', hd, mid, menuName, ts, read, cmt, snip });
@@ -10032,7 +10089,9 @@ function renderAuthorModal() {
     };
     listHTML = filtered.map(it => {
       const isCur = ART.id && String(it.id) === String(ART.id);
-      const tagTxt = isCur ? '현재 글' : (it.hd || it.menuName || '');
+      const rawHd = it.hd || amLookupCachedHead(it.id) || '';
+      const tagTxt = rawHd || it.menuName || '';
+      const dispSub = amStripHeadPrefix(it.sub, rawHd);
       const cmtNum = Number(it.cmt);
       const hasCmt = Number.isFinite(cmtNum) && cmtNum > 0 && cmtNum < 100000;
       if (AM.tab === 'comments') {
@@ -10046,9 +10105,12 @@ function renderAuthorModal() {
         const cmtBodyTxt = amStripTrailingTitle(rawCmtTxt, origSub);
         const origMeta = [esc(dateStr)];
         if (hasCmt) origMeta.push(`<b class="kcs-am-cmtc">댓글 ${cmtNum}</b>`);
+        const cmtHdHtml = isCur
+          ? `<span class="kcs-am-hd-grp"><span class="kcs-am-hd cur">현재 글</span>${rawHd ? `<span class="kcs-am-hd">${esc(rawHd)}</span>` : ''}</span>`
+          : (rawHd ? `<span class="kcs-am-hd-grp"><span class="kcs-am-orig-tag">원문</span><span class="kcs-am-hd">${esc(rawHd)}</span></span>` : '<span class="kcs-am-orig-tag">원문</span>');
         return `<a class="kcs-am-row cmt-row${isCur ? ' cur' : ''}" href="${sddArtHref(it.id)}" target="_blank" rel="noopener">
           <div class="kcs-am-row-top">
-            ${isCur ? '<span class="kcs-am-hd cur">현재 글</span>' : '<span class="kcs-am-orig-tag">원문</span>'}
+            ${cmtHdHtml}
             <span class="kcs-am-meta">${origMeta.filter(Boolean).join(' · ')}</span>
           </div>
           <div class="kcs-am-cmtbody">${qNorm ? sddHighlight(cmtBodyTxt, AM.query) : esc(cmtBodyTxt)}</div>
@@ -10062,12 +10124,15 @@ function renderAuthorModal() {
       if (it.read !== undefined) metaParts.push(`조회 ${esc(String(it.read))}`);
       if (hasCmt) metaParts.push(`<b class="kcs-am-cmtc">댓글 ${cmtNum}</b>`);
       const snipHtml = (AM.tab === 'replies' && it.snip) ? `<div class="kcs-am-snip">↳ ${esc(it.snip)}</div>` : '';
+      const rowHdHtml = isCur
+        ? `<span class="kcs-am-hd-grp"><span class="kcs-am-hd cur">현재 글</span>${tagTxt ? `<span class="kcs-am-hd">${esc(tagTxt)}</span>` : ''}</span>`
+        : (tagTxt ? `<span class="kcs-am-hd">${esc(tagTxt)}</span>` : '<span class="kcs-am-hd-sp"></span>');
       return `<a class="kcs-am-row${isCur ? ' cur' : ''}" href="${sddArtHref(it.id)}" target="_blank" rel="noopener">
         <div class="kcs-am-row-top">
-          ${tagTxt ? `<span class="kcs-am-hd${isCur ? ' cur' : ''}">${esc(tagTxt)}</span>` : '<span class="kcs-am-hd-sp"></span>'}
+          ${rowHdHtml}
           <span class="kcs-am-meta">${metaParts.join(' · ')}</span>
         </div>
-        <div class="kcs-am-tit"><span class="kcs-am-tittxt">${qNorm ? sddHighlight(it.sub, AM.query) : esc(it.sub)}</span></div>
+        <div class="kcs-am-tit"><span class="kcs-am-tittxt">${qNorm ? sddHighlight(dispSub, AM.query) : esc(dispSub)}</span></div>
         ${snipHtml}
       </a>`;
     }).join('');
@@ -11107,17 +11172,23 @@ function amScrapeDomItems(doc, tab) {
     }
     rawSub = (rawSub || '').replace(/\s+/g, ' ').trim();
     let hd = '';
-    const hdEl = row.querySelector('.head,[class*="head" i],[class*="prefix" i],[class*="category" i]');
-    if (hdEl && hdEl !== titEl) {
+    const hdEl = row.querySelector('.head,[class*="head" i],[class*="prefix" i],[class*="category" i],[class*="badge_head" i],[class*="article_head" i]');
+    if (hdEl && hdEl !== titEl && !hdEl.contains(titEl)) {
       const ht = stripHtml(hdEl.textContent || '').replace(/^\[|\]$/g, '').trim();
       if (ht && ht.length <= 20 && ht !== rawSub && '[' + ht + ']' !== rawSub) hd = ht;
     }
     const mHd = !hd ? rawSub.match(/^\[([^\]]{1,20})\]\s*(.+)$/) : null;
     if (mHd && mHd[2].trim() && !amIsCmtOnlyText(mHd[2].trim())) { hd = mHd[1].trim(); rawSub = mHd[2].trim(); }
-    if (hd && rawSub.startsWith('[' + hd + ']')) {
-      const stripped = rawSub.slice(hd.length + 2).trim();
-      if (stripped && !amIsCmtOnlyText(stripped)) rawSub = stripped;
+    if (hd) {
+      if (rawSub.startsWith('[' + hd + ']')) {
+        const stripped = rawSub.slice(hd.length + 2).trim();
+        if (stripped && !amIsCmtOnlyText(stripped)) rawSub = stripped;
+      } else if (titEl && hdEl && titEl.contains(hdEl) && rawSub.startsWith(hd)) {
+        const stripped = rawSub.slice(hd.length).trim();
+        if (stripped && !amIsCmtOnlyText(stripped)) rawSub = stripped;
+      }
     }
+    if (!hd) hd = amLookupCachedHead(id);
     let menuName = '';
     const menuEl = row.querySelector('[class*="board_name" i],[class*="menu_name" i],[class*="BoardName"],[class*="MenuName"]');
     if (menuEl && menuEl !== titEl && menuEl !== hdEl) {
@@ -12724,7 +12795,8 @@ async function amHydrateMissingMeta(items, seq, tab) {
     const sid = String(it.id);
     const badTitle = (tab === 'comments') && (!it.sub || it.sub === '(제목 없음)' || amIsSameAsSnip(it.sub, it.snip));
     const missingCmt = (it.cmt === undefined || it.cmt === null || isNaN(Number(it.cmt)));
-    if (!badTitle && !missingCmt) continue;
+    const missingHd = !it.hd && !it._hdTried;
+    if (!badTitle && !missingCmt && !missingHd) continue;
 
     /* 1) 메모리 캐시 즉시 반영 */
     const mc = AM_META_CACHE.get(sid);
@@ -12732,10 +12804,13 @@ async function amHydrateMissingMeta(items, seq, tab) {
       if (badTitle && mc.sub && !amIsSameAsSnip(mc.sub, it.snip)) { it.sub = mc.sub; syncPatched = true; }
       else if (badTitle && mc.tried && !it._titleTried) { it._titleTried = true; syncPatched = true; }
       if (missingCmt && mc.c !== undefined) { it.cmt = mc.c; syncPatched = true; }
+      if (missingHd && mc.hd) { it.hd = mc.hd; it.sub = amStripHeadPrefix(it.sub, mc.hd); syncPatched = true; }
+      else if (missingHd && mc.tried && mc.hd !== undefined) { it._hdTried = true; }
       if (it.read === undefined && mc.r !== undefined) { it.read = mc.r; syncPatched = true; }
       const stillBadTitle = (tab === 'comments') && !it._titleTried && (!it.sub || it.sub === '(제목 없음)' || amIsSameAsSnip(it.sub, it.snip));
       const stillMissingCmt = (it.cmt === undefined || it.cmt === null || isNaN(Number(it.cmt)));
-      if (!stillBadTitle && !stillMissingCmt) continue;
+      const stillMissingHd = !it.hd && !it._hdTried;
+      if (!stillBadTitle && !stillMissingCmt && !stillMissingHd) continue;
     }
     if (badTitle) {
       const cachedT = amLookupCachedTitle(sid);
@@ -12745,9 +12820,14 @@ async function amHydrateMissingMeta(items, seq, tab) {
       const cachedC = amLookupCachedCmt(sid, null);
       if (cachedC !== undefined) { it.cmt = cachedC; syncPatched = true; }
     }
+    if (!it.hd) {
+      const cachedH = amLookupCachedHead(sid);
+      if (cachedH) { it.hd = cachedH; it.sub = amStripHeadPrefix(it.sub, cachedH); syncPatched = true; }
+    }
     const stillBadT = (tab === 'comments') && !it._titleTried && (!it.sub || it.sub === '(제목 없음)' || amIsSameAsSnip(it.sub, it.snip));
     const stillMissC = (it.cmt === undefined || it.cmt === null || isNaN(Number(it.cmt)));
-    if ((stillBadT || stillMissC) && !seen.has(sid)) {
+    const stillMissH = !it.hd && !it._hdTried;
+    if ((stillBadT || stillMissC || stillMissH) && !seen.has(sid)) {
       seen.add(sid);
       need.push(sid);
     }
@@ -12764,16 +12844,20 @@ async function amHydrateMissingMeta(items, seq, tab) {
       try {
         const meta = await fetchArticleMeta(sid);
         if (!meta) {
-          lruSet(AM_META_CACHE, sid, { sub: '', c: undefined, r: undefined, tried: true }, 300);
+          lruSet(AM_META_CACHE, sid, { sub: '', hd: '', c: undefined, r: undefined, tried: true }, 300);
           items.forEach(it => {
-            if (it && String(it.id) === sid && !it._titleTried) { it._titleTried = true; updated = true; }
+            if (!it || String(it.id) !== sid) return;
+            if (!it._titleTried) { it._titleTried = true; updated = true; }
+            if (!it._hdTried) it._hdTried = true;
           });
           return;
         }
         const cleanSub = meta.sub ? String(meta.sub).replace(/\s+/g, ' ').trim() : '';
+        const cleanHd = meta.hd ? stripHtml(meta.hd).replace(/^\[|\]$/g, '').trim() : '';
         const cleanC = (meta.c !== undefined && meta.c !== null && !isNaN(Number(meta.c))) ? Number(meta.c) : 0;
         const cleanR = (meta.r !== undefined && meta.r !== null && !isNaN(Number(meta.r))) ? Number(meta.r) : undefined;
-        lruSet(AM_META_CACHE, sid, { sub: cleanSub, c: cleanC, r: cleanR, tried: true }, 300);
+        lruSet(AM_META_CACHE, sid, { sub: cleanSub, hd: cleanHd, c: cleanC, r: cleanR, tried: true }, 300);
+        if (cleanHd && typeof API !== 'undefined' && API && API.map && API.map[sid] && !API.map[sid].hd) API.map[sid].hd = cleanHd;
         if (cleanSub && typeof TODAY_TITLE_CACHE !== 'undefined' && TODAY_TITLE_CACHE) TODAY_TITLE_CACHE[sid] = cleanSub;
         items.forEach(it => {
           if (!it || String(it.id) !== sid) return;
@@ -12788,6 +12872,14 @@ async function amHydrateMissingMeta(items, seq, tab) {
             it._titleTried = true;
             updated = true;
           }
+          if (!it.hd) {
+            if (cleanHd) {
+              it.hd = cleanHd;
+              it.sub = amStripHeadPrefix(it.sub, cleanHd);
+              updated = true;
+            }
+            it._hdTried = true;
+          }
           if (it.cmt === undefined || it.cmt === null || isNaN(Number(it.cmt))) {
             it.cmt = cleanC;
             updated = true;
@@ -12799,7 +12891,9 @@ async function amHydrateMissingMeta(items, seq, tab) {
         });
       } catch (e) {
         items.forEach(it => {
-          if (it && String(it.id) === sid && !it._titleTried) { it._titleTried = true; updated = true; }
+          if (!it || String(it.id) !== sid) return;
+          if (!it._titleTried) { it._titleTried = true; updated = true; }
+          if (!it._hdTried) it._hdTried = true;
         });
       }
     }));
