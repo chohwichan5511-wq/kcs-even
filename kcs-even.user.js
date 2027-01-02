@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.8.9
+// @version      2.8.10
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -115,7 +115,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.9';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.10';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -2398,7 +2398,7 @@ function extractJsonObj(raw) {
   if (mObj) { obj = tryParse(mObj[0]); if (obj !== null) return obj; }
   const mArr2 = cleaned.match(/\[[\s\S]*\]/);
   if (mArr2) { obj = tryParse(mArr2[0]); if (obj !== null) return obj; }
-  throw new Error('AI 응답 JSON 파싱에 실패했습니다.');
+  throw new Error('AI 응답 JSON 파싱에 실패했어요.');
 }
 function normSimPickId(rawId) {
   return String(rawId == null ? '' : rawId).replace(/\D/g, '');
@@ -2406,7 +2406,7 @@ function normSimPickId(rawId) {
 async function fetchGeminiModels(force) {
   const key = (AI_CFG.apiKey || '').trim();
   if (!key) {
-    if (force) { AI.modelsMsg = '먼저 Gemini API 키를 입력해 주시기 바랍니다.'; if (AI.cfgOpen) renderCurrentPanel(); }
+    if (force) { AI.modelsMsg = '먼저 Gemini API 키를 입력해 주세요.'; if (AI.cfgOpen) renderCurrentPanel(); }
     return [];
   }
   const sig = aiKeySig(key);
@@ -2416,7 +2416,7 @@ async function fetchGeminiModels(force) {
   }
   if (AI.modelsBusy) return AI_MODELS_LIVE;
   AI.modelsBusy = true;
-  AI.modelsMsg = '사용 가능한 모델 목록을 불러오는 중입니다…';
+  AI.modelsMsg = '사용할 수 있는 모델 목록을 불러오는 중이에요…';
   if (AI.cfgOpen) renderCurrentPanel();
   try {
     const gx = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest : (typeof GM !== 'undefined' && GM.xmlHttpRequest ? GM.xmlHttpRequest : null);
@@ -2669,7 +2669,7 @@ async function callGemini({ parts, systemText, model, jsonMode, kind, _fallback,
   }
   if (res.status !== 200) {
     const detail = j && j.error && j.error.message ? j.error.message.slice(0, 100) : `HTTP ${res.status}`;
-    throw new Error('AI 요청에 실패했습니다: ' + detail);
+    throw new Error('AI 요청에 실패했어요: ' + detail);
   }
   const cand0 = j && j.candidates && j.candidates[0] ? j.candidates[0] : null;
   const finishReason = cand0 && cand0.finishReason ? String(cand0.finishReason) : '';
@@ -2791,7 +2791,7 @@ async function aiRerankSimilar(sub, body, summary, candidates, srcLabel) {
     batchRes.push(...res);
   }
   if (okBatches === 0) {
-    throw (firstErr || new Error('AI 유사 질문 분석에 실패했습니다.'));
+    throw (firstErr || new Error('AI 유사 질문 분석에 실패했어요.'));
   }
   const allPicks = batchRes.flat();
   if (!allPicks.length) return [];
@@ -2939,7 +2939,7 @@ async function aiRerankSimilarGrouped(sub, subQuestions, candidates, srcLabel) {
     });
   }
   if (okBatches === 0) {
-    throw (firstErr || new Error('AI 복수 질문 유사 글 분석에 실패했습니다.'));
+    throw (firstErr || new Error('AI 복수 질문 유사 글 분석에 실패했어요.'));
   }
   return groupsOut.map((g, idx) => g || { label: subQuestions[idx].label, topic: subQuestions[idx].topic, items: [] });
 }
@@ -2949,7 +2949,7 @@ async function generateAiAnswer(artId, opts) {
   const refineInst = opts && opts.refine ? String(opts.refine).trim() : '';
   const prevDraft = opts && opts.prevDraft ? String(opts.prevDraft) : '';
   if (!AI_CFG.apiKey) {
-    AI.artId = artId; AI.err = 'AI 설정에서 Gemini API 키를 입력해 주시기 바랍니다.'; AI.busy = false;
+    AI.artId = artId; AI.err = 'AI 설정에서 Gemini API 키를 입력해 주세요.'; AI.busy = false;
     renderSimPanel(); return;
   }
   const seq = ++AI.seq;
@@ -2980,7 +2980,7 @@ async function generateAiAnswer(artId, opts) {
     let imgParts = [];
     AI.imgTotal = imgUrls.length;
     if (AI_CFG.useImages && imgUrls.length) {
-      AI.status = `첨부 사진 ${imgUrls.length}장을 불러오고 있습니다...`;
+      AI.status = `첨부 사진 ${imgUrls.length}장을 불러오고 있어요...`;
       renderSimPanel();
       /* 모바일 메모리 피크 방지를 위해 3장씩 순차 배치 압축 */
       const loaded = [];
@@ -3013,7 +3013,7 @@ async function generateAiAnswer(artId, opts) {
         };
       } else {
         try {
-          AI.status = _needImgAnalyze ? `첨부 사진 ${imgParts.length}장과 질문 쟁점을 분석하고 있습니다...` : '질문 핵심 쟁점을 파악하고 있습니다...';
+          AI.status = _needImgAnalyze ? `첨부 사진 ${imgParts.length}장과 질문 쟁점을 분석하고 있어요...` : '질문 핵심 쟁점을 파악하고 있어요...';
           renderSimPanel();
           const an = await aiAnalyzeQuestion(sub, body, _needImgAnalyze ? imgParts : []);
           an._artId = artId;
@@ -3023,7 +3023,7 @@ async function generateAiAnswer(artId, opts) {
       }
     } else if (_needImgAnalyze) {
       try {
-        AI.status = `첨부 사진 ${imgParts.length}장과 질문 쟁점을 분석하고 있습니다...`;
+        AI.status = `첨부 사진 ${imgParts.length}장과 질문 쟁점을 분석하고 있어요...`;
         renderSimPanel();
         const an = await aiAnalyzeQuestion(sub, body, imgParts);
         an._artId = artId;
@@ -3092,7 +3092,7 @@ async function generateAiAnswer(artId, opts) {
         }
       }
       if (answered.length) {
-        AI.status = `유사 질문 기존 답변 ${answered.length}건을 참고하고 있습니다...`;
+        AI.status = `유사 질문 기존 답변 ${answered.length}건을 참고하고 있어요...`;
         renderSimPanel();
         const cmtsList = await Promise.all(answered.map(async it => {
           const cmts = await fetchArticleComments(it.id);
@@ -3105,13 +3105,13 @@ async function generateAiAnswer(artId, opts) {
     if (!alive() || seq !== AI.seq) return;
 
     const tStart = Date.now();
-    AI.status = 'AI 답변을 작성하고 있습니다...';
+    AI.status = 'AI 답변을 작성하고 있어요...';
     renderSimPanel();
     const waitIv = setInterval(() => {
       if (!alive() || seq !== AI.seq || !AI.busy) { clearInterval(waitIv); return; }
       const sec = Math.floor((Date.now() - tStart) / 1000);
       if (sec >= 3) {
-        AI.status = `AI 답변을 작성하고 있습니다... (${sec}초 경과)`;
+        AI.status = `AI 답변을 작성하고 있어요... (${sec}초 경과)`;
         const msgEl = !AI.cfgOpen && !SIM.fold && AI.tab === 'ai' && panel && panel.querySelector('.kcs-sim-empty');
         if (msgEl) msgEl.textContent = AI.status;
         else renderSimPanel();
@@ -5927,7 +5927,7 @@ function renderSimPanel() {
         </div>`;
     }
   } else {
-    const aiToggleHTML = `<label class="kcs-tg kcs-sim-aitg" title="끄면 AI 호출 없이 동일 출처 문항 및 핵심 유사 내용 질문만 표시합니다"><span class="kcs-sim-aitxt"><svg class="kcs-ai-spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C12.9 7.3 16.7 11.1 22 12C16.7 12.9 12.9 16.7 12 22C11.1 16.7 7.3 12.9 2 12C7.3 11.1 11.1 7.3 12 2Z"/></svg>AI 분석${!AI_CFG.apiKey ? ' <em class="kcs-sim-nokey">(키 미등록)</em>' : ''}</span><input type="checkbox" data-ai-opt="aiSearch"${AI_CFG.aiSearch ? ' checked' : ''}><span class="kcs-sw"></span></label>`;
+    const aiToggleHTML = `<label class="kcs-tg kcs-sim-aitg" title="끄면 AI 호출 없이 동일 출처 문항 및 핵심 유사 내용 질문만 표시해요"><span class="kcs-sim-aitxt"><svg class="kcs-ai-spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C12.9 7.3 16.7 11.1 22 12C16.7 12.9 12.9 16.7 12 22C11.1 16.7 7.3 12.9 2 12C7.3 11.1 11.1 7.3 12 2Z"/></svg>AI 분석${!AI_CFG.apiKey ? ' <em class="kcs-sim-nokey">(키 미등록)</em>' : ''}</span><input type="checkbox" data-ai-opt="aiSearch"${AI_CFG.aiSearch ? ' checked' : ''}><span class="kcs-sw"></span></label>`;
     let bodyHTML = '';
     if (SIM.busy && !simTotalCount) {
       bodyHTML = `<div class="kcs-sim-empty">${SIM.aiBusy ? 'AI가 질문 쟁점을 분석해 유사 질문을 찾고 있어요...' : '제목과 본문을 분석해 유사 질문을 찾고 있어요...'}</div>`;
@@ -6094,9 +6094,9 @@ const syncCode = () => 'gh:' + st.sync.id + ':' + st.sync.t;
 const snip = t => String(t || '').replace(/\s+/g, ' ').slice(0, 80);
 const cleanGhToken = t => String(t || '').replace(/[​-‍﻿]/g, '').trim().replace(/^(?:Bearer|token)\s+/i, '').replace(/\s+/g, '');
 const ghErrText = (action, status, text) => {
-  if (status === 401) return 'GitHub 토큰이 만료되었거나 올바르지 않습니다. [토큰 갱신]에서 새 토큰을 입력해 주세요.';
-  if (status === 403) return 'GitHub 토큰 권한(gist)이 부족하거나 요청 한도를 초과했습니다. (403)';
-  if (status === 404) return '연결된 GitHub Gist를 찾을 수 없습니다. (404)';
+  if (status === 401) return 'GitHub 토큰이 만료됐거나 올바르지 않아요. [토큰 갱신]에서 새 토큰을 입력해 주세요.';
+  if (status === 403) return 'GitHub 토큰 권한(gist)이 부족하거나 요청 한도를 초과했어요. (403)';
+  if (status === 404) return '연결된 GitHub Gist를 찾을 수 없어요. (404)';
   return action + ' (' + status + ') ' + snip(text);
 };
 const ghH = t => ({ Authorization: 'Bearer ' + cleanGhToken(t), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
@@ -6542,13 +6542,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6588,7 +6588,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6603,12 +6603,12 @@ function renderUpdateModal() {
     subTxt = UPD.msg;
     subCls = 'kcs-upd-sub ok';
   } else if (isNew) {
-    subTxt = '새로운 업데이트가 있습니다.';
+    subTxt = '새로운 업데이트가 있어요.';
     subCls = 'kcs-upd-sub err';
   } else if (UPD.busy) {
-    subTxt = 'GitHub에서 최신 버전을 확인하고 있습니다…';
+    subTxt = 'GitHub에서 최신 버전을 확인하고 있어요…';
   } else {
-    subTxt = '현재 최신 버전입니다.';
+    subTxt = '현재 최신 버전이에요.';
     subCls = 'kcs-upd-sub ok';
   }
   const subTitle = isNew && rawNote ? `현재 v${cur} · ${rawNote}` : subTxt;
@@ -6687,7 +6687,7 @@ async function checkScriptUpdate(force) {
         throw new Error(`GitHub 응답 오류 (HTTP ${lastStatus || 0})`);
       }
     }
-    if (!ver) throw new Error('버전 정보를 확인할 수 없습니다.');
+    if (!ver) throw new Error('버전 정보를 확인할 수 없어요.');
     UPD.remoteVer = ver;
     UPD.notes = notes;
     UPD.updatedAt = updatedAt;
@@ -6724,7 +6724,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.9';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.10';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6743,7 +6743,7 @@ async function downloadLatestScript() {
     a.click();
     a.remove();
     setTimeout(() => { try { URL.revokeObjectURL(objUrl); } catch (e) {} }, 2500);
-    UPD.msg = `kcs-even-v${ver}.user.js 파일을 다운로드했습니다.`;
+    UPD.msg = `kcs-even-v${ver}.user.js 파일을 다운로드했어요.`;
   } catch (e) {
     UPD.err = e && e.message ? e.message : String(e);
   } finally {
@@ -6761,8 +6761,8 @@ async function copyLatestScript() {
     const { text, ver } = await fetchLatestScriptSource();
     if (typeof GM_setClipboard === 'function') GM_setClipboard(text, 'text');
     else if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
-    else throw new Error('클립보드 복사를 지원하지 않는 환경입니다.');
-    UPD.msg = `최신 v${ver} 전체 코드를 클립보드에 복사했습니다.`;
+    else throw new Error('클립보드 복사를 지원하지 않는 환경이에요.');
+    UPD.msg = `최신 v${ver} 전체 코드를 클립보드에 복사했어요.`;
   } catch (e) {
     UPD.err = e && e.message ? e.message : String(e);
   } finally {
@@ -6773,7 +6773,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6789,7 +6789,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6801,7 +6801,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.10';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6844,7 +6844,7 @@ const gistBody = (extra, prebuilt) => JSON.stringify(Object.assign({ files: { [G
 async function parseGistPayload(respText, headers) {
   const gj = JSON.parse(respText);
   if (!gj || typeof gj !== 'object' || !gj.files || typeof gj.files !== 'object') {
-    throw new Error('Gist 응답 형식이 올바르지 않습니다.');
+    throw new Error('Gist 응답 형식이 올바르지 않아요.');
   }
   const f = gj.files[GF];
   if (!f) return {};
@@ -6856,7 +6856,7 @@ async function parseGistPayload(respText, headers) {
       try { rawRes = await req('GET', f.raw_url, null, headers); } catch (e) {}
     }
     if (!rawRes || rawRes.status !== 200 || !rawRes.text) {
-      throw new Error('대용량 Gist 본문을 불러오지 못했습니다. 원격 덮어쓰기를 방지하기 위해 동기화를 중단합니다.');
+      throw new Error('대용량 Gist 본문을 불러오지 못했어요. 원격 덮어쓰기를 막기 위해 동기화를 중단했어요.');
     }
     const p = JSON.parse(rawRes.text);
     if (!p || typeof p !== 'object') throw new Error('대용량 Gist JSON 파싱 실패');
@@ -7088,7 +7088,7 @@ async function syncJoin() {
 }
 async function syncUpdateToken() {
   if (!st.sync || !st.sync.id) { syncNew(); return; }
-  const raw = (prompt('새 GitHub 토큰(gist 권한) 또는 동기화 코드(gh:...)를 붙여넣어 주세요.\n기존 동기화 데이터는 그대로 유지됩니다.') || '').replace(/[​-‍﻿]/g, '').trim();
+  const raw = (prompt('새 GitHub 토큰(gist 권한) 또는 동기화 코드(gh:...)를 붙여넣어 주세요.\n기존 동기화 데이터는 그대로 유지돼요.') || '').replace(/[​-‍﻿]/g, '').trim();
   if (!raw) return;
   let nextId = String(st.sync.id).trim(), nextTok = '';
   const m = /^gh:([0-9a-f]+):(\S+)$/i.exec(raw);
@@ -10205,13 +10205,13 @@ function renderAuthorModal() {
   /* 목록 HTML */
   let listHTML = '';
   const tabBusyText = AM.tab === 'articles' ? '작성글을' : (AM.tab === 'comments' ? '작성댓글을' : (AM.tab === 'likes' ? '좋아요한 글을' : '댓글단 글을'));
-  const tabEmptyText = AM.tab === 'articles' ? '작성한 게시글이 없습니다.' : (AM.tab === 'comments' ? '작성한 댓글이 없습니다.' : (AM.tab === 'likes' ? '좋아요한 게시글이 없습니다.' : '댓글을 단 게시글이 없습니다.'));
+  const tabEmptyText = AM.tab === 'articles' ? '작성한 게시글이 없어요.' : (AM.tab === 'comments' ? '작성한 댓글이 없어요.' : (AM.tab === 'likes' ? '좋아요한 게시글이 없어요.' : '댓글을 단 게시글이 없어요.'));
   if (AM.listBusy && !filtered.length) {
-    listHTML = `<div class="kcs-am-empty">${tabBusyText} 불러오고 있습니다…</div>`;
+    listHTML = `<div class="kcs-am-empty">${tabBusyText} 불러오고 있어요…</div>`;
   } else if (AM.err && !filtered.length) {
     listHTML = `<div class="kcs-am-empty">${esc(AM.err)}</div>`;
   } else if (!filtered.length) {
-    listHTML = `<div class="kcs-am-empty">${qNorm ? '조건에 맞는 게시글이 없습니다.' : tabEmptyText}</div>`;
+    listHTML = `<div class="kcs-am-empty">${qNorm ? '조건에 맞는 게시글이 없어요.' : tabEmptyText}</div>`;
   } else {
     const fmtAmRowDate = (ms, preferTime) => {
       if (!ms) return '';
@@ -12915,7 +12915,7 @@ async function loadAuthorModalList(seq) {
     amNoteEarliestPostTs(AM.memberKey, AM.nick, res.items);
   }
   if (!res.items.length && !AM.memberKey && AM.tab === 'replies') {
-    AM.err = '작성자 식별 키가 없어 댓글단 글 목록을 조회할 수 없습니다.';
+    AM.err = '작성자 식별 키가 없어 댓글단 글 목록을 조회할 수 없어요.';
   }
   renderAuthorModal();
   amHydrateMissingMeta(AM.items, seq, AM.tab);
@@ -13489,11 +13489,11 @@ function renderSearchDropdown(preserveScrollTop) {
   const closeLbl = (window.innerWidth || 1024) <= 860 ? '닫기 ✕' : 'Esc로 닫기';
   let bodyHtml = '';
   if (SDD.loading && !tot) {
-    bodyHtml = `<div class="ka-sdd-empty">[실무]유도은 게시판에서 <b>"${esc(kw)}"</b> 관련 질문을 찾고 있습니다…</div>`;
+    bodyHtml = `<div class="ka-sdd-empty">[실무]유도은 게시판에서 <b>"${esc(kw)}"</b> 관련 질문을 찾고 있어요…</div>`;
   } else if (SDD.err && !tot) {
     bodyHtml = `<div class="ka-sdd-empty">${esc(SDD.err)}</div>`;
   } else if (!tot) {
-    bodyHtml = `<div class="ka-sdd-empty"><b>"${esc(kw)}"</b>에 해당하는 게시글이 없습니다.<br><span style="font-size:12px;color:#8b95a1">우측 상단 [카페 전체 ↗]로 전체 카페에서 검색할 수 있습니다.</span></div>`;
+    bodyHtml = `<div class="ka-sdd-empty"><b>"${esc(kw)}"</b>에 해당하는 게시글이 없어요.<br><span style="font-size:12px;color:#8b95a1">우측 상단 [카페 전체 ↗]로 전체 카페에서 검색할 수 있어요.</span></div>`;
   } else {
     const slice = SDD.items.slice(0, SDD.shown);
     const _simDbObj = loadSimDB();
@@ -13537,7 +13537,7 @@ function renderSearchDropdown(preserveScrollTop) {
       </a>`;
     }).join('');
     if (SDD.loadingMore) {
-      bodyHtml += `<div class="ka-sdd-more" style="pointer-events:none;opacity:.75;cursor:default">이전 검색 결과를 불러오는 중입니다…</div>`;
+      bodyHtml += `<div class="ka-sdd-more" style="pointer-events:none;opacity:.75;cursor:default">이전 검색 결과를 불러오는 중이에요…</div>`;
     } else if (tot > SDD.shown || SDD.hasMore) {
       let oldestT = 0;
       for (let i = SDD.items.length - 1; i >= 0; i--) {
@@ -13547,7 +13547,7 @@ function renderSearchDropdown(preserveScrollTop) {
       const oldestLbl = oldestT ? `${sddFmtDate(oldestT)} 이전 글 더 불러오기` : '이전 글 더 불러오기';
       bodyHtml += `<button type="button" class="ka-sdd-more" data-sdd="more">${oldestLbl} (${Math.min(SDD.shown, tot)}/${tot}${SDD.hasMore ? '+' : ''}건)</button>`;
     } else if (tot > 0) {
-      bodyHtml += `<div class="ka-sdd-more" style="pointer-events:none;opacity:.65;cursor:default">모든 검색 결과를 표시했습니다 (총 ${tot}건)</div>`;
+      bodyHtml += `<div class="ka-sdd-more" style="pointer-events:none;opacity:.65;cursor:default">모든 검색 결과를 표시했어요 (총 ${tot}건)</div>`;
     }
   }
   const targetTop = (typeof preserveScrollTop === 'number') ? Math.max(0, preserveScrollTop) : Math.max(0, SDD.scrollTop || 0);
@@ -13730,7 +13730,7 @@ async function openSearchDropdown(q, inputId, forceFresh) {
     if (!alive() || !SDD.open || seq !== SDD.seq) return;
     SDD.loading = false;
     SDD.hasMore = false;
-    SDD.err = '검색 결과를 불러오지 못했습니다.';
+    SDD.err = '검색 결과를 불러오지 못했어요.';
     renderSearchDropdown(0);
   }
 }
@@ -14020,7 +14020,7 @@ async function reviewArtComment() {
     ART.cmtRevDone = true;
     ART.cmtRevItems = [];
     ART.cmtRevOpen = false;
-    ART.cmtRevErr = '검수 중 오류가 발생했습니다: ' + ((err && err.message) ? err.message : String(err || '알 수 없는 오류'));
+    ART.cmtRevErr = '검수 중 오류가 발생했어요: ' + ((err && err.message) ? err.message : String(err || '알 수 없는 오류'));
     renderArtApp(true);
   }
 }
@@ -14106,7 +14106,7 @@ async function loadArtSummary(artId, force) {
       questions,
       issues: Array.isArray(parsed.issues) ? parsed.issues.map(x => String(x || '').trim()).filter(Boolean).slice(0, 4) : []
     };
-    if (!data.questions.length) throw new Error('요약 결과를 생성하지 못했습니다.');
+    if (!data.questions.length) throw new Error('요약 결과를 생성하지 못했어요.');
     SUM_CACHE[artId] = data;
     capObjCache(SUM_CACHE, 100);
     saveAiCacheSum(artId, data);
@@ -15109,7 +15109,7 @@ async function toggleCommentLike(cid) {
       c.liked = prevLiked;
       c.likes = prevLikes;
       patchRenderedCmtLikes();
-      if (typeof showCmtAlarmToast === 'function') showCmtAlarmToast('댓글 좋아요를 반영하지 못했습니다. 원래 카페에서 시도해 주세요.', true, 2400);
+      if (typeof showCmtAlarmToast === 'function') showCmtAlarmToast('댓글 좋아요를 반영하지 못했어요. 원래 카페에서 시도해 주세요.', true, 2400);
     }
   } finally {
     _cmtLikeBusy.delete(cidStr);
@@ -15361,10 +15361,10 @@ async function loadArtDetail(artId, force) {
         await sleep(350);
         if (ART.id !== artId) return;
       }
-      if (!domOk) ART.err = '게시글 내용을 불러오지 못했습니다. 우측 상단 [원래 카페 ↗]로 확인해 주시기 바랍니다.';
+      if (!domOk) ART.err = '게시글 내용을 불러오지 못했어요. 우측 상단 [원래 카페 ↗]에서 확인해 주세요.';
     }
   } catch (e) {
-    ART.err = '게시글을 불러오는 중 오류가 발생했습니다.';
+    ART.err = '게시글을 불러오는 중 오류가 발생했어요.';
   }
   if (ART.id === artId && myArtSeq === _artDetailSeq) await finishArtLoadCountUp(artId);
   else cancelArtLoadCountUp();
@@ -15588,7 +15588,7 @@ async function toggleNativeCmtAlarm() {
   /* 1) 즉각적인 낙관적 UI 반영 (클릭 직후 0ms 반응, 비활성 깜빡임 없음) */
   ART.cmtAlarm = nextBool;
   syncCmtAlarmUI();
-  showCmtAlarmToast(nextBool ? '댓글 알림을 켰습니다.' : '댓글 알림을 껐습니다.', false, 1800);
+  showCmtAlarmToast(nextBool ? '댓글 알림을 켰어요.' : '댓글 알림을 껐어요.', false, 1800);
   /* 2) 페인트 완료 후 백그라운드에서 원본 카페 버튼 클릭 실행 */
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
   if (!alive() || ART.id !== aid) return;
@@ -15604,7 +15604,7 @@ async function toggleNativeCmtAlarm() {
     if (seq === _cmtAlarmOpSeq && ART.id === aid) {
       ART.cmtAlarm = prevBool;
       syncCmtAlarmUI();
-      showCmtAlarmToast('원래 카페의 댓글 알림 버튼을 찾지 못했습니다.', true, 2500);
+      showCmtAlarmToast('원래 카페의 댓글 알림 버튼을 찾지 못했어요.', true, 2500);
     }
     return;
   }
@@ -15828,7 +15828,7 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
     if (cmtInps.length) fInp = cmtInps[cmtInps.length - 1];
     else if (allInps.length) fInp = allInps[allInps.length - 1];
   }
-  if (!fInp) throw new Error('네이버 댓글 사진 업로더를 찾지 못했습니다. 댓글은 저장되지 않았으니 [원래 카페 ↗]에서 사진을 첨부해 주시기 바랍니다.');
+  if (!fInp) throw new Error('네이버 댓글 사진 업로더를 찾지 못했어요. 댓글은 저장되지 않았으니 [원래 카페 ↗]에서 사진을 첨부해 주세요.');
 
   /* 2) 실제 업로드 미리보기가 렌더링될 관찰 영역 확정 (wrap과 fInp를 모두 포함하는 가장 가까운 조상) */
   let observeScope = (fInpScope && fInpScope !== docHit) ? fInpScope : searchScope;
@@ -16061,7 +16061,7 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
     let assigned = assignFilesWithWin(realWin);
     if (!assigned && win !== realWin) assigned = assignFilesWithWin(win);
     if (!assigned) assigned = assignFilesWithWin(window);
-    if (!assigned) throw new Error('댓글 사진 파일 주입에 실패했습니다. 댓글은 저장되지 않았으니 [원래 카페 ↗]에서 사진을 첨부해 주시기 바랍니다.');
+    if (!assigned) throw new Error('댓글 사진 파일 주입에 실패했어요. 댓글은 저장되지 않았으니 [원래 카페 ↗]에서 사진을 첨부해 주세요.');
 
     const fireFileEvents = targetWin => {
       const EvCtor = (targetWin && targetWin.Event) || Event;
@@ -16203,8 +16203,8 @@ async function attachImageToNativeWriter(wrap, docHit, imgFile, tapElFn, collect
       throw new Error((caughtAlert
         ? `네이버 알림: ${caughtAlert}`
         : uploadHttpErr
-          ? '네이버 서버에 댓글 사진을 업로드하지 못했습니다. 댓글은 저장되지 않았으니 다시 시도하거나 [원래 카페 ↗]에서 등록해 주시기 바랍니다.'
-          : '댓글 사진 첨부가 확인되지 않아 댓글을 저장하지 않았습니다. 다시 시도하거나 [원래 카페 ↗]에서 사진을 첨부해 주시기 바랍니다.') + diag);
+          ? '네이버 서버에 댓글 사진을 업로드하지 못했어요. 댓글은 저장되지 않았으니 다시 시도하거나 [원래 카페 ↗]에서 등록해 주세요.'
+          : '댓글 사진 첨부가 확인되지 않아 댓글을 저장하지 않았어요. 다시 시도하거나 [원래 카페 ↗]에서 사진을 첨부해 주세요.') + diag);
     }
     await sleep(450);
   } finally {
@@ -16221,7 +16221,7 @@ function applyCommentPostedState(targetArtId, txt, titleFallback) {
     closeCmtDock(true);
     if (ART.cmtFileUrl) { try { URL.revokeObjectURL(ART.cmtFileUrl); } catch (e) {} }
     ART.cmtFile = null; ART.cmtFileUrl = '';
-    ART.cmtMsg = '댓글을 등록했습니다.';
+    ART.cmtMsg = '댓글을 등록했어요.';
     ART.cmtErr = false;
   }
   if (aid) clearCmtDraft(aid, true);
@@ -16245,7 +16245,7 @@ function applyCommentDeletedState(targetArtId, cidStr, numCid) {
   if (sameArt) {
     ART.comments = ART.comments.filter(x => x.cid !== cidStr && x.cid !== numCid);
     if (ART.editId === cidStr || ART.editId === numCid) clearEditCmtState();
-    ART.cmtMsg = '댓글을 삭제했습니다.';
+    ART.cmtMsg = '댓글을 삭제했어요.';
     ART.cmtErr = false;
   }
   if (TODAY_CMT.d === ymdNow() && TODAY_CMT.cnt !== null && TODAY_CMT.cnt > 0) {
@@ -16275,10 +16275,10 @@ async function submitArtComment() {
   const imgFile = ART.cmtFile;
   if ((!txt && !imgFile) || ART.cmtBusy) return;
   if (ART.cmtRevDone && ART.cmtRevItems && ART.cmtRevItems.length > 0) {
-    if (!confirm(`검수 수정사항 ${ART.cmtRevItems.length}건이 남아 있습니다.\n그대로 댓글을 등록할까요?`)) return;
+    if (!confirm(`검수 수정사항 ${ART.cmtRevItems.length}건이 남아 있어요.\n그대로 댓글을 등록할까요?`)) return;
   }
   ART.cmtBusy = true;
-  ART.cmtMsg = imgFile ? '사진을 업로드하고 댓글을 등록하고 있습니다...' : '댓글을 등록하고 있습니다...';
+  ART.cmtMsg = imgFile ? '사진을 업로드하고 댓글을 등록하고 있어요...' : '댓글을 등록하고 있어요...';
   ART.cmtErr = false;
   renderArtApp(true);
   let helperIfr = null;
@@ -16543,7 +16543,7 @@ async function submitArtComment() {
 
     /* 2단계: 댓글 입력창이 버튼/영역 클릭 뒤에 열리는 구조(모바일 /comments SPA 전환 포함) — 현재 탭 뒤쪽에서 직접 클릭 */
     if (!ta) {
-      ART.cmtMsg = '네이버 댓글창을 열고 있습니다...';
+      ART.cmtMsg = '네이버 댓글창을 열고 있어요...';
       renderArtApp(true);
       let clicked = false;
       for (const d of getDocs()) {
@@ -16564,7 +16564,7 @@ async function submitArtComment() {
 
     /* 3단계(모바일 최종 폴백): 버튼이 없어 전환되지 않았을 때 숨김 iframe(/comments) 시도 */
     if (!ta && MOBILE && ART.id) {
-      ART.cmtMsg = '모바일 댓글창을 연결하고 있습니다...';
+      ART.cmtMsg = '모바일 댓글창을 연결하고 있어요...';
       renderArtApp(true);
       helperIfr = document.createElement('iframe');
       helperIfr.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;opacity:0.01;pointer-events:none;border:0;';
@@ -16581,7 +16581,7 @@ async function submitArtComment() {
       }
     }
 
-    if (!ta) throw new Error('네이버 댓글창을 찾지 못했습니다' + (apiDiag ? ` (API:${apiDiag})` : '') + '. 작성하신 내용은 복사해 두었으니 [원래 카페 ↗]에서 붙여넣기해 주시기 바랍니다.');
+    if (!ta) throw new Error('네이버 댓글창을 찾지 못했어요' + (apiDiag ? ` (API:${apiDiag})` : '') + '. 작성한 내용은 복사해 뒀으니 [원래 카페 ↗]에서 붙여넣어 주세요.');
     const win = docHit.defaultView || window;
     if (imgFile) {
       ROOT.setAttribute('data-kcs-scroll-bg', '1');
@@ -16629,10 +16629,10 @@ async function submitArtComment() {
     };
     const isNarrowWrap = wrap && wrap !== docHit;
     let btn = findSubmitBtn(wrap, isNarrowWrap) || findSubmitBtn(ta.parentElement && ta.parentElement.parentElement, true) || findSubmitBtn(docHit, false);
-    if (!btn) throw new Error('등록 버튼을 찾지 못했습니다' + (apiDiag ? ` (API:${apiDiag})` : '') + '. 작성하신 내용은 복사해 두었으니 [원래 카페 ↗]에서 등록해 주시기 바랍니다.');
+    if (!btn) throw new Error('등록 버튼을 찾지 못했어요' + (apiDiag ? ` (API:${apiDiag})` : '') + '. 작성한 내용은 복사해 뒀으니 [원래 카페 ↗]에서 등록해 주세요.');
     for (let w = 0; w < 10 && (btn.disabled || btn.getAttribute('aria-disabled') === 'true'); w++) { await sleep(100); }
     if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') {
-      throw new Error('등록 버튼이 비활성 상태입니다. 작성하신 내용은 복사해 두었으니 [원래 카페 ↗]에서 등록해 주시기 바랍니다.');
+      throw new Error('등록 버튼이 비활성 상태예요. 작성한 내용은 복사해 뒀으니 [원래 카페 ↗]에서 등록해 주세요.');
     }
     tapEl(btn);
 
@@ -16794,7 +16794,7 @@ async function saveEditedComment(cid) {
   const cidStr = String(cid || '');
   const numCid = (cidStr.match(/(\d{4,})/) || [, ''])[1] || cidStr.replace(/^(?:comment[_-]?|c[_-]?)/i, '').trim();
   const orig = ART.comments.find(x => x.cid === cidStr) || ART.comments.find(x => x.cid === numCid) || null;
-  ART.editBusy = true; ART.cmtMsg = editFile ? '사진을 업로드하고 댓글을 수정하고 있습니다...' : '댓글을 수정하고 있습니다...'; ART.cmtErr = false;
+  ART.editBusy = true; ART.cmtMsg = editFile ? '사진을 업로드하고 댓글을 수정하고 있어요...' : '댓글을 수정하고 있어요...'; ART.cmtErr = false;
   renderArtApp(true);
   let helperIfr = null;
   try {
@@ -16919,7 +16919,7 @@ async function saveEditedComment(cid) {
         if (String(ART.id || '') === targetArtId) {
           if (orig) orig.txt = txt;
           clearEditCmtState();
-          ART.cmtMsg = '댓글을 수정했습니다.'; ART.cmtErr = false;
+          ART.cmtMsg = '댓글을 수정했어요.'; ART.cmtErr = false;
         }
         await sleep(500);
         ART.editBusy = false;
@@ -17043,7 +17043,7 @@ async function saveEditedComment(cid) {
 
     /* 2단계(모바일 폴백): 댓글이 /comments 전용 페이지에 있는 경우 숨김 iframe으로 로드 */
     if (!itemEl && MOBILE && ART.id) {
-      ART.cmtMsg = '모바일 댓글 목록을 연결하고 있습니다...';
+      ART.cmtMsg = '모바일 댓글 목록을 연결하고 있어요...';
       renderArtApp(true);
       helperIfr = document.createElement('iframe');
       helperIfr.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;opacity:0.01;pointer-events:none;border:0;';
@@ -17059,7 +17059,7 @@ async function saveEditedComment(cid) {
       }
     }
 
-    if (!itemEl) throw new Error('네이버 댓글 요소를 찾지 못해 수정 내용을 복사했습니다' + (apiDiag ? ` (API:${apiDiag})` : '') + '. [원래 카페 ↗]에서 수정해 주시기 바랍니다.');
+    if (!itemEl) throw new Error('네이버 댓글 요소를 찾지 못해 수정 내용을 복사했어요' + (apiDiag ? ` (API:${apiDiag})` : '') + '. [원래 카페 ↗]에서 수정해 주세요.');
 
     /* 뒤쪽 네이버 댓글 DOM이 visibility:hidden 상태여도 클릭·레이어 렌더링이 정상 동작하도록 일시 해제 */
     ROOT.setAttribute('data-kcs-scroll-bg', '1');
@@ -17072,7 +17072,7 @@ async function saveEditedComment(cid) {
       return t === '수정' || t === '댓글수정' || t === '수정하기' || t === '댓글수정하기';
     };
     const { btn: editBtn, isRenderedEl, queryAllRoots } = await findAndOpenCommentAction(itemEl, docHit, isEditBtnText, tapEl, collectRoots);
-    if (!editBtn) throw new Error('수정 버튼을 찾지 못해 수정 내용을 복사했습니다' + (apiDiag ? ` (API:${apiDiag})` : '') + '. [원래 카페 ↗]에서 수정해 주시기 바랍니다.');
+    if (!editBtn) throw new Error('수정 버튼을 찾지 못해 수정 내용을 복사했어요' + (apiDiag ? ` (API:${apiDiag})` : '') + '. [원래 카페 ↗]에서 수정해 주세요.');
 
     const preTas = new Set(queryAllRoots(docHit, 'textarea, [contenteditable="true"]').filter(el => !(el.closest && el.closest('#kcs-art-app,#kcs-panel,#kcs-app'))));
     tapEl(editBtn);
@@ -17125,7 +17125,7 @@ async function saveEditedComment(cid) {
       await sleep(120);
       editTa = findEditTa();
     }
-    if (!editTa) throw new Error('수정 입력창을 찾지 못해 수정 내용을 복사했습니다' + (apiDiag ? ` (API:${apiDiag})` : '') + '.');
+    if (!editTa) throw new Error('수정 입력창을 찾지 못해 수정 내용을 복사했어요' + (apiDiag ? ` (API:${apiDiag})` : '') + '.');
 
     if (editFile) {
       ROOT.setAttribute('data-kcs-scroll-bg', '1');
@@ -17178,14 +17178,14 @@ async function saveEditedComment(cid) {
       }) || null;
     };
     const saveBtn = findSaveBtn(editWrap) || findSaveBtn(editTa.parentElement && editTa.parentElement.parentElement) || findSaveBtn(editTa.closest && editTa.closest('[role="dialog"], [class*="Modal" i], [class*="Sheet" i], .CommentItem, [class*="CommentItem"], li'));
-    if (!saveBtn) throw new Error('수정 완료 버튼을 찾지 못해 수정 내용을 복사했습니다' + (apiDiag ? ` (API:${apiDiag})` : '') + '.');
+    if (!saveBtn) throw new Error('수정 완료 버튼을 찾지 못해 수정 내용을 복사했어요' + (apiDiag ? ` (API:${apiDiag})` : '') + '.');
     for (let w = 0; w < 10 && (saveBtn.disabled || saveBtn.getAttribute('aria-disabled') === 'true'); w++) { await sleep(100); }
     tapEl(saveBtn);
 
     if (orig && orig.ts && ART.id) { recordCmtOrigTs(ART.id, orig.cid, orig.ts); }
     if (orig) orig.txt = txt;
     clearEditCmtState();
-    ART.cmtMsg = '댓글을 수정했습니다.'; ART.cmtErr = false;
+    ART.cmtMsg = '댓글을 수정했어요.'; ART.cmtErr = false;
     await sleep(editFile ? 1600 : 900);
     if (helperIfr) { try { helperIfr.remove(); } catch (e) {} helperIfr = null; }
     ROOT.removeAttribute('data-kcs-scroll-bg');
@@ -17205,12 +17205,12 @@ async function saveEditedComment(cid) {
 
 async function deleteArtComment(cid) {
   if (ART.delBusy || ART.editBusy) return;
-  if (!confirm('이 댓글을 삭제하시겠습니까?')) return;
+  if (!confirm('이 댓글을 삭제할까요?')) return;
   const targetArtId = String(ART.id || '');
   const cidStr = String(cid || '');
   const numCid = (cidStr.match(/(\d{4,})/) || [, ''])[1] || cidStr.replace(/^(?:comment[_-]?|c[_-]?)/i, '').trim();
   const orig = ART.comments.find(x => x.cid === cidStr) || ART.comments.find(x => x.cid === numCid) || null;
-  ART.delBusy = true; ART.cmtMsg = '댓글을 삭제하고 있습니다...'; ART.cmtErr = false;
+  ART.delBusy = true; ART.cmtMsg = '댓글을 삭제하고 있어요...'; ART.cmtErr = false;
   renderArtApp(true);
   let helperIfr = null;
   try {
@@ -17438,7 +17438,7 @@ async function deleteArtComment(cid) {
       }
     }
     if (!itemEl && MOBILE && ART.id) {
-      ART.cmtMsg = '모바일 댓글 목록을 연결하고 있습니다...';
+      ART.cmtMsg = '모바일 댓글 목록을 연결하고 있어요...';
       renderArtApp(true);
       helperIfr = document.createElement('iframe');
       helperIfr.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;opacity:0.01;pointer-events:none;border:0;';
@@ -17453,7 +17453,7 @@ async function deleteArtComment(cid) {
         if (foundEl) { itemEl = foundEl; docHit = hdoc; break; }
       }
     }
-    if (!itemEl) throw new Error('네이버 댓글 요소를 찾지 못했습니다' + (apiDiag ? ` (API:${apiDiag})` : '') + '. [원래 카페 ↗]에서 삭제해 주시기 바랍니다.');
+    if (!itemEl) throw new Error('네이버 댓글 요소를 찾지 못했어요' + (apiDiag ? ` (API:${apiDiag})` : '') + '. [원래 카페 ↗]에서 삭제해 주세요.');
 
     ROOT.setAttribute('data-kcs-scroll-bg', '1');
     await sleep(40);
@@ -17464,7 +17464,7 @@ async function deleteArtComment(cid) {
       return t === '삭제' || t === '댓글삭제' || t === '삭제하기' || t === '댓글삭제하기';
     };
     const { btn: delBtn } = await findAndOpenCommentAction(itemEl, docHit, isDelBtnText, tapEl, collectRoots);
-    if (!delBtn) throw new Error('삭제 버튼을 찾지 못했습니다' + (apiDiag ? ` (API:${apiDiag})` : '') + '. [원래 카페 ↗]에서 삭제해 주시기 바랍니다.');
+    if (!delBtn) throw new Error('삭제 버튼을 찾지 못했어요' + (apiDiag ? ` (API:${apiDiag})` : '') + '. [원래 카페 ↗]에서 삭제해 주세요.');
 
     const win = docHit.defaultView || window;
     const origWinConfirm = win.confirm;
@@ -17490,7 +17490,7 @@ async function deleteArtComment(cid) {
     }
     if (!confirmTriggered && !modalConfirmed && itemEl.isConnected) {
       await sleep(300);
-      if (itemEl.isConnected) throw new Error('삭제 확인을 완료하지 못했습니다. [원래 카페 ↗]에서 삭제해 주시기 바랍니다.');
+      if (itemEl.isConnected) throw new Error('삭제 확인을 완료하지 못했어요. [원래 카페 ↗]에서 삭제해 주세요.');
     }
 
     applyCommentDeletedState(targetArtId, cidStr, numCid);
@@ -17729,7 +17729,7 @@ function renderArtApp(force) {
         </div>`).join('')}</div>
       </div>`;
     } else if (ART.cmtRevDone && !ART.cmtRevBusy) {
-      _revPanelHTML = `<div class="kaa-rev-panel"><div class="kaa-rev-head"><b>수정사항 0건</b><div class="kaa-rev-head-r"><button type="button" class="kaa-rev-x" data-kaa="clear-rev-panel">닫기</button></div></div><div class="kaa-rev-empty">전달상 오류나 수정할 부분이 보이지 않습니다.</div></div>`;
+      _revPanelHTML = `<div class="kaa-rev-panel"><div class="kaa-rev-head"><b>수정사항 0건</b><div class="kaa-rev-head-r"><button type="button" class="kaa-rev-x" data-kaa="clear-rev-panel">닫기</button></div></div><div class="kaa-rev-empty">전달상 오류나 수정할 부분이 보이지 않아요.</div></div>`;
     }
     cmtWriterHTML = `<div class="kaa-cmt-box${ART.cmtDocked && !isPCArt ? ' kcs-docked' : ''}">
       ${_revViewHTML}
@@ -17746,7 +17746,7 @@ function renderArtApp(force) {
         </div>
         <div class="kaa-cmt-foot-r">
           <button type="button" class="kaa-cmt-close" data-kaa="close-cmt-dock" title="입력창 닫기">닫기</button>
-          <button type="button" class="kaa-cmt-revbtn" data-kaa="review-cmt"${(ART.cmtBusy || ART.cmtRevBusy) ? ' disabled' : ''} title="댓글 내용의 모순·생략·호응·맞춤법을 AI로 검수합니다">${ART.cmtRevBusy ? '검수 중...' : (ART.cmtRevDone ? '다시 검수' : 'AI 검수')}</button>
+          <button type="button" class="kaa-cmt-revbtn" data-kaa="review-cmt"${(ART.cmtBusy || ART.cmtRevBusy) ? ' disabled' : ''} title="댓글 내용의 모순·생략·호응·맞춤법을 AI로 검수해요">${ART.cmtRevBusy ? '검수 중...' : (ART.cmtRevDone ? '다시 검수' : 'AI 검수')}</button>
           <button type="button" class="kaa-cmt-sub" data-kaa="submit-cmt"${ART.cmtBusy ? ' disabled' : ''}>${ART.cmtBusy ? '등록 중...' : '등록'}</button>
         </div>
       </div>
@@ -17796,7 +17796,7 @@ function renderArtApp(force) {
   let sumHTML = '';
   if (ART.data && AI_CFG.apiKey) {
     if (ART.sumBusy && !ART.sumData) {
-      sumHTML = `<section class="kaa-sum-card"><div class="kaa-sum-top"><span class="kaa-sum-tit">✦ AI 질문 요약</span></div><div class="kaa-sum-st">질문 핵심 내용을 요약하고 있습니다...</div></section>`;
+      sumHTML = `<section class="kaa-sum-card"><div class="kaa-sum-top"><span class="kaa-sum-tit">✦ AI 질문 요약</span></div><div class="kaa-sum-st">질문 핵심 내용을 요약하고 있어요...</div></section>`;
     } else if (ART.sumErr && !ART.sumData) {
       sumHTML = `<section class="kaa-sum-card"><div class="kaa-sum-top"><span class="kaa-sum-tit">✦ AI 질문 요약</span><button type="button" class="kaa-sum-re" data-kaa="sum-refresh">다시 시도</button></div><div class="kaa-sum-st err">${esc(ART.sumErr)}</div></section>`;
     } else if (ART.sumData) {
@@ -18667,7 +18667,7 @@ function renderTodayPopHTML() {
   const exclCnt = getTodayExclSet().size;
   const loading = isTodayCmtLoading();
   const rowsHTML = loading && !vis.length
-    ? '<div class="kcs-tp-empty">오늘 작성한 댓글을 집계하는 중입니다...</div>'
+    ? '<div class="kcs-tp-empty">오늘 작성한 댓글을 집계하고 있어요...</div>'
     : (vis.length
       ? vis.slice(0, 20).map(x => {
           const d = x.ts ? new Date(x.ts) : null;
@@ -18684,8 +18684,8 @@ function renderTodayPopHTML() {
           return `<div class="kcs-tp-row"><span class="kcs-tp-time">${hm}</span><div class="kcs-tp-main"><a class="kcs-tp-link" href="${esc(href)}" title="${esc(title)}">${esc(title)}</a>${subParts.length ? `<div class="kcs-tp-sub"><span class="kcs-tp-prev">${esc(subParts.join(' · '))}</span></div>` : ''}</div><button type="button" class="kcs-tp-x" data-tp="excl" data-k="${esc(itemKey)}" title="오늘 정산에서 이 건 제외">×</button></div>`;
         }).join('')
       : (totalCnt > 0
-        ? `<div class="kcs-tp-empty">총 댓글 수 증가분(+${totalCnt}건)으로 반영되었습니다.<br>상세 목록이 보이지 않으면 우측 상단 새로고침 아이콘을 눌러 주세요.</div>`
-        : '<div class="kcs-tp-empty">오늘 작성한 댓글 내역이 없습니다.</div>'));
+        ? `<div class="kcs-tp-empty">총 댓글 수 증가분(+${totalCnt}건)으로 반영했어요.<br>상세 목록이 보이지 않으면 우측 상단 새로고침 아이콘을 눌러 주세요.</div>`
+        : '<div class="kcs-tp-empty">오늘 작성한 댓글 내역이 없어요.</div>'));
   const ftHTML = exclCnt > 0
     ? `<div class="kcs-tp-ft"><span>수동 제외 ${exclCnt}건</span><button type="button" data-tp="restore">제외 복구</button></div>`
     : '';
@@ -19556,7 +19556,7 @@ async function loadAppPage(p, force) {
     if (APP.page === 1) { API.ok = true; API.last = Date.now(); }
     SEEN.clear(); list.forEach(x => SEEN.add(x.id));
     bumpStatsRev();
-  } catch (e) { if (mySeq === _appPageSeq) APP.err = '게시글 목록을 불러오지 못했습니다.'; }
+  } catch (e) { if (mySeq === _appPageSeq) APP.err = '게시글 목록을 불러오지 못했어요.'; }
   if (mySeq !== _appPageSeq) return;
   APP.loading = false;
   renderAppBoard();
@@ -19659,7 +19659,7 @@ function renderBmCardHTML(forMobile) {
         const gripHTML = canReorder ? `<span class="ka-bm-grip" title="드래그하여 순서 변경" aria-hidden="true">${icGrip}</span>` : '';
         return `<div class="ka-bm-item" data-bm-item="${esc(it.id)}"${canReorder ? ' draggable="true"' : ''}>${gripHTML}<i class="ka-bm-dot${sCls}"></i><a class="ka-bm-a" href="${artHref(it.id)}" target="_blank" rel="noopener" title="${esc(titleTxt)}"><span class="ka-bm-tit">${esc(titleTxt)}</span><span class="ka-bm-sub">${esc(metaTxt)}</span></a><button type="button" class="ka-bm-del" data-bm="${esc(it.id)}" title="북마크 해제" aria-label="북마크 해제">✕</button></div>`;
       }).join('')}</div>`
-    : '<div class="ka-bm-empty">게시글 제목의 북마크 버튼을 눌러<br>중요한 글을 모아볼 수 있습니다.</div>';
+    : '<div class="ka-bm-empty">게시글 제목의 북마크 버튼을 눌러<br>중요한 글을 모아볼 수 있어요.</div>';
   return `<div class="ka-card ka-scard ka-bm-card">
     <div class="ka-bm-head">
       <span class="ka-bm-head-l"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>북마크</span>${list.length ? `<span class="ka-bm-cnt">${list.length}</span>` : ''}</span>
@@ -20039,7 +20039,7 @@ async function runAppSearch(q) {
       APP.searchPage = 5;
       APP.searchHasMore = APP.searchList.length >= 10;
     }
-  } catch (e) { if (mySeq === _appSearchSeq) APP.err = '검색에 실패했습니다.'; }
+  } catch (e) { if (mySeq === _appSearchSeq) APP.err = '검색에 실패했어요.'; }
   if (mySeq !== _appSearchSeq) return;
   APP.loading = false;
   renderAppBoard();
@@ -20170,7 +20170,7 @@ function getBoardCardColCount(gridEl) {
   return 1;
 }
 function buildCardColsHTML(cardHtmlArr, colCount) {
-  if (!cardHtmlArr.length) return `<div class="ka-gc-empty">${APP.loading ? '게시글을 불러오고 있습니다...' : esc(APP.err || '표시할 게시글이 없습니다.')}</div>`;
+  if (!cardHtmlArr.length) return `<div class="ka-gc-empty">${APP.loading ? '게시글을 불러오고 있어요...' : esc(APP.err || '표시할 게시글이 없어요.')}</div>`;
   const cols = Array.from({ length: colCount }, () => []);
   for (let i = 0; i < cardHtmlArr.length; i++) cols[i % colCount].push(cardHtmlArr[i]);
   return cols.map(arr => `<div class="ka-gcol">${arr.join('')}</div>`).join('');
@@ -20486,7 +20486,7 @@ function renderAppBoard(force) {
     ];
     const menusHTML = mlist.length
       ? mlist.map(m => m.isGroup ? `<div class="ka-mgrp">${esc(m.title)}</div>` : `<a class="ka-mitem${m.isActive ? ' on' : ''}" href="${esc(m.href)}"><span class="ka-mitem-t">${esc(m.title)}</span>${m.hasNew ? '<i class="ka-mnew"></i>' : ''}</a>`).join('')
-      : '<div style="padding:12px 4px;text-align:center;font-size:12px;color:#8b95a1">일치하는 게시판이 없습니다.</div>';
+      : '<div style="padding:12px 4px;text-align:center;font-size:12px;color:#8b95a1">일치하는 게시판이 없어요.</div>';
     setSlot(appRoot.querySelector('#ka-menus-slot'), menusHTML);
     setSlot(appRoot.querySelector('#ka-mmenus-slot'), menusHTML);
   }
@@ -20579,7 +20579,7 @@ function renderAppBoard(force) {
     const grp = Math.floor((APP.page - 1) / 5) * 5;
     const pager = APP.searchMode
       ? ((APP.searchHasMore || APP.searchLoadingMore)
-          ? `<div class="ka-pager"><button type="button" data-ka="search-more"${APP.searchLoadingMore ? ' disabled' : ''}>${APP.searchLoadingMore ? '이전 검색 결과를 불러오는 중입니다…' : `검색 결과 더 불러오기 (현재 ${APP.searchList.length}건+)`}</button></div>`
+          ? `<div class="ka-pager"><button type="button" data-ka="search-more"${APP.searchLoadingMore ? ' disabled' : ''}>${APP.searchLoadingMore ? '이전 검색 결과를 불러오는 중이에요…' : `검색 결과 더 불러오기 (현재 ${APP.searchList.length}건+)`}</button></div>`
           : '')
       : `<div class="ka-pager">
       <button type="button" data-kapage="${Math.max(1, APP.page - 1)}"${APP.page <= 1 ? ' disabled' : ''}>‹ 이전</button>
@@ -21182,7 +21182,7 @@ function renderPanel(cnt, tot, cOK) {
   }
   /* v1.53.7: PC 독립 답변할 글 N개 카드(#ka-start-slot) */
   const stSlot = appRoot.querySelector('#ka-start-slot');
-  const pendCardBtnHTML = `<button type="button" class="ka-card ka-pend-card" data-act="page-reload" title="클릭하면 페이지를 새로고침합니다" aria-label="답변할 글 새로고침"><span class="ka-start-lbl"><i class="kcs-pdot ${pendDotCls}" aria-hidden="true"></i><span>답변할 글</span></span>${pendCardVal}</button>`;
+  const pendCardBtnHTML = `<button type="button" class="ka-card ka-pend-card" data-act="page-reload" title="클릭하면 페이지를 새로고침해요" aria-label="답변할 글 새로고침"><span class="ka-start-lbl"><i class="kcs-pdot ${pendDotCls}" aria-hidden="true"></i><span>답변할 글</span></span>${pendCardVal}</button>`;
   if (stSlot) {
     const stHtml = (inPcDock && showPendCard) ? pendCardBtnHTML : '';
     if (stSlot._h !== stHtml) { stSlot._h = stHtml; stSlot.innerHTML = stHtml; }
@@ -21626,8 +21626,8 @@ document.addEventListener('click', e => {
         setCmtDraft(ART.id, ART.cmtDraft, { force: true, sync: true });
         updateCmtDraftStatusUI();
       } else {
-        ART.cmtMsg = '저장할 댓글 내용이 없습니다.'; ART.cmtErr = false; renderArtApp(true);
-        setTimeout(() => { if (ART.cmtMsg === '저장할 댓글 내용이 없습니다.') { ART.cmtMsg = ''; updateCmtDraftStatusUI(); } }, 2000);
+        ART.cmtMsg = '저장할 댓글 내용이 없어요.'; ART.cmtErr = false; renderArtApp(true);
+        setTimeout(() => { if (ART.cmtMsg === '저장할 댓글 내용이 없어요.') { ART.cmtMsg = ''; updateCmtDraftStatusUI(); } }, 2000);
       }
       return;
     }
@@ -21869,14 +21869,14 @@ document.addEventListener('click', e => {
   else if (a === 'ai-cost-toggle') { AI.costOpen = !AI.costOpen; if (AI.costOpen) { AI.cfgOpen = false; SIM.fold = false; } renderSimPanel(); }
   else if (a === 'ai-cost-budget') {
     const curB = AI_USAGE.budget || 5000;
-    const rawB = prompt('월간 AI 목표 예산을 원 단위로 입력해 주시기 바랍니다.', String(curB));
+    const rawB = prompt('월간 AI 목표 예산을 원 단위로 입력해 주세요.', String(curB));
     if (rawB !== null) {
       const nb = Number(String(rawB).replace(/[^\d]/g, ''));
       if (nb >= 100) { AI_USAGE.budget = nb; AI_USAGE.budgetU = Date.now(); AI_USAGE.u = Date.now(); saveAiUsage(); schedPush(); renderSimPanel(); }
     }
   }
   else if (a === 'ai-cost-reset') {
-    if (confirm('이번 달 AI 사용량 및 예상 비용 기록을 초기화하시겠습니까? (동기화된 다른 기기에도 함께 반영됩니다)')) {
+    if (confirm('이번 달 AI 사용량 및 예상 비용 기록을 초기화할까요? (동기화된 다른 기기에도 함께 반영돼요)')) {
       const prevB = AI_USAGE.budget || 5000, prevBU = AI_USAGE.budgetU || 0, now = Date.now();
       AI_USAGE = freshUsage(prevB, now);
       AI_USAGE.budgetU = prevBU;
@@ -21894,17 +21894,17 @@ document.addEventListener('click', e => {
     fetchGeminiModels(true);
   }
   else if (a === 'ai-key-clear') {
-    if (confirm('저장된 Gemini API 키를 삭제하시겠습니까?')) {
+    if (confirm('저장된 Gemini API 키를 삭제할까요?')) {
       AI_CFG.apiKey = '';
       saveAiCfg();
-      AI.cfgMsg = 'API 키를 삭제했습니다.';
+      AI.cfgMsg = 'API 키를 삭제했어요.';
       renderCurrentPanel();
     }
   }
   else if (a === 'ai-ment-reset') {
     AI_CFG.mentText = '';
     saveAiCfg();
-    AI.cfgMsg = '기본 재질문 안내 멘트로 복원했습니다.';
+    AI.cfgMsg = '기본 재질문 안내 멘트로 복원했어요.';
     renderCurrentPanel();
   }
   else if (a === 'ai-cfg-save') {
@@ -21958,7 +21958,7 @@ document.addEventListener('click', e => {
         setTimeout(() => { AI.inserted = false; if (curArtId()) renderSimPanel(); }, 4000);
       } else {
         copyText(cleanTxt);
-        alert('현재 화면에서 댓글 입력창을 찾지 못해 클립보드에 복사했습니다. 댓글창에 붙여넣기해 주시기 바랍니다.');
+        alert('현재 화면에서 댓글 입력창을 찾지 못해 클립보드에 복사했어요. 댓글창에 붙여넣어 주세요.');
       }
     }
   }
@@ -22093,7 +22093,7 @@ document.addEventListener('input', e => {
       const fl = APP.menus.filter(m => q ? (!m.isGroup && m.title.toLowerCase().includes(q)) : true);
       const html = fl.length
         ? fl.map(m => m.isGroup ? `<div class="ka-mgrp">${esc(m.title)}</div>` : `<a class="ka-mitem${m.isActive ? ' on' : ''}" href="${esc(m.href)}"><span class="ka-mitem-t">${esc(m.title)}</span>${m.hasNew ? '<i class="ka-mnew"></i>' : ''}</a>`).join('')
-        : '<div style="padding:12px 4px;text-align:center;font-size:12px;color:#8b95a1">일치하는 게시판이 없습니다.</div>';
+        : '<div style="padding:12px 4px;text-align:center;font-size:12px;color:#8b95a1">일치하는 게시판이 없어요.</div>';
       SLOT_KEYS.menus = `${APP.menus.length}|${q}`;
       lists.forEach(listEl => setSlot(listEl, html));
     }
