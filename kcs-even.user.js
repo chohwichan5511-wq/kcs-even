@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.7.8
+// @version      2.7.9
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -113,7 +113,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.7.8';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.7.9';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6468,13 +6468,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.9';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.7.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.9';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6514,7 +6514,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.7.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.9';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6650,7 +6650,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.7.8';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.7.9';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6699,7 +6699,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.9';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6715,7 +6715,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.9';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6727,7 +6727,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.9';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -8674,6 +8674,9 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
   #kcs-app .ka-side .ka-card,#kcs-app .ka-side .ka-pend-card,#kcs-app #ka-money-slot .kcs-card{background:rgba(255,255,255,.76)!important;border:0!important;box-shadow:0 3px 12px rgba(15,23,42,.04)!important}
 }
 #kcs-app .ka-md .ka-card,#kcs-app .ka-md .ka-pend-card,#kcs-app .ka-md .ka-md-tools{background:rgba(255,255,255,.76)!important;border:0!important;box-shadow:0 3px 12px rgba(15,23,42,.04)!important}
+#kcs-app .ka-md .ka-orig-cafe-btn{width:100%;padding:14px 16px!important;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;cursor:pointer;color:#191f28;font-size:14.5px;font-weight:500;letter-spacing:-0.03em}
+#kcs-app .ka-md .ka-orig-cafe-btn .ka-orig-txt strong{font-weight:700}
+#kcs-app .ka-md .ka-orig-cafe-btn .ka-orig-arr{width:16px;height:16px;color:#8b95a1;flex:none}
 #kcs-app .ka-md .ka-md-tools .ka-ib.on{background:rgba(49,130,246,.12)!important;color:#1b64da!important}
 #kcs-app .ka-side .ka-bm-list,#kcs-app .ka-md .ka-bm-list{gap:0!important}
 #kcs-app .ka-side .ka-bm-item,#kcs-app .ka-md .ka-bm-item{background:transparent!important;border:0!important;border-bottom:1px solid rgba(15,23,42,.06)!important;border-radius:0!important;padding:9px 4px!important;box-shadow:none!important}
@@ -8683,7 +8686,7 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
 #kcs-app .ka-md .ka-md-actrow{background:rgba(255,255,255,.52)!important;border:0!important}
 #kcs-app #ka-money-slot .kcs-h-today:not(.loading),#kcs-app #ka-msum-slot .kcs-h-today:not(.loading){border-bottom:0!important;background:rgba(49,130,246,.10)!important;color:#1b64da!important;padding:2px 8px!important;border-radius:999px!important;font-size:11.5px!important}
 #kcs-app #ka-money-slot .kcs-h-today:not(.loading):hover,#kcs-app #ka-msum-slot .kcs-h-today:not(.loading):hover{background:rgba(49,130,246,.16)!important}
-#kcs-app #ka-money-slot .kcs-h-chip,#kcs-app #ka-msum-slot .kcs-h-chip{border-radius:999px!important;background:rgba(255,255,255,.58)!important;border:0!important;color:#4e5968!important;font-weight:600!important;padding:3px 9px!important}
+#kcs-app #ka-money-slot .kcs-h-chip,#kcs-app #ka-msum-slot .kcs-h-chip{border-radius:999px!important;background:rgba(15,23,42,.06)!important;border:0!important;color:#4e5968!important;font-weight:600!important;padding:3px 9px!important}
 #kcs-app #ka-money-slot .kcs-h-chip.blue,#kcs-app #ka-msum-slot .kcs-h-chip.blue{background:rgba(49,130,246,.10)!important;color:#1b64da!important}
 #kcs-app #ka-money-slot .kcs-h-time,#kcs-app #ka-msum-slot .kcs-h-time{font-size:10.5px!important;color:#9aa3b2!important}
 #kcs-app #ka-money-slot .kcs-gb-now-lbl,#kcs-app #ka-money-slot .kcs-gb-ref-lbl,.ka-money-card .kcs-gb-now-lbl,.ka-money-card .kcs-gb-ref-lbl,#ka-msum-slot .kcs-gb-now-lbl,#ka-msum-slot .kcs-gb-ref-lbl{background:transparent!important;border:0!important;box-shadow:none!important}
@@ -19132,7 +19135,7 @@ async function loadCafeMenus() {
         : (j && j.result && Array.isArray(j.result.menus)) ? j.result.menus
         : (j && j.result && Array.isArray(j.result)) ? j.result : [];
       if (!raw.length) continue;
-      const out = [{ title: '전체글보기', href: MOBILE ? `https://m.cafe.naver.com/ca-fe/web/cafes/${CAFE}` : `https://cafe.naver.com/f-e/cafes/${CAFE}`, isActive: false, hasNew: false, isGroup: false }];
+      const out = [{ title: '전체글보기', href: MOBILE ? `https://m.cafe.naver.com/ca-fe/web/cafes/${CAFE}/menus/0` : `https://cafe.naver.com/f-e/cafes/${CAFE}/menus/0`, isActive: false, hasNew: false, isGroup: false }];
       raw.forEach(m => {
         if (!m) return;
         const name = stripHtml(m.name || m.menuName || '').replace(/^[◆◇▶▷★☆└├│\s]+/, '').replace(/[★☆\s]+$/, '').trim();
@@ -20060,6 +20063,7 @@ function renderAppBoard(force) {
         <div id="ka-mstat-slot"></div>
         <div id="ka-mbm-slot"></div>
         <div id="ka-mmemo-slot"></div>
+        <button type="button" class="ka-card ka-orig-cafe-btn" data-ka="toggle-ui" title="원래 카페로 보기" aria-label="원래 카페로 보기"><span class="ka-sh-l"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg><span class="ka-orig-txt"><strong>원래 카페</strong>로 보기</span></span><svg class="ka-orig-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
         <div class="ka-card ka-scard">
           <div class="ka-sh"><span class="ka-sh-l"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>카페 게시판</span></span><span id="ka-mmenus-cnt" style="font-size:11.5px;font-weight:500;color:#8b95a1"></span></div>
           <input id="ka-mmfilter" class="ka-mfilter" type="text" placeholder="게시판 빠른 찾기..." value="${esc(APP.menuFilter)}">
@@ -20159,7 +20163,7 @@ function renderAppBoard(force) {
     if (mCntEl) { const s = realMenuCnt ? realMenuCnt + '개' : ''; if (mCntEl.textContent !== s) mCntEl.textContent = s; }
     if (mmCntEl) { const s = realMenuCnt ? realMenuCnt + '개' : ''; if (mmCntEl.textContent !== s) mmCntEl.textContent = s; }
     const mlist = APP.menus.length ? APP.menus.filter(m => mq ? (!m.isGroup && m.title.toLowerCase().includes(mq)) : true) : [
-      { title: '전체글보기', href: `https://cafe.naver.com/f-e/cafes/${CAFE}`, isActive: false, hasNew: false },
+      { title: '전체글보기', href: MOBILE ? `https://m.cafe.naver.com/ca-fe/web/cafes/${CAFE}/menus/0` : `https://cafe.naver.com/f-e/cafes/${CAFE}/menus/0`, isActive: false, hasNew: false },
       { title: '[실무]유도은', href: `https://cafe.naver.com/f-e/cafes/${CAFE}/menus/${MENU}`, isActive: true, hasNew: false }
     ];
     const menusHTML = mlist.length
@@ -20830,7 +20834,7 @@ function renderPanel(cnt, tot, cOK) {
   const moneyEdFormHTML = `<div class="kcs-ed"><div class="kcs-two"><label>이전 댓글 수<input id="kcs-prev" class="kcs-id" type="text" inputmode="numeric" value="${esc(setVal)}"></label><label>댓글 제외<input id="kcs-ex" class="kcs-id" type="text" inputmode="numeric" placeholder="0" value="${esc(setEx)}"></label></div><div class="kcs-two"><label>기본금(원)<input id="kcs-base" class="kcs-id" type="text" inputmode="numeric" placeholder="200000" value="${esc(setBase)}"></label><label>정산일<input id="kcs-sd" class="kcs-id" type="date" value="${esc(setDate)}"></label></div><label style="margin-bottom:6px">저번 달 정산액(원)<input id="kcs-last" class="kcs-id" type="text" inputmode="numeric" placeholder="입력 시 그래프에 기준선 표시" value="${esc(setLast)}"></label><div class="kcs-row"><button type="button" class="kcs-btn pri" data-act="cfg-save">저장</button><button type="button" class="kcs-btn" data-act="cfg-cur" title="이전 댓글 수 = 현재 댓글 수, 댓글 제외 = 0, 정산일 = 오늘">지금 기준으로</button><button type="button" class="kcs-btn" data-act="cfg-close">닫기</button></div>${setErr ? '<div class="kcs-st kcs-er" style="margin-top:6px">' + esc(setErr) + '</div>' : ''}<div class="kcs-st" style="margin-top:6px">${cur !== undefined ? '현재 내가 쓴 댓글 ' + cur + '개 (' + fmtT(u.cur.t) + ')' : '현재 댓글 수를 아직 읽지 못했어요'}${mon !== undefined ? '<br>이번 달 = ' + cur + ' − ' + prev + ' − ' + ex + ' = ' + mon + '개' : ''}<br>기본금 ${base.toLocaleString('ko-KR')}원${lastWon ? ' · 저번 달 ' + lastWon.toLocaleString('ko-KR') + '원' : ''}${days !== undefined ? ' · 정산일로부터 ' + days + '일 경과' : ''}</div></div>`;
   const showInlineSet = setOpen && !(inPcDock && moreOpen && cfgTab === 'money');
   const moneyGearOn = (!isNarrow() && moreOpen && cfgTab === 'money') || showInlineSet;
-  const monthInner = `<div class="kcs-h-top"><span class="kcs-h-lab"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>이번 달 정산액</span></span><span class="kcs-h-acts"><button type="button" class="kcs-ib kcs-sm${moneyGearOn ? ' on' : ''}" data-act="cfg" title="정산 설정" aria-label="정산 설정">${IC_GEAR}</button>${mobCloseBtn}</span></div><div class="kcs-h-amt"><span class="kcs-h-amt-v">${won}</span>${todayEarnHTML}</div>${cmpHTML}<div class="kcs-h-chips"><span class="kcs-h-chip">댓글 ${mon !== undefined ? mon + '개' : '—'}</span>${dailyChip}${timeChip}</div>` +
+  const monthInner = `<div class="kcs-h-top"><span class="kcs-h-lab"><svg class="ka-card-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>이번 달 정산액</span></span>${mobCloseBtn ? `<span class="kcs-h-acts">${mobCloseBtn}</span>` : ''}</div><div class="kcs-h-amt"><span class="kcs-h-amt-v">${won}</span>${todayEarnHTML}</div>${cmpHTML}<div class="kcs-h-chips"><span class="kcs-h-chip">댓글 ${mon !== undefined ? mon + '개' : '—'}</span>${dailyChip}${timeChip}</div>` +
     (hint && !showInlineSet ? `<div class="kcs-mh">${hint}</div>` : '') +
     (showInlineSet ? moneyEdFormHTML : '');
   const monthHTML = `<div class="kcs-card">${monthInner}</div>`;
@@ -22346,7 +22350,11 @@ document.addEventListener('click', e => {
   if (!t || !t.closest) return;
   const appEl = document.getElementById('kcs-app');
   if (appEl && appEl.classList.contains('ka-pc-side-open')) {
-    if (!t.closest('.ka-side') && !t.closest('#ka-pc-menu-btn') && !t.closest('#kcs-author-modal') && !t.closest('#kcs-today-pop')) {
+    if (!t.isConnected) return;
+    const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+    const insideSide = t.closest('.ka-side,#ka-pc-menu-btn,#kcs-author-modal,#kcs-today-pop,.ka-ct-dows,.ka-ct-card')
+      || path.some(el => el && ((el.classList && (el.classList.contains('ka-side') || el.classList.contains('ka-ct-dows'))) || el.id === 'ka-pc-menu-btn' || el.id === 'kcs-author-modal' || el.id === 'kcs-today-pop'));
+    if (!insideSide) {
       e.preventDefault();
       e.stopPropagation();
       appEl.classList.remove('ka-pc-side-open');
