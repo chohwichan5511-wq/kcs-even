@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.101
+// @version      2.7.0
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -14,7 +14,6 @@
 // @grant        unsafeWindow
 // @connect      apis.naver.com
 // @connect      apis.cafe.naver.com
-// @connect      article.cafe.naver.com
 // @connect      cafe.naver.com
 // @connect      m.cafe.naver.com
 // @connect      cafe.like.naver.com
@@ -22,7 +21,6 @@
 // @connect      raw.githubusercontent.com
 // @connect      generativelanguage.googleapis.com
 // @connect      pstatic.net
-// @connect      cdnjs.cloudflare.com
 // @updateURL    https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js
 // @downloadURL  https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js
 // @run-at       document-start
@@ -57,6 +55,7 @@ if (IS_BOOT_TARGET) {
   const oldBs = document.getElementById('kcs-boot-style');
   if (oldBs) oldBs.remove();
   let _bootArtCol = '#ffffff';
+  let _bootParsedSt = null;
   if (IS_BOOT_ART) {
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
     try {
@@ -66,6 +65,7 @@ if (IS_BOOT_TARGET) {
         let raw = typeof GM_getValue === 'function' ? GM_getValue('kcs-even-v1', '') : '';
         if (typeof raw !== 'string' || !raw) raw = localStorage.getItem('kcs-even-v1') || '';
         const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && typeof parsed === 'object') { _bootParsedSt = parsed; try { window.__kcsBootParsedSt = parsed; } catch (e) {} }
         const d = parsed && parsed.s && parsed.s[bootAid];
         const stNum = d ? (d.s || 0) : 0;
         _bootArtCol = ({ 0: '#f9e4e4', 1: '#faf2db', 2: '#e1f1ea' })[stNum] || '#ffffff';
@@ -113,7 +113,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.101';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.7.0';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -160,7 +160,7 @@ function bootMain() {
 const ID = Math.random().toString(36).slice(2);
 try { window.__kcsEvenId = ID; } catch (e) {}
 ROOT.setAttribute('data-kcs-even', ID);
-document.querySelectorAll('#kcs-panel,#kcs-app,#kcs-art-app,#kcs-art-bar,#kcs-lb,#kcs-sdd,#kcs-author-modal,#kcs-upd-modal,#kcs-ptr,#kcs-today-pop,#kcs-cmt-tip,.kcs-holder,.kcs-gap,style[data-kcs-style]').forEach(e => e.remove());
+document.querySelectorAll('#kcs-panel,#kcs-app,#kcs-art-app,#kcs-lb,#kcs-sdd,#kcs-author-modal,#kcs-upd-modal,#kcs-ptr,#kcs-today-pop,#kcs-cmt-tip,.kcs-holder,style[data-kcs-style]').forEach(e => e.remove());
 let dead = false, obs, syncIv, guardIv;
 const _kcsCleanups = [];
 const onCleanup = fn => { if (typeof fn === 'function') _kcsCleanups.push(fn); };
@@ -189,8 +189,7 @@ const isNarrow = () => MOBILE || (typeof window !== 'undefined' && window.innerW
 const MENU_LIST_RE = new RegExp('/menus/' + MENU + '(?:/|$)');
 let STATS_REV = 0;
 const bumpStatsRev = () => { STATS_REV++; };
-const NAMES = ['답변 전', '답변 보류', '답변 완료'], SHORT = ['전', '보류', '완료'], COL = ['#e03e3e', '#f2b400', '#1b9664'], TINT = ['#fdf0f0', '#fef9e7', '#eff8f4'];
-const SEL = 'a[href*="/articles/"],a[href*="articleid="]';
+const NAMES = ['답변 전', '답변 보류', '답변 완료'], SHORT = ['전', '보류', '완료'], COL = ['#e03e3e', '#f2b400', '#1b9664'];
 const p2 = n => String(n).padStart(2, '0');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isSafeHttpUrl = u => {
@@ -227,13 +226,21 @@ const waitUntil = async (pred, timeoutMs = 10000, stepMs = 120) => {
   while (alive() && !pred() && Date.now() < end) await sleep(stepMs);
   return !!pred();
 };
-const idOf = a => { const m = (a.getAttribute('href') || '').match(/articles\/(\d+)|articleid=(\d+)/); return m ? (m[1] || m[2]) : null; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* 저장 */
 const hasGM = typeof GM_getValue === 'function';
 let st = { s: {}, u: {} };
-try { let raw = hasGM ? GM_getValue(KEY, '') : ''; if (typeof raw !== 'string' || !raw) raw = localStorage.getItem(KEY); if (raw) st = Object.assign(st, JSON.parse(raw)); } catch (e) {}
+try {
+  if (typeof window !== 'undefined' && window.__kcsBootParsedSt) {
+    st = Object.assign(st, window.__kcsBootParsedSt);
+    window.__kcsBootParsedSt = null;
+  } else {
+    let raw = hasGM ? GM_getValue(KEY, '') : '';
+    if (typeof raw !== 'string' || !raw) raw = localStorage.getItem(KEY);
+    if (raw) st = Object.assign(st, JSON.parse(raw));
+  }
+} catch (e) {}
 st.u = Object.assign({ even: true, filter: 'all', fold: MOBILE, bm: {}, bmOrd: [], bmOrdT: 0 }, st.u);
 if (!st.u.bm || typeof st.u.bm !== 'object') st.u.bm = {};
 if (!Array.isArray(st.u.bmOrd)) st.u.bmOrd = [];
@@ -241,19 +248,20 @@ if (!Number.isFinite(Number(st.u.bmOrdT))) st.u.bmOrdT = 0;
 st.u.appUI = true;
 delete st.u.nt; delete st.u.theme; delete st.u.dark;
 ROOT.removeAttribute('data-kcs-dark');
-try { localStorage.removeItem('kcs-ntfy-last'); localStorage.removeItem('kcs-dark-v1'); } catch (e) {} /* 삭제된 알림·다크모드 설정 정리 */
 const S = st.s;
 delete st.sync;
 const save = () => { bumpStatsRev(); saveLocal(); schedPush(); };
-let _saveTm = 0, _saveDirty = false;
+let _saveTm = 0, _saveDirty = false, _lastSavedSt = '';
 const saveLocalNow = () => {
   if (_saveTm) { clearTimeout(_saveTm); _saveTm = 0; }
   _saveDirty = false;
   const o = Object.assign({}, st); delete o.sync;
   const v = JSON.stringify(o);
   saveSync();
+  if (v === _lastSavedSt) return;
+  _lastSavedSt = v;
   try { if (hasGM) GM_setValue(KEY, v); } catch (e) {}
-  try { localStorage.setItem(KEY, v); } catch (e) {}
+  try { if (!hasGM || IS_SAFARI_MOBILE) localStorage.setItem(KEY, v); } catch (e) {}
 };
 const saveLocal = immediate => {
   if (immediate === true) { saveLocalNow(); return; }
@@ -272,7 +280,6 @@ onCleanup(() => {
 /* 시간 */
 const fmtTs = ms => { const d = new Date(ms); return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
 const fmtDate = ms => { if (!ms) return ''; const d = new Date(ms); return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate()); };
-const fmtDom = s => { if (/^\d{1,2}:\d{2}$/.test(s)) { const n = new Date(); return n.getFullYear() + '.' + p2(n.getMonth() + 1) + '.' + p2(n.getDate()) + ' ' + s; } return s; };
 
 /* 댓글이 있으면 자동 답변 완료 (직접 고른 글은 건드리지 않음) */
 const sync = d => {
@@ -364,9 +371,17 @@ const num = v => { if (v == null || v === '') return; const n = Number(v); retur
 const _dec = document.createElement('textarea');
 const decodeEnt = s => { _dec.innerHTML = s; return _dec.value; };
 const stripHtml = s => {
-  let t = String(s || '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<button\b[^>]*>[\s\S]*?<\/button>|<span\b[^>]*class=["'][^"']*\bse-blind\b[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, ' ').replace(/<\/?(?:b|em|mark|strong)\b[^>]*>/gi, '').replace(/<!--[\s\S]*?-->|<\/?[a-zA-Z!][a-zA-Z0-9:-]*(?:\s[^<>]*)?\/?>/g, ' ');
-  t = decodeEnt(t);
-  if (/&#?\w+;/.test(t)) t = decodeEnt(t); /* 이중 인코딩(&#x3D; 등)도 복원 */
+  if (!s) return '';
+  let t = typeof s === 'string' ? s : String(s);
+  if (t.indexOf('<') !== -1) {
+    t = t.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<button\b[^>]*>[\s\S]*?<\/button>|<span\b[^>]*class=["'][^"']*\bse-blind\b[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, ' ')
+         .replace(/<\/?(?:b|em|mark|strong)\b[^>]*>/gi, '')
+         .replace(/<!--[\s\S]*?-->|<\/?[a-zA-Z!][a-zA-Z0-9:-]*(?:\s[^<>]*)?\/?>/g, ' ');
+  }
+  if (t.indexOf('&') !== -1) {
+    t = decodeEnt(t);
+    if (t.indexOf('&') !== -1 && /&#?\w+;/.test(t)) t = decodeEnt(t);
+  }
   return t.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
 };
 const cleanWriterNick = s => String(s || '')
@@ -430,7 +445,17 @@ function collect(o, out) {
       out[k] = rec;
     }
   }
-  Object.values(o).forEach(v => collect(v, out));
+  if (Array.isArray(o)) {
+    for (let i = 0; i < o.length; i++) {
+      const v = o[i];
+      if (v && typeof v === 'object') collect(v, out);
+    }
+  } else {
+    for (const k in o) {
+      const v = o[k];
+      if (v && typeof v === 'object') collect(v, out);
+    }
+  }
 }
 /* 공용 게시판 페이지 캐시(60초 TTL + 동시 요청 공유) 및 단일 수집 파이프라인 */
 const boardPageUrl = p => `https://apis.naver.com/cafe-web/cafe-boardlist-api/v1/cafes/${CAFE}/menus/${MENU}/articles?page=${p}&pageSize=50&sortBy=TIME&viewType=L`;
@@ -554,27 +579,6 @@ async function fetchArticleRaw(artId, force) {
 /* 아직 답변 전인 글 중 가장 오래된 글 번호 */
 const isEvenId = id => /^\d+$/.test(String(id)) && Number(id) % 2 === 0;
 const oldestPending = () => { let m = 0; Object.keys(S).forEach(id => { const d = S[id]; if (isEvenId(id) && d && d.s === 0 && !d.x) { const n = +id; if (!m || n < m) m = n; } }); return m; };
-/* 현재 게시글을 제외한 다음 답변 대상 탐색 (우선순위: 답변 전 > 답변 보류, 각각 오래된 글 번호 우선) */
-function findNextArtTarget(curId) {
-  const cur = String(curId || '');
-  let minPend = 0, minHold = 0;
-  Object.keys(S).forEach(id => {
-    if (String(id) === cur) return;
-    if (!isEvenId(id)) return;
-    const d = S[id];
-    if (!d || d.x) return;
-    const n = +id;
-    if (!n) return;
-    if (d.s === 0) {
-      if (!minPend || n < minPend) minPend = n;
-    } else if (d.s === 1) {
-      if (!minHold || n < minHold) minHold = n;
-    }
-  });
-  if (minPend) return { id: String(minPend), status: 0, label: '다음 답변 전 게시글로 이동' };
-  if (minHold) return { id: String(minHold), status: 1, label: '다음 답변 보류 게시글로 이동' };
-  return null;
-}
 
 /* 삭제된 글 정리: 최신 목록 범위 안에 있어야 할 글이 목록에 없으면 삭제된 것으로 보고 기록에서 뺍니다.
    (일시적인 오류에 속지 않도록 서로 다른 두 번의 조회에서 모두 없을 때만 정리) */
@@ -1320,8 +1324,11 @@ function pruneAiCache() {
   kept.forEach(([k, v]) => { next[k] = v; });
   AI_CACHE = next;
 }
-function saveAiCacheLocal() {
-  if (!AI_CACHE) return;
+let _aiCacheSaveTm = 0, _aiCacheDirty = false;
+function flushAiCacheLocal() {
+  if (_aiCacheSaveTm) { clearTimeout(_aiCacheSaveTm); _aiCacheSaveTm = 0; }
+  if (!_aiCacheDirty || !AI_CACHE) return;
+  _aiCacheDirty = false;
   pruneAiCache();
   try { localStorage.setItem(AI_CACHE_KEY, JSON.stringify(AI_CACHE)); } catch (e) {
     /* 용량 초과 시 절반으로 축소 후 재저장 */
@@ -1332,6 +1339,13 @@ function saveAiCacheLocal() {
     } catch (e2) {}
   }
 }
+function saveAiCacheLocal() {
+  if (!AI_CACHE) return;
+  _aiCacheDirty = true;
+  if (_aiCacheSaveTm) return;
+  _aiCacheSaveTm = setTimeout(flushAiCacheLocal, 500);
+}
+window.addEventListener('pagehide', () => { if (alive() && _aiCacheDirty) flushAiCacheLocal(); });
 function getAiCache(artId) {
   if (!artId) return null;
   const c = loadAiCache();
@@ -1870,31 +1884,36 @@ async function indexExtraPdfFiles(fileList) {
       renderCurrentPanel();
       const buf = await file.arrayBuffer();
       const doc = await lib.getDocument({ data: new Uint8Array(buf), useWorkerFetch: false, isEvalSupported: false }).promise;
-      const total = doc.numPages;
-      const pages = [];
-      for (let p = 1; p <= total; p++) {
-        const page = await doc.getPage(p);
-        const tc = await page.getTextContent();
-        const raw = tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-        pages.push({
-          p: `${key}:${p}`,
-          bookId: key,
-          bookName: shortName,
-          pageNo: p,
-          label: `[${shortName}] p.${p}`,
-          sec: shortName,
-          text: raw,
-          norm: raw.toLowerCase().replace(/\s+/g, '')
-        });
-        if (p % 15 === 0 || p === total) {
-          AI.pdfProg = `[${fi + 1}/${files.length}] ${shortName} 색인 중... ${p} / ${total}쪽 (${Math.round(p / total * 100)}%)`;
-          renderCurrentPanel();
-          await sleep(0);
+      try {
+        const total = doc.numPages;
+        const pages = [];
+        for (let p = 1; p <= total; p++) {
+          const page = await doc.getPage(p);
+          const tc = await page.getTextContent();
+          if (page.cleanup) page.cleanup();
+          const raw = tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+          pages.push({
+            p: `${key}:${p}`,
+            bookId: key,
+            bookName: shortName,
+            pageNo: p,
+            label: `[${shortName}] p.${p}`,
+            sec: shortName,
+            text: raw,
+            norm: raw.toLowerCase().replace(/\s+/g, '')
+          });
+          if (p % 15 === 0 || p === total) {
+            AI.pdfProg = `[${fi + 1}/${files.length}] ${shortName} 색인 중... ${p} / ${total}쪽 (${Math.round(p / total * 100)}%)`;
+            renderCurrentPanel();
+            await sleep(0);
+          }
         }
+        const meta = { key, id, name: file.name, shortName, totalPages: total, indexedAt: Date.now(), isExtra: true };
+        await saveExtraPdfToDB(meta, pages);
+        okCnt++;
+      } finally {
+        try { await doc.destroy(); } catch (e) {}
       }
-      const meta = { key, id, name: file.name, shortName, totalPages: total, indexedAt: Date.now(), isExtra: true };
-      await saveExtraPdfToDB(meta, pages);
-      okCnt++;
     }
     AI.pdfProg = '';
     AI.pdfMsg = `추가 교재 ${okCnt}권 색인을 완료했습니다.`;
@@ -1960,30 +1979,35 @@ async function indexPdfFile(file) {
     if (!lib || !lib.getDocument) throw new Error('PDF 분석 엔진을 초기화하지 못했습니다.');
     const buf = await file.arrayBuffer();
     const doc = await lib.getDocument({ data: new Uint8Array(buf), useWorkerFetch: false, isEvalSupported: false }).promise;
-    const total = doc.numPages;
-    const pages = [];
-    for (let p = 1; p <= total; p++) {
-      const page = await doc.getPage(p);
-      const tc = await page.getTextContent();
-      const raw = tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-      const info = bookPageInfo(p, total);
-      pages.push({
-        p,
-        label: info.label,
-        sec: info.sec,
-        text: raw,
-        norm: raw.toLowerCase().replace(/\s+/g, '')
-      });
-      if (p % 15 === 0 || p === total) {
-        AI.pdfProg = `기본서 색인 중... ${p} / ${total}쪽 (${Math.round(p / total * 100)}%)`;
-        renderCurrentPanel();
-        await sleep(0);
+    try {
+      const total = doc.numPages;
+      const pages = [];
+      for (let p = 1; p <= total; p++) {
+        const page = await doc.getPage(p);
+        const tc = await page.getTextContent();
+        if (page.cleanup) page.cleanup();
+        const raw = tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+        const info = bookPageInfo(p, total);
+        pages.push({
+          p,
+          label: info.label,
+          sec: info.sec,
+          text: raw,
+          norm: raw.toLowerCase().replace(/\s+/g, '')
+        });
+        if (p % 15 === 0 || p === total) {
+          AI.pdfProg = `기본서 색인 중... ${p} / ${total}쪽 (${Math.round(p / total * 100)}%)`;
+          renderCurrentPanel();
+          await sleep(0);
+        }
       }
+      const meta = { name: file.name, totalPages: total, indexedAt: Date.now() };
+      await savePdfIndexToDB(meta, pages);
+      AI.pdfProg = '';
+      AI.pdfMsg = `${file.name} (${total}쪽) 색인을 완료했습니다.`;
+    } finally {
+      try { await doc.destroy(); } catch (e) {}
     }
-    const meta = { name: file.name, totalPages: total, indexedAt: Date.now() };
-    await savePdfIndexToDB(meta, pages);
-    AI.pdfProg = '';
-    AI.pdfMsg = `${file.name} (${total}쪽) 색인을 완료했습니다.`;
   } catch (e) {
     AI.pdfProg = '';
     AI.pdfMsg = 'PDF 색인 실패: ' + (e.message || e);
@@ -3016,7 +3040,12 @@ async function generateAiAnswer(artId, opts) {
     const waitIv = setInterval(() => {
       if (!alive() || seq !== AI.seq || !AI.busy) { clearInterval(waitIv); return; }
       const sec = Math.floor((Date.now() - tStart) / 1000);
-      if (sec >= 3) { AI.status = `AI 답변을 작성하고 있습니다... (${sec}초 경과)`; renderSimPanel(); }
+      if (sec >= 3) {
+        AI.status = `AI 답변을 작성하고 있습니다... (${sec}초 경과)`;
+        const msgEl = !AI.cfgOpen && !SIM.fold && AI.tab === 'ai' && panel && panel.querySelector('.kcs-sim-empty');
+        if (msgEl) msgEl.textContent = AI.status;
+        else renderSimPanel();
+      }
     }, 1000);
 
     const bookContext = refs.length
@@ -3380,7 +3409,7 @@ function saveSimDB() {
 function schedSaveSimDB() {
   simDirty = true;
   if (simSaveTm) return;
-  simSaveTm = setTimeout(() => { simSaveTm = 0; if (simDirty) saveSimDB(); }, 3000);
+  simSaveTm = setTimeout(() => { simSaveTm = 0; if (simDirty) saveSimDB(); }, 10000);
 }
 const _simPageHide = () => { if (alive() && simDirty) saveSimDB(); };
 window.addEventListener('pagehide', _simPageHide);
@@ -3426,7 +3455,16 @@ const normSim = s => String(s || '')
   .replace(/(문제|물음|문|예제|사례)\s*(\d+)/g, '$1$2')
   .replace(/[^0-9a-z가-힣]+/g, ' ')
   .trim();
-const hasNumBound = (text, numStr) => new RegExp('(?:^|\\D)' + numStr + '(?:\\D|$)').test(text);
+const _numBoundReCache = new Map();
+const hasNumBound = (text, numStr) => {
+  let re = _numBoundReCache.get(numStr);
+  if (!re) {
+    re = new RegExp('(?:^|\\D)' + numStr + '(?:\\D|$)');
+    if (_numBoundReCache.size > 512) _numBoundReCache.clear();
+    _numBoundReCache.set(numStr, re);
+  }
+  return re.test(text);
+};
 /* 게시판 기본 공지/작성 양식 문구 전체 및 부분 제거 */
 const BOILER_RES = [
   /질문시\s*아래\s*내용을\s*반드시\s*참조하여\s*질문을\s*올려주시기\s*바랍니다\.?/g,
@@ -4835,9 +4873,19 @@ async function searchMenuArticles(query, maxPages, opts) {
     }
   }
 
-  if ((v0.ok || v1.ok) && ((v0.count || 0) + (v1.count || 0) > 0)) {
+  if (v0.ok || v1.ok) {
     if (!titleOnly) mergePm(v0.pm);
     mergePm(v1.pm);
+    if ((v0.count || 0) + (v1.count || 0) === 0) {
+      mergeLocalSearch(query, out, scope);
+      LAST_SEARCH_META.query = query;
+      LAST_SEARCH_META.scope = scope;
+      LAST_SEARCH_META.v2Ok = true;
+      LAST_SEARCH_META.loadedPage = 1;
+      LAST_SEARCH_META.hasMore = false;
+      LAST_SEARCH_META.totalCount = Object.keys(out).length;
+      return out;
+    }
     const effPp0 = (v0.ok && v0.actualPp) ? v0.actualPp : pp;
     const effPp1 = (v1.ok && v1.actualPp) ? v1.actualPp : pp;
     const effPp = titleOnly ? effPp1 : Math.min(effPp0, effPp1);
@@ -4987,8 +5035,8 @@ async function searchMenuArticlesPage(query, page, opts) {
         ? Math.max(LAST_SEARCH_META.totalCount || 0, v1.totalCount || 0)
         : Math.max(LAST_SEARCH_META.totalCount || 0, v0.totalCount || 0, v1.totalCount || 0);
     }
-    /* v2가 깊은 페이지에서 빈 목록을 돌려줄 때는 모바일/PC 폴백 API도 이어서 시도 */
-    if (Object.keys(out).length > 0) return out;
+    /* v2가 정상 응답(ok)이면 빈 목록이어도 불필요한 폴백/숨은 iframe 폭주를 방지 */
+    return out;
   }
 
   /* 2) v2 장애 시 기존 폴백 */
@@ -5887,7 +5935,6 @@ function renderSimPanel() {
 
 /* 동기화: PC와 아이폰이 같은 ID를 쓰면 분류가 서로 맞춰집니다 */
 let syncMsg = '', syncBusy = false, syncAuthErr = false, pushTm;
-const slog = [];
 const reqGM = (method, url, body, hd) => new Promise((ok, no) => {
   const gx = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest : (typeof GM !== 'undefined' && GM.xmlHttpRequest ? GM.xmlHttpRequest : null);
   if (!gx) return no('GM 없음');
@@ -5902,12 +5949,10 @@ const req = async (method, url, body, extra) => {
   if (body) hd['Content-Type'] = 'application/json';
   Object.assign(hd, extra || {});
   const hasAuth = !!(hd.Authorization || hd.authorization);
-  let r, err = ''; const t0 = Date.now();
+  let r, err = '';
   try { r = await reqGM(method, url, body, hd); } catch (e) { err = 'GM: ' + e; }
   /* 인증 헤더가 포함된 요청은 호스트 페이지 fetch로 폴백하지 않음 (토큰 노출 방지) */
   if (!r && !hasAuth) { try { r = await reqFetch(method, url, body, hd); } catch (e) { err += ' / fetch: ' + e; } }
-  slog.push({ method, url: url.replace(/\/[0-9a-f]{20,}(\?.*)?$/i, '/…'), status: r ? r.status : null, ms: Date.now() - t0, err: r ? '' : err });
-  if (slog.length > 10) slog.shift();
   if (!r) throw new Error(err);
   return r;
 };
@@ -6423,13 +6468,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.101';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.0';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.101';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.0';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6469,7 +6514,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.101';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.0';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6605,7 +6650,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.101';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.7.0';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6654,7 +6699,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.101';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.0';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6670,7 +6715,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.101';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.0';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6682,7 +6727,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.101';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.0';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6708,16 +6753,6 @@ function verBadgeState() {
 }
 function renderVerBadges() {
   const s = verBadgeState();
-  const key = s.cls + '|' + s.html;
-  [appRoot && appRoot.querySelector('#ka-ver-slot'), artRoot && artRoot.querySelector('#kaa-ver-slot')].forEach(el => {
-    if (!el) return;
-    if (el._h !== key) {
-      el._h = key;
-      el.className = s.cls;
-      el.title = s.title;
-      el.innerHTML = s.html;
-    }
-  });
   const chipCls = s.cls.replace(/^ka-b-ver\b/, 'ka-ver-chip');
   const chipKey = chipCls + '|' + s.html;
   [appRoot && appRoot.querySelector('#ka-mver-slot'), appRoot && appRoot.querySelector('#ka-pver-slot')].forEach(el => {
@@ -6731,7 +6766,7 @@ function renderVerBadges() {
   });
   syncUpdateButtons();
 }
-const gistBody = extra => JSON.stringify(Object.assign({ files: { [GF]: { content: JSON.stringify({ v: 1, sv: bestVerOf(), s: sharedOf(S), c: cfgOf(), au: auOf(), ac: acOf(), cd: cdOf(), mm: memoOf(), bm: bmOf(), bmo: bmoOf() }) } } }, extra || {}));
+const gistBody = (extra, prebuilt) => JSON.stringify(Object.assign({ files: { [GF]: { content: JSON.stringify(prebuilt || { v: 1, sv: bestVerOf(), s: sharedOf(S), c: cfgOf(), au: auOf(), ac: acOf(), cd: cdOf(), mm: memoOf(), bm: bmOf(), bmo: bmoOf() }) } } }, extra || {}));
 async function parseGistPayload(respText, headers) {
   const gj = JSON.parse(respText);
   if (!gj || typeof gj !== 'object' || !gj.files || typeof gj.files !== 'object') {
@@ -6895,10 +6930,9 @@ async function syncNow(force) {
     const cfgDiffers = !!lc && (!rc || (Number(rc.u) || 0) !== (Number(lc.u) || 0) || (lc.wpt && rc.wpt !== lc.wpt));
     const differs = auDiffers || acDiffers || cdDiffers || mmDiffers || bmDiffers || bmoDiffers || svDiffers || cfgDiffers || ks.length !== Object.keys(rem).length || ks.some(id => { const a = mine[id], b = rem[id]; return !b || a.s !== b.s || (a.m || 0) !== (b.m || 0) || (a.a || 0) !== (b.a || 0) || (a.x || 0) !== (b.x || 0) || (a.u || 0) !== (b.u || 0) || a.c0 !== b.c0; });
     if (differs) {
-      const p = await req('PATCH', u, gistBody(), h);
+      const p = await req('PATCH', u, gistBody(null, { v: 1, sv: bestVerOf(), s: mine, c: lc, au: la, ac: lac, cd: lcd, mm: lm, bm: lb, bmo: lbo }), h);
       if (p.status !== 200) { if (p.status === 401) syncAuthErr = true; throw new Error(ghErrText('저장 실패', p.status, p.text)); }
     }
-    if (ch) saveLocal();
     if (mmCh && typeof renderMemoSlotOnly === 'function') renderMemoSlotOnly(true);
     if (bmCh || bmoCh) {
       if (typeof renderBmSlotOnly === 'function') renderBmSlotOnly();
@@ -8622,7 +8656,7 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
   #kcs-app.ka-pc-side-open .ka-pc-side-scrim{visibility:visible;opacity:1;pointer-events:auto}
   #kcs-app .ka-side{position:fixed!important;top:16px!important;left:16px!important;bottom:16px!important;z-index:9998!important;width:296px!important;height:calc(100vh - 32px)!important;max-height:calc(100vh - 32px)!important;box-sizing:border-box!important;margin:0!important;padding:14px 13px 28px!important;border-radius:24px!important;background:rgba(242,246,252,.96)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-right:0!important;box-shadow:0 16px 44px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)!important;contain:layout style paint;visibility:hidden!important;transform:translate3d(calc(-100% - 28px),0,0)!important;opacity:0!important;pointer-events:none!important;transition:transform .2s cubic-bezier(.22,1,.36,1),opacity .16s ease,visibility .2s ease!important}
   #kcs-app.ka-pc-side-open .ka-side{visibility:visible!important;transform:translate3d(0,0,0)!important;opacity:1!important;pointer-events:auto!important}
-  #kcs-app .ka-pc-tools .ka-ib{background:rgba(255,255,255,.58)!important;-webkit-backdrop-filter:blur(20px) saturate(175%)!important;backdrop-filter:blur(20px) saturate(175%)!important;border:0!important;box-shadow:0 6px 18px rgba(15,23,42,.06)!important}
+  #kcs-app .ka-pc-tools .ka-ib{background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 4px 12px rgba(15,23,42,.05)!important}
   #kcs-app .ka-pc-tools .ka-ib:hover{background:rgba(255,255,255,.82)!important}
   #kcs-app .ka-pc-tools .ka-ib.on{background:rgba(234,242,255,.82)!important}
   #kcs-app .ka-orig-cafe-btn{background:rgba(255,255,255,.74)!important;border:0!important;box-shadow:0 3px 12px rgba(15,23,42,.04)!important}
@@ -8658,7 +8692,7 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
 #kcs-app .ka-pend-card:hover{background:rgba(255,255,255,.86)!important}
 #kcs-app .ka-md{background:#f0f4fa!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-right:0!important;box-shadow:0 16px 44px rgba(15,23,42,.16),0 2px 8px rgba(15,23,42,.06)!important}
 #kcs-app .ka-md-scrim{background:rgba(15,23,42,.2)!important}
-#kcs-app .ka-main-search-bar .ka-search{background:rgba(255,255,255,.58)!important;-webkit-backdrop-filter:blur(20px) saturate(175%)!important;backdrop-filter:blur(20px) saturate(175%)!important;border:0!important;box-shadow:0 6px 22px rgba(15,23,42,.065)!important}
+#kcs-app .ka-main-search-bar .ka-search{background:rgba(255,255,255,.92)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 6px 20px rgba(15,23,42,.06)!important}
 #kcs-app .ka-main-search-bar .ka-search:focus-within{background:rgba(255,255,255,.78)!important;box-shadow:0 8px 26px rgba(49,130,246,.13)!important}
 #kcs-app .ka-main-search-bar .ka-search button.ka-sscope{background:rgba(255,255,255,.64)!important;border:0!important;box-shadow:0 1px 4px rgba(15,23,42,.05)!important}
 #kcs-app .ka-main-search-bar .ka-search button.ka-sscope:hover{background:rgba(255,255,255,.88)!important}
@@ -8672,22 +8706,22 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
 #kcs-app .ka-gcard.ka-odd:hover{opacity:1}
 #kcs-app .ka-gc-ava,#kcs-app .ka-gc-hd{background:rgba(255,255,255,.80);border:1px solid rgba(15,23,42,.05)}
 #kcs-app .ka-gcard.ka-odd .ka-gc-ava,#kcs-app .ka-gcard.ka-odd .ka-gc-hd{background:rgba(242,244,246,.76);border-color:rgba(15,23,42,.04)}
-#kcs-app .ka-gc-body:not(.loading):not(.empty){-webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent 100%);mask-image:linear-gradient(to bottom,#000 72%,transparent 100%)}
+#kcs-app .ka-gc-body:not(.loading):not(.empty){-webkit-mask-image:none;mask-image:none}
 #kcs-app .ka-gc-body::after{display:none!important}
 #kcs-app .ka-gc-foot{border-top-color:rgba(15,23,42,.06)}
 #kcs-app .ka-pager{background:transparent!important;border:0!important;box-shadow:none!important;padding:10px 0 4px!important}
-#kcs-app .ka-mbar-dock{background:rgba(255,255,255,.58)!important;-webkit-backdrop-filter:blur(22px) saturate(175%)!important;backdrop-filter:blur(22px) saturate(175%)!important;border:0!important;box-shadow:0 12px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.05)!important}
-#kcs-art-app .kaa-top-search .ka-search{background:rgba(255,255,255,.58)!important;-webkit-backdrop-filter:blur(20px) saturate(175%)!important;backdrop-filter:blur(20px) saturate(175%)!important;border:0!important;box-shadow:0 8px 24px rgba(15,23,42,.12),0 2px 6px rgba(15,23,42,.05)!important}
-#kcs-art-app .kaa-top-search .ka-search:focus-within,#kcs-art-app.ka-ms-open .kaa-top-search .ka-search{background:rgba(255,255,255,.82)!important}
-.kaa-cmt-box.kcs-docked{background:rgba(244,248,253,.80)!important;-webkit-backdrop-filter:blur(22px) saturate(165%)!important;backdrop-filter:blur(22px) saturate(165%)!important;border-top:0!important;box-shadow:0 -10px 30px rgba(15,23,42,.12)!important}
-#kcs-today-pop,#kcs-author-modal .kcs-am-box{background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(24px) saturate(175%)!important;backdrop-filter:blur(24px) saturate(175%)!important;border:0!important;box-shadow:0 18px 44px rgba(15,23,42,.16),0 2px 8px rgba(15,23,42,.05)!important}
-#kcs-today-pop .kcs-tp-row{background:rgba(255,255,255,.52)!important}
-#kcs-today-pop .kcs-tp-row:hover{background:rgba(255,255,255,.78)!important}
-#kcs-app .ka-sync-pop,#kcs-app .ka-prof-pop,#kcs-upd-modal .kcs-upd-box{background:rgba(255,255,255,.64)!important;-webkit-backdrop-filter:blur(24px) saturate(175%)!important;backdrop-filter:blur(24px) saturate(175%)!important;border:0!important;box-shadow:0 18px 44px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.05)!important}
-#kcs-app .ka-prof-pop .ka-sbtn:not(.pri),#kcs-upd-modal .kcs-upd-btn:not(.pri){background:rgba(255,255,255,.62)!important;border:0!important;box-shadow:0 2px 6px rgba(15,23,42,.04)!important}
-#kcs-app .ka-prof-pop .ka-sbtn:not(.pri):hover,#kcs-upd-modal .kcs-upd-btn:not(.pri):hover:not(:disabled){background:rgba(255,255,255,.86)!important}
-#kcs-app .ka-sync-pop .kcs-btn:not(.pri),#kcs-app .ka-sync-pop .kcs-ib.kcs-sm{background:rgba(255,255,255,.62)!important;border:0!important}
-.ka-sdd{background:rgba(232,238,247,.72)!important;-webkit-backdrop-filter:blur(24px) saturate(170%)!important;backdrop-filter:blur(24px) saturate(170%)!important;border:0!important;box-shadow:0 20px 48px rgba(15,23,42,.16),0 4px 12px rgba(15,23,42,.05)!important}
+#kcs-app .ka-mbar-dock{background:rgba(255,255,255,.82)!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;border:0!important;box-shadow:0 10px 28px rgba(15,23,42,.11),0 2px 6px rgba(15,23,42,.05)!important}
+#kcs-art-app .kaa-top-search .ka-search{background:rgba(255,255,255,.86)!important;-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important;border:0!important;box-shadow:0 6px 18px rgba(15,23,42,.10),0 2px 5px rgba(15,23,42,.04)!important}
+#kcs-art-app .kaa-top-search .ka-search:focus-within,#kcs-art-app.ka-ms-open .kaa-top-search .ka-search{background:rgba(255,255,255,.96)!important}
+.kaa-cmt-box.kcs-docked{background:rgba(244,248,253,.94)!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;border-top:0!important;box-shadow:0 -10px 30px rgba(15,23,42,.12)!important}
+#kcs-today-pop,#kcs-author-modal .kcs-am-box{background:rgba(255,255,255,.96)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 18px 44px rgba(15,23,42,.16),0 2px 8px rgba(15,23,42,.05)!important}
+#kcs-today-pop .kcs-tp-row{background:rgba(255,255,255,.72)!important}
+#kcs-today-pop .kcs-tp-row:hover{background:rgba(255,255,255,.92)!important}
+#kcs-app .ka-sync-pop,#kcs-app .ka-prof-pop,#kcs-upd-modal .kcs-upd-box{background:rgba(255,255,255,.95)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 16px 38px rgba(15,23,42,.13),0 2px 8px rgba(15,23,42,.05)!important}
+#kcs-app .ka-prof-pop .ka-sbtn:not(.pri),#kcs-upd-modal .kcs-upd-btn:not(.pri){background:rgba(255,255,255,.82)!important;border:0!important;box-shadow:0 2px 6px rgba(15,23,42,.04)!important}
+#kcs-app .ka-prof-pop .ka-sbtn:not(.pri):hover,#kcs-upd-modal .kcs-upd-btn:not(.pri):hover:not(:disabled){background:rgba(255,255,255,.96)!important}
+#kcs-app .ka-sync-pop .kcs-btn:not(.pri),#kcs-app .ka-sync-pop .kcs-ib.kcs-sm{background:rgba(255,255,255,.82)!important;border:0!important}
+.ka-sdd{background:rgba(238,242,249,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 20px 48px rgba(15,23,42,.16),0 4px 12px rgba(15,23,42,.05)!important}
 .ka-sdd-card,.ka-sdd-empty,.ka-sdd-more{background:rgba(255,255,255,.72)!important;border:0!important;box-shadow:0 4px 14px rgba(15,23,42,.05)!important}
 .ka-sdd-card:hover,.ka-sdd-more:hover{background:rgba(255,255,255,.90)!important}
 .ka-sdd-snip{background:rgba(241,245,251,.62)!important}
@@ -8703,12 +8737,12 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
 #kcs-art-app .kaa-side #kcs-panel.kcs-sim .kcs-tabs{background:rgba(15,23,42,.05)!important}
 #kcs-art-app .kaa-side #kcs-panel.kcs-sim .kcs-tabs button.on{background:#fff!important;box-shadow:0 2px 6px rgba(15,23,42,.06)!important}
 #kcs-art-app .kaa-side .kaa-cmt-form,#kcs-art-app .kaa-side .kaa-cmt-edwrap{background:rgba(241,243,246,.78)!important;border-color:rgba(15,23,42,.05)!important}
-#kcs-art-app a.kaa-next-btn.pri,#kcs-art-app a.kaa-next-btn.end{border-radius:999px!important;border:0!important;background:rgba(255,255,255,.78)!important;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);box-shadow:0 5px 16px rgba(15,23,42,.06)!important}
+#kcs-art-app a.kaa-next-btn.pri,#kcs-art-app a.kaa-next-btn.end{border-radius:999px!important;border:0!important;background:rgba(255,255,255,.92)!important;box-shadow:0 4px 14px rgba(15,23,42,.06)!important}
 #kcs-art-app a.kaa-next-btn.pri:hover,#kcs-art-app a.kaa-next-btn.end:hover{background:rgba(255,255,255,.94)!important}
 #kcs-art-app button.kaa-next-btn.close-tab{width:100%;height:46px;border-radius:999px;border:0;background:rgba(255,255,255,.88);box-shadow:0 4px 16px rgba(15,23,42,.06);color:#333d4b;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
 #kcs-art-app button.kaa-next-btn.close-tab:hover{background:#fff;color:#191f28;box-shadow:0 6px 20px rgba(15,23,42,.09)}
 /* PC/모바일 공용 유사한 질문 패널 (#kcs-panel.kcs-sim) 리퀴드 글래스 스타일 */
-#kcs-panel.kcs-sim{background:rgba(255,255,255,.74)!important;-webkit-backdrop-filter:blur(22px) saturate(170%)!important;backdrop-filter:blur(22px) saturate(170%)!important;border:0!important;border-radius:20px!important;box-shadow:0 14px 36px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.04)!important}
+#kcs-panel.kcs-sim{background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;border-radius:20px!important;box-shadow:0 12px 32px rgba(15,23,42,.11),0 2px 6px rgba(15,23,42,.04)!important}
 #kcs-panel.kcs-sim .kcs-tabs{background:rgba(15,23,42,.05)!important}
 #kcs-panel.kcs-sim .kcs-tabs button.on{background:rgba(255,255,255,.94)!important;box-shadow:0 2px 6px rgba(15,23,42,.06)!important}
 #kcs-panel.kcs-sim .kcs-hb{gap:2px!important}
@@ -8908,13 +8942,28 @@ function resetViewportZoom(force) {
 ensureMobileViewport();
 syncAntiZoomFontSize();
 if (NEED_MOB_VP && document.head && typeof MutationObserver !== 'undefined') {
-  const _vpObs = new MutationObserver(() => {
+  const _vpObs = new MutationObserver(muts => {
     if (_vpGuardBusy || !alive()) return;
+    let touched = false;
+    for (let i = 0; i < muts.length; i++) {
+      const m = muts[i];
+      if (m.type === 'attributes') {
+        const el = m.target;
+        if (el && el.tagName === 'META' && el.getAttribute('name') === 'viewport') { touched = true; break; }
+      } else {
+        for (let j = 0; j < m.addedNodes.length; j++) {
+          const n = m.addedNodes[j];
+          if (n && n.tagName === 'META' && n.getAttribute('name') === 'viewport') { touched = true; break; }
+        }
+        if (touched) break;
+      }
+    }
+    if (!touched) return;
     _vpGuardBusy = true;
     try { ensureMobileViewport(); } finally { _vpGuardBusy = false; }
   });
   try {
-    _vpObs.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['content', 'name'] });
+    _vpObs.observe(document.head, { childList: true, subtree: false, attributes: true, attributeFilter: ['content', 'name'] });
     onCleanup(() => { try { _vpObs.disconnect(); } catch (e) {} });
   } catch (e) {}
 }
@@ -9004,13 +9053,15 @@ function syncArtEdgeBg() {
 }
 window.__kcsArtUserScrolled = false;
 window.__kcsArtGuardUntil = 0;
+let _artEdgeRaf = 0;
 const _markArtUserScroll = () => {
+  if (window.__kcsArtUserScrolled) return;
   if (ROOT.getAttribute('data-kcs-app') === 'art') window.__kcsArtUserScrolled = true;
 };
 window.addEventListener('touchstart', _markArtUserScroll, { passive: true, capture: true });
 window.addEventListener('wheel', _markArtUserScroll, { passive: true, capture: true });
 window.addEventListener('pointerdown', _markArtUserScroll, { passive: true, capture: true });
-window.addEventListener('scroll', () => {
+const _onWinScroll = () => {
   const mode = ROOT.getAttribute('data-kcs-app');
   if (mode === 'art') {
     const y = window.scrollY || document.documentElement.scrollTop || 0;
@@ -9021,7 +9072,9 @@ window.addEventListener('scroll', () => {
       syncArtEdgeBg();
       return;
     }
-    syncArtEdgeBg();
+    if (!_artEdgeRaf) {
+      _artEdgeRaf = requestAnimationFrame(() => { _artEdgeRaf = 0; syncArtEdgeBg(); });
+    }
     return;
   }
   if (mode !== 'list') return;
@@ -9032,7 +9085,14 @@ window.addEventListener('scroll', () => {
     const maxY = Math.max(0, (document.documentElement.scrollHeight || 0) - (window.innerHeight || 0));
     handleBoardScrollMetric(y, maxY);
   });
-}, { passive: true });
+};
+window.addEventListener('scroll', _onWinScroll, { passive: true });
+onCleanup(() => {
+  window.removeEventListener('touchstart', _markArtUserScroll, true);
+  window.removeEventListener('wheel', _markArtUserScroll, true);
+  window.removeEventListener('pointerdown', _markArtUserScroll, true);
+  window.removeEventListener('scroll', _onWinScroll);
+});
 const artRoot = document.createElement('div');
 artRoot.id = 'kcs-art-app';
 document.body.appendChild(artRoot);
@@ -9249,29 +9309,17 @@ document.body.appendChild(ptrEl);
   };
 
   const attach = sc => {
-    sc.addEventListener('touchstart', e => {
-      if (!alive() || locked || !e.touches || e.touches.length !== 1) return;
-      if ((sc.scrollTop || 0) > 1 || ((sc === appRoot || sc === artRoot) && (window.scrollY || 0) > 1)) return;
-      if (e.target && e.target.closest && e.target.closest(SKIP_SEL)) return;
-      if (lbEl.classList.contains('on') || amEl.classList.contains('on') || !sddEl.hidden) return;
-      activeEl = sc;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-      pulling = false;
-      pull = 0;
-    }, { passive: true });
-
-    sc.addEventListener('touchmove', e => {
+    const onMove = e => {
       if (!activeEl || activeEl !== sc || locked || !e.touches || e.touches.length !== 1) return;
       const dx = Math.abs(e.touches[0].clientX - startX);
       const dy = e.touches[0].clientY - startY;
       if (!pulling) {
-        if ((sc.scrollTop || 0) > 1 || ((sc === appRoot || sc === artRoot) && (window.scrollY || 0) > 1) || dy <= 0 || dx > 18) { activeEl = null; return; }
+        if ((sc.scrollTop || 0) > 1 || ((sc === appRoot || sc === artRoot) && (window.scrollY || 0) > 1) || dy <= 0 || dx > 18) { detachMove(); activeEl = null; return; }
         if (dy < 10) return;
         pulling = true;
         ptrEl.classList.remove('anim', 'loading');
       }
-      if (dy <= 0) { resetPtr(); return; }
+      if (dy <= 0) { detachMove(); resetPtr(); return; }
       e.preventDefault();
       pull = Math.min(112, (dy - 10) * 0.55);
       const ratio = Math.min(1, pull / THRESH);
@@ -9282,9 +9330,25 @@ document.body.appendChild(ptrEl);
       const ready = pull >= THRESH;
       ptrEl.classList.toggle('ready', ready);
       if (txt) txt.textContent = ready ? '놓으면 새로고침' : '당겨서 새로고침';
-    }, { passive: false });
+    };
+    const detachMove = () => {
+      sc.removeEventListener('touchmove', onMove, false);
+    };
+    sc.addEventListener('touchstart', e => {
+      if (!alive() || locked || !e.touches || e.touches.length !== 1) return;
+      if ((sc.scrollTop || 0) > 1 || ((sc === appRoot || sc === artRoot) && (window.scrollY || 0) > 1)) return;
+      if (e.target && e.target.closest && e.target.closest(SKIP_SEL)) return;
+      if (lbEl.classList.contains('on') || amEl.classList.contains('on') || !sddEl.hidden) return;
+      activeEl = sc;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      pulling = false;
+      pull = 0;
+      sc.addEventListener('touchmove', onMove, { passive: false });
+    }, { passive: true });
 
     const finish = () => {
+      detachMove();
       if (!activeEl || activeEl !== sc || locked) return;
       if (pulling && pull >= THRESH) {
         locked = true;
@@ -9301,7 +9365,7 @@ document.body.appendChild(ptrEl);
       }
     };
     sc.addEventListener('touchend', finish, { passive: true });
-    sc.addEventListener('touchcancel', resetPtr, { passive: true });
+    sc.addEventListener('touchcancel', () => { detachMove(); resetPtr(); }, { passive: true });
   };
   attach(appRoot);
   attach(artRoot);
@@ -10097,7 +10161,7 @@ function amScrapeProfFromDoc(doc) {
       mainTxt = (clone.textContent || '').replace(/\s+/g, ' ');
     }
   } catch (e) {}
-  const bodyTxt = mainTxt || (doc.body.innerText || doc.body.textContent || '').replace(/\s+/g, ' ').slice(0, 900);
+  const bodyTxt = mainTxt || (doc.body.textContent || '').replace(/\s+/g, ' ').slice(0, 900);
   pickFromText(bodyTxt, true);
   if (out.art !== undefined) out.artExact = true;
   /* 3) SSR / 인라인 상태 JSON 보완 파싱 (명시적 가입일·통계 키만 허용 — 타인/카페 매니저 등급 오매칭 차단) */
@@ -10205,13 +10269,6 @@ function tsToYM(ts) {
   const d = new Date(ts);
   if (isNaN(d.getTime())) return 0;
   return d.getFullYear() * 100 + (d.getMonth() + 1);
-}
-function pickEarlierJoinLabel(a, b) {
-  if (!a) return b || '';
-  if (!b) return a;
-  const ya = joinLabelToYM(a), yb = joinLabelToYM(b);
-  if (ya && yb) return ya <= yb ? a : b;
-  return a;
 }
 function amNoteEarliestPostTs(mk, nick, items) {
   if (!Array.isArray(items) || !items.length) return;
@@ -12974,12 +13031,18 @@ function sddFmtDate(ms) {
   const d = new Date(ms);
   return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate());
 }
+let _sddHlKw = '', _sddHlRe = null;
 function sddHighlight(text, kw) {
   const s = String(text || '');
-  const toks = String(kw || '').trim().split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length);
-  if (!toks.length) return esc(s);
-  const re = new RegExp('(' + toks.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
-  const parts = s.split(re);
+  const k = String(kw || '').trim();
+  if (!k) return esc(s);
+  if (k !== _sddHlKw) {
+    _sddHlKw = k;
+    const toks = k.split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length);
+    _sddHlRe = toks.length ? new RegExp('(' + toks.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi') : null;
+  }
+  if (!_sddHlRe) return esc(s);
+  const parts = s.split(_sddHlRe);
   return parts.map((p, i) => i % 2 === 1 ? `<mark>${esc(p)}</mark>` : esc(p)).join('');
 }
 function sddExtractSnippet(raw, kw) {
@@ -13308,7 +13371,7 @@ async function openSearchDropdown(q, inputId, forceFresh) {
       SDD.hasMore = list.length >= 10;
     }
     SDD.loading = false;
-    SDD_CACHE.set(cacheKey, { ts: Date.now(), items: list, nextPage: SDD.nextPage, hasMore: SDD.hasMore, shown: SDD.shown, scrollTop: 0 });
+    lruSet(SDD_CACHE, cacheKey, { ts: Date.now(), items: list, nextPage: SDD.nextPage, hasMore: SDD.hasMore, shown: SDD.shown, scrollTop: 0 }, 30);
     renderSearchDropdown(0);
     enrichSddSnippets(list.slice(0, SDD.shown), seq, kw);
   } catch (e) {
@@ -14336,11 +14399,13 @@ async function loadWriterStats(artId, nick, memberKey, hintJoin) {
         if (parsed.join && parsed.joinExact && !meta.join) { meta.join = parsed.join; meta.joinExact = true; }
       } catch (e) {}
     }
-    /* 직접 API에서 정확한 가입일 또는 공식 프로필 작성글 수를 못 얻었으면 백그라운드 프로필 브리지로 즉시 보정 */
+    /* 직접 API에서 정확한 가입일/작성글 수를 못 얻었으면 게시글 렌더링 완료 후(지연 실행 B안) 백그라운드 브리지로 보정 */
     const needJoinBridge = !joinExact && !(meta.join && fmtJoinYM(meta.join));
     const needArtBridge = !artExact && !meta.artExact;
     if ((needJoinBridge || needArtBridge) && ART.id === artId && !AM.open) {
-      amEnsureBridge(memberKey, nick, { bgOnly: true });
+      setTimeout(() => {
+        if (alive() && ART.id === artId && !AM.open) amEnsureBridge(memberKey, nick, { bgOnly: true });
+      }, 1800);
     }
     return meta;
   })();
@@ -14417,12 +14482,15 @@ async function loadWriterStats(artId, nick, memberKey, hintJoin) {
   }
   const stat = { t: Date.now(), count, artExact, joinLabel, joinExact, joinFinal, memberKey: memberKey || '' };
   WRITER_CACHE[cKey] = stat;
+  capObjCache(WRITER_CACHE, 200);
   if (ART.id === artId) {
     ART.wStat = stat;
     ART.wStatBusy = false;
     renderArtApp(false);
     if ((!joinFinal || !artExact) && memberKey && !AM.open) {
-      amEnsureBridge(memberKey, nick, { bgOnly: true });
+      setTimeout(() => {
+        if (alive() && ART.id === artId && !AM.open) amEnsureBridge(memberKey, nick, { bgOnly: true });
+      }, 1800);
     }
   }
   if (AM.open && ((memberKey && AM.memberKey === memberKey) || (nick && AM.nick === nick))) {
@@ -17098,15 +17166,13 @@ function setSlot(el, html) {
 }
 function ensureArtPanelDock() {
   if (!curArtId()) return;
-  panel.hidden = false;
-  panel.style.display = '';
-  panel.style.visibility = '';
-  panel.style.opacity = '';
+  if (panel.hidden) panel.hidden = false;
+  if (panel.style.display) panel.style.display = '';
+  if (panel.style.visibility) panel.style.visibility = '';
+  if (panel.style.opacity) panel.style.opacity = '';
   if (st.u.appUI && artRoot.isConnected) {
-    const sideEl = artRoot.querySelector('.kaa-side');
     const dock = artRoot.querySelector('#kaa-panel-dock');
-    const sideVis = !!(sideEl && dock && window.getComputedStyle(sideEl).display !== 'none');
-    if (sideVis) {
+    if (dock) {
       if (panel.parentElement !== dock) { dock.appendChild(panel); panel._h = ''; }
       return;
     }
@@ -17118,16 +17184,14 @@ function ensureArtPanelDock() {
 }
 function ensureBoardPanelDock() {
   if (!st.u.appUI || !appRoot.isConnected) return false;
-  panel.hidden = false;
-  panel.style.display = '';
-  panel.style.visibility = '';
-  panel.style.opacity = '';
-  const sideEl = appRoot.querySelector('.ka-side');
+  if (panel.hidden) panel.hidden = false;
+  if (panel.style.display) panel.style.display = '';
+  if (panel.style.visibility) panel.style.visibility = '';
+  if (panel.style.opacity) panel.style.opacity = '';
   const pcDock = appRoot.querySelector('#ka-panel-dock');
   const mobDock = appRoot.querySelector('#ka-msum-slot');
-  const sideVis = !!(sideEl && pcDock && window.getComputedStyle(sideEl).display !== 'none');
-  const wantPc = sideVis || (window.matchMedia ? !window.matchMedia('(max-width: 860px)').matches : (!MOBILE && window.innerWidth > 860));
-  const dock = (wantPc && sideVis) ? pcDock : mobDock;
+  const wantPc = window.matchMedia ? !window.matchMedia('(max-width: 860px)').matches : (!MOBILE && window.innerWidth > 860);
+  const dock = (wantPc && pcDock) ? pcDock : mobDock;
   let moved = false;
   if (dock) {
     if (panel.parentElement !== dock) { dock.appendChild(panel); panel._h = ''; forceRender = true; moved = true; }
@@ -17410,20 +17474,29 @@ function renderArtApp(force) {
   if (force || !typingCmt) {
     const pcSlot = artRoot.querySelector('#kaa-pc-cmt-slot');
     const mobSlot = artRoot.querySelector('#kaa-mob-cmt-slot');
-    const nextTarget = findNextArtTarget(aid);
-    const nextArtUrl = nextTarget
-      ? (MOBILE ? `https://m.cafe.naver.com/ca-fe/web/cafes/${CAFE}/articles/${nextTarget.id}` : `https://cafe.naver.com/f-e/cafes/${CAFE}/articles/${nextTarget.id}`)
-      : '';
     const nextNavHTML = `<div class="kaa-next-bar"><button type="button" class="kaa-next-btn close-tab" data-kaa="close-art-tab" data-fallback="${esc(listUrl)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex:none" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>답변 창 닫기</span></button></div>`;
     const showCmtAlarm = (!MOBILE || ART.cmtAlarmAvail);
     const cmtAlarmOn = !!ART.cmtAlarm;
     const cmtAlarmBtnHTML = showCmtAlarm
-      ? `<button type="button" class="kaa-cmt-alarm${cmtAlarmOn ? ' is-on' : ''}" id="kaa-cmt-alarm-btn" data-kaa="toggle-cmt-alarm"${ART.cmtAlarmBusy ? ' disabled' : ''} title="${cmtAlarmOn ? '댓글 알림 켜짐' : '댓글 알림 꺼짐'}" aria-label="${cmtAlarmOn ? '댓글 알림 켜짐' : '댓글 알림 꺼짐'}" aria-pressed="${cmtAlarmOn ? 'true' : 'false'}">${cmtAlarmOn ? IC_CMT_BELL_ON : IC_CMT_BELL_OFF}</button>`
+      ? `<button type="button" class="kaa-cmt-alarm${cmtAlarmOn ? ' is-on' : ''}" id="kaa-cmt-alarm-btn" data-kaa="toggle-cmt-alarm" title="${cmtAlarmOn ? '댓글 알림 켜짐' : '댓글 알림 꺼짐'}" aria-label="${cmtAlarmOn ? '댓글 알림 켜짐' : '댓글 알림 꺼짐'}" aria-pressed="${cmtAlarmOn ? 'true' : 'false'}">${cmtAlarmOn ? IC_CMT_BELL_ON : IC_CMT_BELL_OFF}</button>`
       : '';
     const useSideCmt = sideVisible;
-    const pcHTML = (ART.data && useSideCmt) ? `<div class="kaa-side-cmt"><div class="kaa-cmt-h"><b>댓글 ${ART.comments.length}</b>${cmtAlarmBtnHTML}</div>${cmtsHTML}${cmtWriterHTML}</div>${nextNavHTML}` : '';
+    let ch1 = false;
+    if (ART.data && useSideCmt && pcSlot) {
+      if (!pcSlot._splitInit) {
+        pcSlot._splitInit = true;
+        pcSlot.innerHTML = `<div class="kaa-side-cmt"><div id="kaa-cmt-head-slot"></div><div id="kaa-cmt-list-slot"></div><div id="kaa-cmt-writer-slot"></div></div><div id="kaa-next-nav-slot"></div>`;
+      }
+      const chH = setSlot(pcSlot.querySelector('#kaa-cmt-head-slot'), `<div class="kaa-cmt-h"><b>댓글 ${ART.comments.length}</b>${cmtAlarmBtnHTML}</div>`);
+      const chL = setSlot(pcSlot.querySelector('#kaa-cmt-list-slot'), cmtsHTML);
+      const chW = setSlot(pcSlot.querySelector('#kaa-cmt-writer-slot'), cmtWriterHTML);
+      setSlot(pcSlot.querySelector('#kaa-next-nav-slot'), nextNavHTML);
+      ch1 = chH || chL || chW;
+    } else if (pcSlot) {
+      pcSlot._splitInit = false;
+      ch1 = setSlot(pcSlot, '');
+    }
     const mobHTML = (ART.data && !useSideCmt) ? `<div class="kaa-card" style="margin-top:12px;padding:18px 16px"><div class="kaa-cmt-h"><b>댓글 ${ART.comments.length}</b><div class="kaa-cmt-hr"><span>AI 답변 [댓글창 넣기] 자동 입력</span>${cmtAlarmBtnHTML}</div></div>${cmtsHTML}${cmtWriterHTML}</div>${nextNavHTML}` : '';
-    const ch1 = setSlot(pcSlot, pcHTML);
     const ch2 = setSlot(mobSlot, mobHTML);
     if (ch1 || ch2) {
       autoGrowTa(document.getElementById('kcs-art-cmt'));
@@ -18682,10 +18755,9 @@ function renderHourlySvg(avgHours, maxHrVal, peakHr, selHr, scopeLabel, dayCount
   ).join('');
   const baseLine = `<line x1="0" y1="${baseY}" x2="${W}" y2="${baseY}" class="ka-ct-base" stroke="#dde1e6" stroke-width="1"/>`;
 
-  /* 구간별 면적 & 선분: 이번 달 정산액 그래프처럼 상단부만 부드럽게 퍼지는 수직 그라데이션 */
-  const _ctGid = (typeof window._kcsCtGradSeq === 'number' ? ++window._kcsCtGradSeq : (window._kcsCtGradSeq = 1));
-  const _ctGradA = `kcsCtGradA_${_ctGid}`;
-  const _ctGradQ = `kcsCtGradQ_${_ctGid}`;
+  /* 고정 슬롯 ID로 SVG <defs> 재생성 및 setSlot 캐시 미스 방지 */
+  const _ctGradA = 'kcsCtGradA_shared';
+  const _ctGradQ = 'kcsCtGradQ_shared';
   const _ctMinY = Math.min(baseY - 10, ...pts.map(p => p.y));
   const _ctDefs = `<defs>` +
     `<linearGradient id="${_ctGradA}" gradientUnits="userSpaceOnUse" x1="0" y1="${_ctMinY.toFixed(1)}" x2="0" y2="${baseY}"><stop offset="0%" stop-color="#3182f6" stop-opacity="0.22"/><stop offset="55%" stop-color="#3182f6" stop-opacity="0.05"/><stop offset="100%" stop-color="#3182f6" stop-opacity="0"/></linearGradient>` +
@@ -20588,7 +20660,7 @@ function buildSettlementPaceGraphHTML(curWonNum, lastWon, mon, base, u) {
   const msgHTML = isUp
     ? `저번 달보다 <b>+${diff.toLocaleString('ko-KR')}원</b> 더 쌓였어요`
     : `저번 달 정산액까지 <b class="neg">${Math.abs(diff).toLocaleString('ko-KR')}원</b> 남았어요`;
-  const gradId = 'kcsGbFillGrad_' + (++_gbGradSeq);
+  const gradId = 'kcsGbFillGrad_shared';
   const todaySummary = liveToday !== null ? ` · 오늘 ${liveToday}개` : '';
   const trendSummary = showTrend ? ` · 추세 예상 ${projWon.toLocaleString('ko-KR')}원` : '';
   const tip = `이번 달 ${curWonNum.toLocaleString('ko-KR')}원 / 저번 달 ${lastWon.toLocaleString('ko-KR')}원${trendSummary}${todaySummary}`;
@@ -20840,14 +20912,19 @@ function run() {
   const initQ = new URLSearchParams(location.search).get('kcsq');
   if (initQ && !APP.initQDone) { APP.initQDone = true; runAppSearch(initQ); if (!PEND_STATE.ready && !PEND_STATE.busy) settleInitialPending(); }
   else if (!APP.pageList.length && !APP.loading && !APP.searchMode) loadAppPage(APP.page, false);
-  const stats = renderAppBoard() || { cnt: [0, 0, 0], tot: 0, cOK: 0 };
-  renderPanel(stats.cnt, stats.tot, stats.cOK);
+  renderAppBoard();
 }
 function scan() {
   if (!alive()) return;
   document.querySelectorAll('#kcs-panel').forEach(p => { if (p !== panel) p.remove(); }); /* 다른 사본이 남긴 패널 정리 */
   if (obs) obs.disconnect();
-  try { run(); } finally { if (obs) obs.observe(document.body, { childList: true, subtree: true }); }
+  try { run(); } finally {
+    if (obs && (!st.u.appUI || (!appRoot._shell && !artRoot._shell))) {
+      obs.observe(document.body, { childList: true, subtree: true });
+    } else if (obs) {
+      obs.observe(document.body, { childList: true, subtree: false });
+    }
+  }
 }
 function schedule() { clearTimeout(tm); tm = setTimeout(scan, 250); }
 
@@ -21502,7 +21579,7 @@ document.addEventListener('click', e => {
       const ok = insertDraftToComment(cleanTxt);
       if (ok) {
         AI.inserted = true; renderSimPanel();
-        setTimeout(() => { AI.inserted = false; if (curArtId()) renderSimPanel(); }, 1800);
+        setTimeout(() => { AI.inserted = false; if (curArtId()) renderSimPanel(); }, 4000);
       } else {
         copyText(cleanTxt);
         alert('현재 화면에서 댓글 입력창을 찾지 못해 클립보드에 복사했습니다. 댓글창에 붙여넣기해 주시기 바랍니다.');
@@ -21634,15 +21711,15 @@ document.addEventListener('input', e => {
   }
   else if (t.id === 'ka-mfilter' || t.id === 'ka-mmfilter') {
     APP.menuFilter = t.value;
-    const listEl = appRoot.querySelector('.ka-mlist-nav');
-    if (listEl) {
+    const lists = appRoot.querySelectorAll('.ka-mlist-nav');
+    if (lists.length) {
       const q = t.value.trim().toLowerCase();
       const fl = APP.menus.filter(m => q ? (!m.isGroup && m.title.toLowerCase().includes(q)) : true);
       const html = fl.length
         ? fl.map(m => m.isGroup ? `<div class="ka-mgrp">${esc(m.title)}</div>` : `<a class="ka-mitem${m.isActive ? ' on' : ''}" href="${esc(m.href)}"><span class="ka-mitem-t">${esc(m.title)}</span>${m.hasNew ? '<i class="ka-mnew"></i>' : ''}</a>`).join('')
         : '<div style="padding:12px 4px;text-align:center;font-size:12px;color:#8b95a1">일치하는 게시판이 없습니다.</div>';
       SLOT_KEYS.menus = `${APP.menus.length}|${q}`;
-      setSlot(listEl, html);
+      lists.forEach(listEl => setSlot(listEl, html));
     }
   }
 }, true);
@@ -21875,7 +21952,7 @@ try {
 window.addEventListener('popstate', () => setTimeout(onRouteChange, 0));
 
 guardIv = setInterval(() => {
-  if (!alive()) return;
+  if (!alive() || document.hidden) return;
   if (location.href !== lastHref) { onRouteChange(); return; }
   ensurePretendardFont();
   if (!style.isConnected && document.head) document.head.appendChild(style);
@@ -21925,7 +22002,7 @@ guardIv = setInterval(() => {
   }
   if (on && st.u.appUI && !APP.menus.length) { extractNativeSidebar(); if (APP.menus.length) renderAppBoard(); }
   if (on && st.u.appUI && !APP.profRetryDone && (!st.u.myProf || st.u.myProf.visit === undefined || st.u.myProf.like === undefined) && (REQS.length > 0 || (st.u.src && st.u.src.url))) { APP.profRetryDone = true; loadMyProfile(); }
-}, 1800);
+}, 4000);
 sddEl.addEventListener('scroll', e => {
   const sc = e.target;
   if (!sc || !sc.classList || !sc.classList.contains('ka-sdd-cards')) return;
