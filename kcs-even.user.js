@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.8.7
+// @version      2.8.8
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -21,6 +21,8 @@
 // @connect      raw.githubusercontent.com
 // @connect      generativelanguage.googleapis.com
 // @connect      pstatic.net
+// @connect      cdnjs.cloudflare.com
+// @connect      cdn.jsdelivr.net
 // @updateURL    https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js
 // @downloadURL  https://raw.githubusercontent.com/chohwichan5511-wq/kcs-even/main/kcs-even.user.js
 // @run-at       document-start
@@ -113,7 +115,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.7';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.8';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -1883,7 +1885,7 @@ async function indexExtraPdfFiles(fileList) {
       AI.pdfProg = `[${fi + 1}/${files.length}] ${file.name} 읽는 중...`;
       renderCurrentPanel();
       const buf = await file.arrayBuffer();
-      const doc = await lib.getDocument({ data: new Uint8Array(buf), useWorkerFetch: false, isEvalSupported: false }).promise;
+      const doc = await openPdfDoc(lib, new Uint8Array(buf));
       try {
         const total = doc.numPages;
         const pages = [];
@@ -1946,28 +1948,96 @@ async function clearPdfIndex() {
   renderCurrentPanel();
 }
 
-/* pdf.js 로더 (@require 우선, 미지원 환경 시 특권 eval 대신 비특권 <script> 태그로 안전 로드) */
+/* pdf.js 로더 (iOS/iPadOS Userscripts·Stay 샌드박스 호환: GM_xmlhttpRequest UMD 로드 우선 + <script> 폴백) */
+let _kcsPdfJsLib = null;
+function _pickPdfJsGlobal() {
+  const pw = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : null;
+  const g = (typeof globalThis !== 'undefined' && globalThis) ? globalThis : null;
+  const cands = [
+    _kcsPdfJsLib,
+    (typeof pdfjsLib !== 'undefined' ? pdfjsLib : null),
+    window.pdfjsLib,
+    window['pdfjs-dist/build/pdf'],
+    g && g.pdfjsLib,
+    g && g['pdfjs-dist/build/pdf'],
+    pw && pw.pdfjsLib,
+    pw && pw['pdfjs-dist/build/pdf']
+  ];
+  for (const c of cands) {
+    if (c && typeof c.getDocument === 'function') {
+      _kcsPdfJsLib = c;
+      return c;
+    }
+  }
+  return null;
+}
 async function ensurePdfJs() {
-  if (typeof pdfjsLib !== 'undefined' && pdfjsLib.getDocument) return pdfjsLib;
-  const pw = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
-  if (window.pdfjsLib && window.pdfjsLib.getDocument) return window.pdfjsLib;
-  if (pw && pw.pdfjsLib && pw.pdfjsLib.getDocument) return pw.pdfjsLib;
-  const CDN_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  const cached = _pickPdfJsGlobal();
+  if (cached) return cached;
+  const CDNS = [
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/'
+  ];
+  const setupWorker = (lib, base) => {
+    try {
+      if (lib && lib.GlobalWorkerOptions && !MOBILE) {
+        lib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+      }
+    } catch (e) {}
+  };
+  /* 1) GM_xmlhttpRequest로 샌드박스 내부에 직접 로드 (iOS/iPadOS CSP·격리 월드 완전 우회) */
+  if (typeof req === 'function') {
+    for (const base of CDNS) {
+      try {
+        const res = await req('GET', base + 'pdf.min.js', undefined, { Accept: '*/*' });
+        if (res && res.status >= 200 && res.status < 300 && res.text && res.text.length > 50000) {
+          const fakeMod = { exports: {} };
+          const fn = new Function('module', 'exports', 'define', res.text);
+          fn(fakeMod, fakeMod.exports, undefined);
+          const lib = (fakeMod.exports && typeof fakeMod.exports.getDocument === 'function' && fakeMod.exports)
+            || (fakeMod.exports && fakeMod.exports.default && typeof fakeMod.exports.default.getDocument === 'function' && fakeMod.exports.default)
+            || _pickPdfJsGlobal();
+          if (lib && typeof lib.getDocument === 'function') {
+            _kcsPdfJsLib = lib;
+            setupWorker(lib, base);
+            return lib;
+          }
+        }
+      } catch (e) {}
+    }
+  }
+  /* 2) 폴백: 비특권 <script> 태그 로드 (crossOrigin 생략 + 전역 노출 대기) */
   const loadTag = url => new Promise((ok, no) => {
     const s = document.createElement('script');
     s.src = url;
-    s.crossOrigin = 'anonymous';
     s.async = true;
     s.onload = () => ok();
     s.onerror = () => no(new Error('PDF 엔진을 불러오지 못했습니다.'));
     (document.head || document.documentElement).appendChild(s);
   });
-  await loadTag(CDN_BASE + 'pdf.min.js');
-  const lib = (typeof pdfjsLib !== 'undefined' && pdfjsLib) || window.pdfjsLib || (pw && pw.pdfjsLib);
-  if (lib && lib.GlobalWorkerOptions) {
-    lib.GlobalWorkerOptions.workerSrc = CDN_BASE + 'pdf.worker.min.js';
+  for (const base of CDNS) {
+    try {
+      await loadTag(base + 'pdf.min.js');
+      for (let i = 0; i < 8; i++) {
+        const lib = _pickPdfJsGlobal();
+        if (lib) { setupWorker(lib, base); return lib; }
+        await sleep(50);
+      }
+    } catch (e) {}
   }
-  return lib;
+  return null;
+}
+async function openPdfDoc(lib, data) {
+  const opts = { data, useWorkerFetch: false, isEvalSupported: false };
+  if (MOBILE) opts.disableWorker = true;
+  try {
+    return await lib.getDocument(opts).promise;
+  } catch (e) {
+    if (!opts.disableWorker) {
+      return await lib.getDocument(Object.assign({}, opts, { disableWorker: true })).promise;
+    }
+    throw e;
+  }
 }
 
 async function indexPdfFile(file) {
@@ -1978,7 +2048,7 @@ async function indexPdfFile(file) {
     const lib = await ensurePdfJs();
     if (!lib || !lib.getDocument) throw new Error('PDF 분석 엔진을 초기화하지 못했습니다.');
     const buf = await file.arrayBuffer();
-    const doc = await lib.getDocument({ data: new Uint8Array(buf), useWorkerFetch: false, isEvalSupported: false }).promise;
+    const doc = await openPdfDoc(lib, new Uint8Array(buf));
     try {
       const total = doc.numPages;
       const pages = [];
@@ -6468,13 +6538,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6514,7 +6584,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6650,7 +6720,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.7';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.8';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6699,7 +6769,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6715,7 +6785,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6727,7 +6797,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
