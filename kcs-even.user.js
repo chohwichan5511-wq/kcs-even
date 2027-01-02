@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.8.11
+// @version      2.8.12
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공해요.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -115,7 +115,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.11';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.12';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -5755,66 +5755,85 @@ function renderAiCfgHTML() {
   const hasSavedKey = !!(AI_CFG.apiKey && AI_CFG.apiKey.trim());
   const keyPh = hasSavedKey ? '저장된 키 있음 (변경 시 새 키 입력)' : 'AIza...';
   return `<div class="kcs-ai-cfg">
-    <label class="kcs-ai-lb">Gemini API 키 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">무료 발급 ↗</a>${hasSavedKey ? ' <button type="button" class="kcs-ai-lb-btn" data-act="ai-key-clear">키 삭제</button>' : ''}
-      <input id="kcs-ai-key" class="kcs-id" type="password" autocomplete="off" placeholder="${esc(keyPh)}" value="">
-    </label>
-    <div class="kcs-ai-lb" style="margin-bottom:4px">기능별 AI 모델${mdlCntTxt} <button type="button" class="kcs-ai-lb-btn" data-act="ai-models-refresh"${AI.modelsBusy ? ' disabled' : ''}>${AI.modelsBusy ? '불러오는 중…' : '전체 모델 불러오기 ↻'}</button></div>
-    <div class="kcs-ai-mdl-grid">
-      <label class="kcs-ai-lb">AI 질문 요약
-        <select id="kcs-ai-model-sum" class="kcs-id">${mdlOptsSum}</select>
-      </label>
-      <label class="kcs-ai-lb">AI 유사질문 찾기
-        <select id="kcs-ai-model-sim" class="kcs-id">${mdlOptsSim}</select>
-      </label>
-      <label class="kcs-ai-lb">AI 답변 생성
-        <select id="kcs-ai-model" class="kcs-id">${mdlOptsAns}</select>
-      </label>
-      <label class="kcs-ai-lb">AI 댓글 검수
-        <select id="kcs-ai-model-rev" class="kcs-id">${mdlOptsRev}</select>
-      </label>
+    <div class="kcs-ai-grp">
+      <div class="kcs-ai-grp-h">연결 · 모델</div>
+      <div class="kcs-ai-lb-row">
+        <span>Gemini API 키</span>
+        <span class="kcs-ai-lb-acts">${hasSavedKey ? '<button type="button" class="kcs-ai-lb-btn" data-act="ai-key-clear">키 삭제</button>' : ''}<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">무료 발급 ↗</a></span>
+      </div>
+      <input id="kcs-ai-key" class="kcs-id" style="margin-top:0" type="password" autocomplete="off" placeholder="${esc(keyPh)}" value="">
+      <div class="kcs-ai-lb-row" style="margin-top:4px">
+        <span>기능별 AI 모델${mdlCntTxt}</span>
+        <button type="button" class="kcs-ai-lb-btn" data-act="ai-models-refresh"${AI.modelsBusy ? ' disabled' : ''}>${AI.modelsBusy ? '불러오는 중…' : '전체 모델 불러오기 ↻'}</button>
+      </div>
+      <div class="kcs-ai-mdl-grid" style="margin-bottom:0">
+        <label class="kcs-ai-lb">AI 질문 요약
+          <select id="kcs-ai-model-sum" class="kcs-id">${mdlOptsSum}</select>
+        </label>
+        <label class="kcs-ai-lb">AI 유사질문 찾기
+          <select id="kcs-ai-model-sim" class="kcs-id">${mdlOptsSim}</select>
+        </label>
+        <label class="kcs-ai-lb">AI 답변 생성
+          <select id="kcs-ai-model" class="kcs-id">${mdlOptsAns}</select>
+        </label>
+        <label class="kcs-ai-lb">AI 댓글 검수
+          <select id="kcs-ai-model-rev" class="kcs-id">${mdlOptsRev}</select>
+        </label>
+      </div>
+      ${AI.modelsMsg ? `<div class="kcs-st">${esc(AI.modelsMsg)}</div>` : ''}
     </div>
-    ${AI.modelsMsg ? `<div class="kcs-st" style="margin:-3px 0 7px">${esc(AI.modelsMsg)}</div>` : ''}
-    <div class="kcs-ai-checks">
-      <label><input type="checkbox" data-ai-opt="aiSearch"${AI_CFG.aiSearch ? ' checked' : ''}> 유사 질문 검색에 AI 사용</label>
-      <label><input type="checkbox" data-ai-opt="useImages"${AI_CFG.useImages ? ' checked' : ''}> 첨부 사진(문제·답안) 함께 분석</label>
-      <label><input type="checkbox" data-ai-opt="useSimComments"${AI_CFG.useSimComments ? ' checked' : ''}> 유사 질문의 기존 답변 최우선 참고</label>
-      <label><input type="checkbox" data-ai-opt="autoAnswer"${AI_CFG.autoAnswer ? ' checked' : ''}> 게시글 열면 자동으로 초안 생성</label>
+
+    <div class="kcs-ai-grp">
+      <div class="kcs-ai-grp-h">답변 · 동작</div>
+      <div class="kcs-ai-checks" style="margin:0">
+        <label><input type="checkbox" data-ai-opt="aiSearch"${AI_CFG.aiSearch ? ' checked' : ''}> 유사 질문 검색에 AI 사용</label>
+        <label><input type="checkbox" data-ai-opt="useImages"${AI_CFG.useImages ? ' checked' : ''}> 첨부 사진(문제·답안) 함께 분석</label>
+        <label><input type="checkbox" data-ai-opt="useSimComments"${AI_CFG.useSimComments ? ' checked' : ''}> 유사 질문의 기존 답변 최우선 참고</label>
+        <label><input type="checkbox" data-ai-opt="autoAnswer"${AI_CFG.autoAnswer ? ' checked' : ''}> 게시글 열면 자동으로 초안 생성</label>
+      </div>
+      <div class="kcs-ai-lb-row" style="margin-top:4px">
+        <span>마무리(재질문 안내) 멘트</span>
+        <button type="button" class="kcs-ai-lb-btn" data-act="ai-ment-reset">기본값 복원</button>
+      </div>
+      <textarea id="kcs-ai-ment" class="kcs-id" rows="2" style="margin-top:0;resize:vertical;min-height:48px;line-height:1.45" placeholder="${esc(MENT)}">${esc(AI_CFG.mentText || '')}</textarea>
+      <div class="kcs-row" style="margin-top:2px"><button type="button" class="kcs-btn pri" style="width:100%" data-act="ai-cfg-save">설정 저장</button></div>
+      ${AI.cfgMsg ? `<div class="kcs-st">${esc(AI.cfgMsg)}</div>` : ''}
     </div>
-    <label class="kcs-ai-lb" style="margin-top:8px">마무리(재질문 안내) 멘트 <button type="button" class="kcs-ai-lb-btn" data-act="ai-ment-reset">기본값 복원</button>
-      <textarea id="kcs-ai-ment" class="kcs-id" rows="2" style="resize:vertical;min-height:48px;line-height:1.45" placeholder="${esc(MENT)}">${esc(AI_CFG.mentText || '')}</textarea>
-    </label>
-    <div class="kcs-row"><button type="button" class="kcs-btn pri" data-act="ai-cfg-save">설정 저장</button></div>
-    ${AI.cfgMsg ? `<div class="kcs-st" style="margin-top:5px">${esc(AI.cfgMsg)}</div>` : ''}
-    <div class="kcs-ai-pdfbox">
-      <div class="kcs-ai-exhead">
-        <span>참고 교재 (${totalBookCnt}권)</span>
+
+    <div class="kcs-ai-grp">
+      <div class="kcs-ai-lb-row">
+        <span class="kcs-ai-grp-h">참고 교재 (${totalBookCnt}권)</span>
         <button type="button" class="kcs-ai-lb-btn" data-act="${AI.pdfMeta ? 'ai-pdf-extra-pick' : 'ai-pdf-pick'}"${AI.pdfBusy ? ' disabled' : ''}>+ 교재 추가 (PDF)</button>
       </div>
       ${AI.pdfProg ? `<div class="kcs-ai-prog">${esc(AI.pdfProg)}</div>` : ''}
       ${booksHtml}
-      <div class="kcs-row" style="margin-top:7px;gap:6px">
+      <div class="kcs-row" style="margin-top:0;gap:6px">
         ${AI.pdfMeta ? '<button type="button" class="kcs-btn" data-act="ai-pdf-export">JSON 백업</button>' : ''}
         <button type="button" class="kcs-btn" data-act="ai-pdf-import"${AI.pdfBusy ? ' disabled' : ''}>JSON 불러오기</button>
       </div>
-      ${AI.pdfMsg ? `<div class="kcs-st" style="margin-top:5px">${esc(AI.pdfMsg)}</div>` : ''}
+      ${AI.pdfMsg ? `<div class="kcs-st">${esc(AI.pdfMsg)}</div>` : ''}
     </div>
-    <div class="kcs-ai-pdfbox">
-      <div class="kcs-ai-lb" style="margin-bottom:4px">유사질문 DB 불러오기 한도 (현재 ${Object.keys(loadSimDB().map).length.toLocaleString('ko-KR')}건 저장됨)</div>
-      <div class="kcs-row" style="margin-top:4px;align-items:center;gap:6px">
-        <select id="kcs-sim-limit" class="kcs-id" style="flex:1;margin-top:0">${
-          [2500, 5000, 10000, 15000, 20000, 30000, 50000].map(v =>
-            `<option value="${v}"${getSimDbLimit() === v ? ' selected' : ''}>${v.toLocaleString('ko-KR')}건${v === 10000 ? ' (기본)' : ''}</option>`
-          ).join('')
-        }</select>
-        <button type="button" class="kcs-btn" data-act="sim-less" title="2,500건 줄이기"${getSimDbLimit() <= 2500 ? ' disabled' : ''}>−2,500</button>
-        <button type="button" class="kcs-btn" data-act="sim-more" title="2,500건 늘리기"${getSimDbLimit() >= 50000 ? ' disabled' : ''}>+2,500</button>
+
+    <div class="kcs-ai-grp">
+      <div class="kcs-ai-grp-h">데이터 · 캐시</div>
+      <div class="kcs-ai-subgrp">
+        <div class="kcs-ai-lb" style="margin-bottom:4px">유사질문 DB 불러오기 한도 (현재 ${Object.keys(loadSimDB().map).length.toLocaleString('ko-KR')}건 저장됨)</div>
+        <div class="kcs-row" style="margin-top:0;align-items:center;gap:6px">
+          <select id="kcs-sim-limit" class="kcs-id" style="flex:1;margin-top:0">${
+            [2500, 5000, 10000, 15000, 20000, 30000, 50000].map(v =>
+              `<option value="${v}"${getSimDbLimit() === v ? ' selected' : ''}>${v.toLocaleString('ko-KR')}건${v === 10000 ? ' (기본)' : ''}</option>`
+            ).join('')
+          }</select>
+          <button type="button" class="kcs-btn" data-act="sim-less" title="2,500건 줄이기"${getSimDbLimit() <= 2500 ? ' disabled' : ''}>−2,500</button>
+          <button type="button" class="kcs-btn" data-act="sim-more" title="2,500건 늘리기"${getSimDbLimit() >= 50000 ? ' disabled' : ''}>+2,500</button>
+        </div>
       </div>
-    </div>
-    <div class="kcs-ai-pdfbox">
-      <div class="kcs-ai-lb" style="margin-bottom:4px">AI 분석 결과 캐시 (로컬 최대 200건 · 동기화 최근 40건)</div>
-      <div class="kcs-row" style="margin-top:4px;align-items:center;justify-content:space-between">
-        <span class="kcs-st">현재 저장됨: <b>${Object.keys(loadAiCache()).length}건</b></span>
-        <button type="button" class="kcs-btn" data-act="ai-cache-clear">캐시 비우기</button>
+      <div class="kcs-ai-subgrp kcs-ai-subdiv">
+        <div class="kcs-ai-lb" style="margin-bottom:4px">AI 분석 결과 캐시 (로컬 최대 200건 · 동기화 최근 40건)</div>
+        <div class="kcs-row" style="margin-top:0;align-items:center;justify-content:space-between">
+          <span class="kcs-st">현재 저장됨: <b>${Object.keys(loadAiCache()).length}건</b></span>
+          <button type="button" class="kcs-btn" data-act="ai-cache-clear">캐시 비우기</button>
+        </div>
       </div>
     </div>
   </div>`;
@@ -6542,13 +6561,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6588,7 +6607,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6724,7 +6743,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.11';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.12';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6773,7 +6792,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6789,7 +6808,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6801,7 +6820,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.11';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7403,7 +7422,14 @@ input[type="date"].kcs-id{-webkit-appearance:none;appearance:none;min-height:30p
 .kcs-sim-pct.mid{background:#eaf2ff;color:#1b64da}
 .kcs-sim-pct.lo{background:#f0f6ff;color:#4a7fd4}
 #kcs-panel button.kcs-link-btn{border:0;background:transparent;color:#3182f6;font-size:11.5px;font-weight:600;padding:0;text-decoration:underline}
-.kcs-ai-cfg{background:transparent;border-radius:0;padding:2px 0 0;max-height:none;overflow:visible}
+.kcs-ai-cfg{background:transparent;border-radius:0;padding:2px 0 0;max-height:none;overflow:visible;display:flex;flex-direction:column;gap:10px}
+.kcs-ai-grp{background:rgba(15,23,42,.032);border-radius:14px;padding:11px 12px;display:flex;flex-direction:column;gap:7px}
+.kcs-ai-grp-h{font-size:12.5px;font-weight:700;color:#191f28;letter-spacing:-0.025em}
+.kcs-ai-lb-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:600;color:#4e5968}
+.kcs-ai-lb-acts{display:inline-flex;align-items:center;gap:10px;flex:none}
+.kcs-ai-lb-row a,.kcs-ai-lb-row .kcs-ai-lb-btn{float:none;color:#3182f6;font-weight:600;text-decoration:none;background:none;border:0;padding:0;font-size:11.5px;cursor:pointer;line-height:1.2;white-space:nowrap}
+.kcs-ai-subgrp{display:flex;flex-direction:column;gap:2px}
+.kcs-ai-subdiv{padding-top:8px;border-top:1px solid rgba(15,23,42,.06)}
 /* 3안: 헤더 비용 배지 + 상세 드로어 + 월간 예산 막대 그래프 */
 #kcs-panel button.kcs-cost-pill{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 7px;border:0;border-radius:999px;background:#eaf2ff;color:#1b64da;font-size:11px;font-weight:700;white-space:nowrap}
 #kcs-panel button.kcs-cost-pill:hover{background:#dbeafe}
@@ -21201,7 +21227,7 @@ function renderPanel(cnt, tot, cOK) {
     sBtn.classList.toggle('on', !!(inAppDock && moreOpen));
     sBtn.classList.toggle('synced', !!st.sync);
   }
-  const cfgTabsHTML = `<div class="ka-cfg-tabs"><button type="button" data-cfgtab="basic" class="${cfgTab === 'basic' ? 'on' : ''}">기본 설정</button><button type="button" data-cfgtab="ai" class="${cfgTab === 'ai' ? 'on' : ''}">AI 설정</button><button type="button" data-cfgtab="money" class="${cfgTab === 'money' ? 'on' : ''}">정산 설정</button></div>`;
+  const cfgTabsHTML = `<div class="ka-cfg-tabs"><button type="button" data-cfgtab="basic" class="${cfgTab === 'basic' ? 'on' : ''}">동기화 설정</button><button type="button" data-cfgtab="ai" class="${cfgTab === 'ai' ? 'on' : ''}">AI 설정</button><button type="button" data-cfgtab="money" class="${cfgTab === 'money' ? 'on' : ''}">정산 설정</button></div>`;
   let cfgBodyHTML = '';
   if (cfgTab === 'ai') {
     cfgBodyHTML = `<div class="ka-cfg-sec">${renderAiCfgHTML()}</div>`;
