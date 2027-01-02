@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.7.12
+// @version      2.7.13
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -113,7 +113,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.7.12';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.7.13';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -5908,8 +5908,9 @@ function renderSimPanel() {
 
   const spinning = AI.busy || SIM.busy || SIM.aiBusy || SIM.indexing || SIM.checkingBody;
   const uSum = getAiUsageSummary();
+  const costPctTxt = uSum.pct >= 10 ? uSum.pct.toFixed(0) : uSum.pct.toFixed(1);
   const costPill = (AI_CFG.apiKey || uSum.monCnt > 0)
-    ? `<button type="button" class="kcs-cost-pill${AI.costOpen ? ' on' : ''}" data-act="ai-cost-toggle" title="이번 달 AI 예상 비용 상세 보기">₩${uSum.monKrw.toLocaleString('ko-KR')} ${AI.costOpen ? '▴' : '▾'}</button>`
+    ? `<button type="button" class="kcs-cost-pill${AI.costOpen ? ' on' : ''}" data-act="ai-cost-toggle" title="AI 누적 사용량 상세 보기 (총 예산 대비 ${costPctTxt}%)">${costPctTxt}% ${AI.costOpen ? '▴' : '▾'}</button>`
     : '';
   const costDrawerHTML = (!SIM.fold && AI.costOpen && !AI.cfgOpen) ? renderAiCostDrawerHTML(uSum) : '';
   const html = `<div class="kcs-ph${SIM.fold ? ' folded' : ''}"><span class="kcs-title">${headerTitle}</span><span class="kcs-hb">${costPill}<button type="button" class="kcs-ib${AI.cfgOpen ? ' on' : ''}" data-act="ai-cfg-toggle" title="AI 및 기본서 PDF 설정" aria-label="AI 설정">${IC_GEAR}</button><button type="button" class="kcs-ib${spinning ? ' kcs-spin' : ''}" data-act="sim-refresh" title="다시 분석" aria-label="다시 분석"${SIM.busy || SIM.aiBusy || AI.busy ? ' disabled' : ''}>${IC_REFRESH}</button><button type="button" class="kcs-ib" data-act="sim-fold" title="${SIM.fold ? '펼치기' : '접기'}" aria-label="${SIM.fold ? '펼치기' : '접기'}">${SIM.fold ? IC_UP : IC_DOWN}</button></span></div>` +
@@ -6467,13 +6468,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.7.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6513,7 +6514,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.7.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6649,7 +6650,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.7.12';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.7.13';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6698,7 +6699,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6714,7 +6715,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6726,7 +6727,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
