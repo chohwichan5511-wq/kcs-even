@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.7.3
+// @version      2.7.4
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -113,7 +113,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.7.3';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.7.4';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6468,13 +6468,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.4';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.7.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.4';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6514,7 +6514,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.7.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.4';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6650,7 +6650,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.7.3';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.7.4';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6699,7 +6699,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.4';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6715,7 +6715,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.4';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6727,7 +6727,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.3';
+  const cur = normVerStr(SCRIPT_VER) || '2.7.4';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7904,11 +7904,17 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
   #kcs-app .ka-sync-pop,#kcs-app .ka-prof-pop{display:none!important}
   /* v2.1.0: 모바일 드로어 = PC 왼쪽 사이드 창 동일 구성 (iOS 26 Safari 상·하단 투과 대응: non-fixed 문서 좌표 배치) */
   @keyframes kcs-md-in{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(0,0,0)}}
+  @keyframes kcs-md-out{from{transform:translate3d(0,0,0)}to{transform:translate3d(-100%,0,0)}}
   @keyframes kcs-scrim-in{from{opacity:0}to{opacity:1}}
+  @keyframes kcs-scrim-out{from{opacity:1}to{opacity:0}}
   #kcs-app .ka-md-scrim{display:none!important}
-  #kcs-app.ka-md-open .ka-md-scrim{display:block!important;position:absolute!important;top:calc(var(--kcs-md-top,0px) - 100px)!important;left:0!important;right:0!important;height:calc(100lvh + 240px)!important;background:rgba(15,23,42,.2)!important;z-index:2147483644!important;-webkit-tap-highlight-color:transparent;animation:kcs-scrim-in .2s ease both}
+  #kcs-app.ka-md-open .ka-md-scrim,#kcs-app.ka-md-closing .ka-md-scrim{display:block!important;position:absolute!important;top:calc(var(--kcs-md-top,0px) - 100px)!important;left:0!important;right:0!important;height:calc(100lvh + 240px)!important;background:rgba(15,23,42,.22)!important;z-index:2147483644!important;-webkit-tap-highlight-color:transparent;will-change:opacity}
+  #kcs-app.ka-md-open .ka-md-scrim{animation:kcs-scrim-in .28s ease both}
+  #kcs-app.ka-md-closing .ka-md-scrim{pointer-events:none!important;animation:kcs-scrim-out .22s ease both}
   #kcs-app .ka-md{display:none!important}
-  #kcs-app.ka-md-open .ka-md{display:flex!important;flex-direction:column!important;position:absolute!important;top:calc(var(--kcs-md-top,0px) - 80px)!important;left:0!important;width:min(82vw,296px)!important;height:calc(100lvh + 160px)!important;border-radius:0!important;overflow:hidden!important;background:#f0f4fa!important;border-right:0!important;box-shadow:0 16px 44px rgba(15,23,42,.16),0 2px 8px rgba(15,23,42,.06)!important;z-index:2147483645!important;color:#191f28;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overscroll-behavior:contain;contain:layout style paint;will-change:transform;animation:kcs-md-in .24s cubic-bezier(.22,1,.36,1) both}
+  #kcs-app.ka-md-open .ka-md,#kcs-app.ka-md-closing .ka-md{display:flex!important;flex-direction:column!important;position:absolute!important;top:calc(var(--kcs-md-top,0px) - 80px)!important;left:0!important;width:min(82vw,296px)!important;height:calc(100lvh + 160px)!important;border-radius:0!important;overflow:hidden!important;background:#f0f4fa!important;border-right:0!important;box-shadow:0 16px 44px rgba(15,23,42,.16),0 2px 8px rgba(15,23,42,.06)!important;z-index:2147483645!important;color:#191f28;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overscroll-behavior:contain;contain:layout style paint;will-change:transform}
+  #kcs-app.ka-md-open .ka-md{animation:kcs-md-in .36s cubic-bezier(.22,1,.36,1) both}
+  #kcs-app.ka-md-closing .ka-md{pointer-events:none!important;animation:kcs-md-out .26s cubic-bezier(.4,0,.2,1) both}
   #kcs-app.ka-md-open .ka-mbar{display:none!important}
   #kcs-app .ka-md-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none;padding:calc(92px + env(safe-area-inset-top,0px)) 13px calc(140px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
   #kcs-app .ka-md-body::-webkit-scrollbar{display:none;width:0;height:0}
@@ -8656,10 +8662,10 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
   #kcs-app .ka-pc-menu-btn svg{width:23px;height:23px}
   #kcs-app .ka-pc-menu-btn:hover{background:transparent!important;color:#111827!important}
   #kcs-app .ka-pc-menu-btn.on{background:transparent!important;color:#1b64da!important}
-  #kcs-app .ka-pc-side-scrim{display:block;position:fixed;inset:0;z-index:9997;background:rgba(15,23,42,.2);visibility:hidden;opacity:0;pointer-events:none;transition:opacity .2s ease,visibility .2s ease}
+  #kcs-app .ka-pc-side-scrim{display:block;position:fixed;inset:0;z-index:9997;background:rgba(15,23,42,.22);visibility:hidden;opacity:0;pointer-events:none;transition:opacity .28s ease,visibility .28s ease}
   #kcs-app.ka-pc-side-open .ka-pc-side-scrim{visibility:visible;opacity:1;pointer-events:auto}
-  #kcs-app .ka-side{position:fixed!important;top:16px!important;left:16px!important;bottom:16px!important;z-index:9998!important;width:296px!important;height:calc(100vh - 32px)!important;max-height:calc(100vh - 32px)!important;box-sizing:border-box!important;margin:0!important;padding:14px 13px 28px!important;border-radius:24px!important;background:rgba(242,246,252,.96)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-right:0!important;box-shadow:0 16px 44px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)!important;contain:layout style paint;visibility:hidden!important;transform:translate3d(calc(-100% - 28px),0,0)!important;opacity:0!important;pointer-events:none!important;transition:transform .2s cubic-bezier(.22,1,.36,1),opacity .16s ease,visibility .2s ease!important}
-  #kcs-app.ka-pc-side-open .ka-side{visibility:visible!important;transform:translate3d(0,0,0)!important;opacity:1!important;pointer-events:auto!important}
+  #kcs-app .ka-side{position:fixed!important;top:16px!important;left:16px!important;bottom:16px!important;z-index:9998!important;width:296px!important;height:calc(100vh - 32px)!important;max-height:calc(100vh - 32px)!important;box-sizing:border-box!important;margin:0!important;padding:14px 13px 28px!important;border-radius:24px!important;background:rgba(242,246,252,.96)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-right:0!important;box-shadow:0 16px 44px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)!important;contain:layout style paint;will-change:transform,opacity;visibility:hidden!important;transform:translate3d(calc(-100% - 28px),0,0)!important;opacity:0!important;pointer-events:none!important;transition:transform .26s cubic-bezier(.4,0,.2,1),opacity .22s ease,visibility .26s ease!important}
+  #kcs-app.ka-pc-side-open .ka-side{visibility:visible!important;transform:translate3d(0,0,0)!important;opacity:1!important;pointer-events:auto!important;transition:transform .36s cubic-bezier(.22,1,.36,1),opacity .24s ease,visibility .36s ease!important}
   #kcs-app .ka-pc-tools .ka-ib{background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 4px 12px rgba(15,23,42,.05)!important}
   #kcs-app .ka-pc-tools .ka-ib:hover{background:rgba(255,255,255,.82)!important}
   #kcs-app .ka-pc-tools .ka-ib.on{background:rgba(234,242,255,.82)!important}
@@ -19767,6 +19773,7 @@ const IC_STAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const IC_MEMO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>';
 const IC_MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>';
 const IC_MONEY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.6 9.3l1.7 5.7 2.7-4.5 2.7 4.5 1.7-5.7"/><path d="M7.2 12.1h9.6"/></svg>';
+let _mdCloseTm = 0;
 function syncMobDrawerDom() {
   const open = !!APP.mobDrawerOpen;
   APP.mobMoneyOpen = open;
@@ -19774,14 +19781,26 @@ function syncMobDrawerDom() {
   APP.mobMemoOpen = open;
   APP.mobBmOpen = open;
   if (!appRoot || !appRoot.isConnected) return;
+  if (_mdCloseTm) { clearTimeout(_mdCloseTm); _mdCloseTm = 0; }
   if (open) {
     const sy = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
     ROOT.style.setProperty('--kcs-md-top', sy + 'px');
     ROOT.setAttribute('data-kcs-md', '1');
+    appRoot.classList.remove('ka-md-closing');
+    appRoot.classList.add('ka-md-open');
+  } else if (appRoot.classList.contains('ka-md-open')) {
+    appRoot.classList.remove('ka-md-open');
+    appRoot.classList.add('ka-md-closing');
+    _mdCloseTm = setTimeout(() => {
+      _mdCloseTm = 0;
+      if (APP.mobDrawerOpen) return;
+      appRoot.classList.remove('ka-md-closing');
+      ROOT.removeAttribute('data-kcs-md');
+    }, 260);
   } else {
+    appRoot.classList.remove('ka-md-closing');
     ROOT.removeAttribute('data-kcs-md');
   }
-  appRoot.classList.toggle('ka-md-open', open);
   const btn = appRoot.querySelector('#ka-mdrawer-top-btn') || appRoot.querySelector('#ka-mdrawer-btn');
   if (btn) btn.classList.toggle('on', open);
   syncUpdateButtons();
