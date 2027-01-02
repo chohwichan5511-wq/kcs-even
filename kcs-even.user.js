@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.8.12
+// @version      2.8.13
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공해요.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -115,7 +115,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.12';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.13';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6561,13 +6561,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.13';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.13';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6607,7 +6607,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.13';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6743,7 +6743,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.12';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.13';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6792,7 +6792,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.13';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6808,7 +6808,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.13';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6820,7 +6820,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.12';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.13';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -6943,14 +6943,23 @@ function hydrateCurrentArtFromAiCache(cid) {
   if (artUiChanged && typeof renderArtApp === 'function') renderArtApp(false);
 }
 const remOf = src => { try { const p = unwrapGistObj(src); return sharedOf((p || {}).s || {}); } catch (e) { return {}; } };
-/* 설정(이전 댓글 수, 댓글 제외, 정산일)도 기기 간에 공유: 마지막으로 저장한 쪽(cu)이 우선 (wProfTpl은 cu와 독립 동기화) */
-const cfgOf = () => (st.u.cu || st.u.wProfTpl) ? { prev: st.u.prev, ex: st.u.ex, sd: st.u.sd, base: st.u.base, lb: st.u.lastBase, lw: st.u.lastWon, wpt: st.u.wProfTpl || '', u: Number(st.u.cu) || 0 } : undefined;
-const cfgRem = src => { try { const p = unwrapGistObj(src); const c = p && p.c; return c && typeof c === 'object' && (Number(c.u) > 0 || (typeof c.wpt === 'string' && c.wpt.includes('{MK}'))) ? c : null; } catch (e) { return null; } };
+/* 설정(이전 댓글 수, 댓글 제외, 정산일, 마무리 멘트)도 기기 간에 공유: 마지막으로 저장한 쪽이 우선 (wProfTpl·mt는 cu와 독립 동기화) */
+const cfgOf = () => (st.u.cu || st.u.wProfTpl || st.u.mentT) ? { prev: st.u.prev, ex: st.u.ex, sd: st.u.sd, base: st.u.base, lb: st.u.lastBase, lw: st.u.lastWon, wpt: st.u.wProfTpl || '', u: Number(st.u.cu) || 0, mt: (typeof AI_CFG !== 'undefined' && AI_CFG && typeof AI_CFG.mentText === 'string') ? AI_CFG.mentText : '', mtt: Number(st.u.mentT) || 0 } : undefined;
+const cfgRem = src => { try { const p = unwrapGistObj(src); const c = p && p.c; return c && typeof c === 'object' && (Number(c.u) > 0 || Number(c.mtt) > 0 || (typeof c.wpt === 'string' && c.wpt.includes('{MK}'))) ? c : null; } catch (e) { return null; } };
 function mergeCfg(rc) {
   if (!rc) return false;
   let ch = false;
   if (typeof rc.wpt === 'string' && rc.wpt.includes('{MK}') && !st.u.wProfTpl) {
     st.u.wProfTpl = rc.wpt;
+    ch = true;
+  }
+  const rmtt = Number(rc.mtt) || 0;
+  if (rmtt > 0 && rmtt > (Number(st.u.mentT) || 0)) {
+    if (typeof AI_CFG !== 'undefined' && AI_CFG) {
+      AI_CFG.mentText = (typeof rc.mt === 'string') ? rc.mt : '';
+      if (typeof saveAiCfg === 'function') saveAiCfg();
+    }
+    st.u.mentT = rmtt;
     ch = true;
   }
   const rcu = Number(rc.u) || 0;
@@ -6988,6 +6997,7 @@ async function syncNow(force) {
     const rem = remOf(payload), rc = cfgRem(payload), ra = auRem(payload), rac = acRem(payload), rcd = cdRem(payload), rm = memoRem(payload), rb = bmRem(payload), rbo = bmoRem(payload), rsv = svRem(payload);
     /* 업데이트 전에 이 기기에 입력해 둔 값이 있고 공유본에 설정이 아직 없으면, 그 값을 처음으로 공유 */
     if (!st.u.cu && !rc && (st.u.prev !== undefined || st.u.ex || st.u.sd || st.u.base !== undefined || st.u.lastBase !== undefined || st.u.lastWon !== undefined)) st.u.cu = Date.now();
+    if (!st.u.mentT && !(rc && Number(rc.mtt) > 0) && typeof AI_CFG !== 'undefined' && AI_CFG && AI_CFG.mentText && AI_CFG.mentText.trim()) st.u.mentT = Date.now();
     if (!st.u.memoT && !rm && st.u.memo) st.u.memoT = Date.now();
     const auCh = mergeAu(ra);
     const acCh = mergeAc(rac);
@@ -7020,7 +7030,7 @@ async function syncNow(force) {
     const bmoDiffers = !!lbo && (!rbo || rbo.t !== lbo.t || rbo.l.length !== lbo.l.length || lbo.l.some((id, i) => rbo.l[i] !== id));
     const svDiffers = !rsv || cmpVer(bestVerOf(), rsv) > 0;
     const mine = sharedOf(S), ks = Object.keys(mine);
-    const cfgDiffers = !!lc && (!rc || (Number(rc.u) || 0) !== (Number(lc.u) || 0) || (lc.wpt && rc.wpt !== lc.wpt));
+    const cfgDiffers = !!lc && (!rc || (Number(rc.u) || 0) !== (Number(lc.u) || 0) || (Number(rc.mtt) || 0) !== (Number(lc.mtt) || 0) || (lc.wpt && rc.wpt !== lc.wpt));
     const differs = auDiffers || acDiffers || cdDiffers || mmDiffers || bmDiffers || bmoDiffers || svDiffers || cfgDiffers || ks.length !== Object.keys(rem).length || ks.some(id => { const a = mine[id], b = rem[id]; return !b || a.s !== b.s || (a.m || 0) !== (b.m || 0) || (a.a || 0) !== (b.a || 0) || (a.x || 0) !== (b.x || 0) || (a.u || 0) !== (b.u || 0) || a.c0 !== b.c0; });
     if (differs) {
       const p = await req('PATCH', u, gistBody(null, { v: 1, sv: bestVerOf(), s: mine, c: lc, au: la, ac: lac, cd: lcd, mm: lm, bm: lb, bmo: lbo }), h);
@@ -21930,6 +21940,8 @@ document.addEventListener('click', e => {
   else if (a === 'ai-ment-reset') {
     AI_CFG.mentText = '';
     saveAiCfg();
+    st.u.mentT = Date.now();
+    save();
     AI.cfgMsg = '기본 재질문 안내 멘트로 복원했어요.';
     renderCurrentPanel();
   }
@@ -21942,7 +21954,14 @@ document.addEventListener('click', e => {
     if (mSum) AI_CFG.modelSum = mSum.value;
     if (mSim) AI_CFG.modelSim = mSim.value;
     if (mRev) AI_CFG.modelRev = mRev.value;
-    if (mti) AI_CFG.mentText = mti.value.trim();
+    if (mti) {
+      const nextMent = mti.value.trim();
+      if (nextMent !== (AI_CFG.mentText || '')) {
+        AI_CFG.mentText = nextMent;
+        st.u.mentT = Date.now();
+        save();
+      }
+    }
     saveAiCfg();
     AI.cfgMsg = '설정을 저장했어요.';
     renderCurrentPanel();
