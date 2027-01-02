@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.8.8
+// @version      2.8.9
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -115,7 +115,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.8';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.9';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -1866,7 +1866,7 @@ async function deleteExtraPdf(bookId) {
   } catch (e) {}
   AI.extraBooks = (AI.extraBooks || []).filter(b => b.key !== key);
   PDF_PAGES = null;
-  AI.pdfMsg = '추가 교재를 삭제했습니다.';
+  AI.pdfMsg = '추가 교재를 삭제했어요.';
   renderCurrentPanel();
 }
 async function indexExtraPdfFiles(fileList) {
@@ -1876,7 +1876,7 @@ async function indexExtraPdfFiles(fileList) {
   let okCnt = 0;
   try {
     const lib = await ensurePdfJs();
-    if (!lib || !lib.getDocument) throw new Error('PDF 분석 엔진을 초기화하지 못했습니다.');
+    if (!lib || !lib.getDocument) throw new Error('PDF 분석 엔진을 초기화하지 못했어요.');
     for (let fi = 0; fi < files.length; fi++) {
       const file = files[fi];
       const shortName = String(file.name || '추가교재').replace(/\.pdf$/i, '').trim() || '추가교재';
@@ -1918,7 +1918,7 @@ async function indexExtraPdfFiles(fileList) {
       }
     }
     AI.pdfProg = '';
-    AI.pdfMsg = `추가 교재 ${okCnt}권 색인을 완료했습니다.`;
+    AI.pdfMsg = `추가 교재 ${okCnt}권 색인을 마쳤어요.`;
   } catch (e) {
     AI.pdfProg = '';
     AI.pdfMsg = '추가 교재 색인 실패: ' + (e.message || e);
@@ -1944,7 +1944,7 @@ async function clearPdfIndex() {
       tx.oncomplete = ok; tx.onerror = ok;
     });
   } catch (e) {}
-  AI.pdfMeta = null; PDF_PAGES = null; AI.pdfMsg = '기본서 색인을 삭제했습니다.';
+  AI.pdfMeta = null; PDF_PAGES = null; AI.pdfMsg = '기본서 색인을 삭제했어요.';
   renderCurrentPanel();
 }
 
@@ -2012,7 +2012,7 @@ async function ensurePdfJs() {
     s.src = url;
     s.async = true;
     s.onload = () => ok();
-    s.onerror = () => no(new Error('PDF 엔진을 불러오지 못했습니다.'));
+    s.onerror = () => no(new Error('PDF 엔진을 불러오지 못했어요.'));
     (document.head || document.documentElement).appendChild(s);
   });
   for (const base of CDNS) {
@@ -2046,7 +2046,7 @@ async function indexPdfFile(file) {
   renderCurrentPanel();
   try {
     const lib = await ensurePdfJs();
-    if (!lib || !lib.getDocument) throw new Error('PDF 분석 엔진을 초기화하지 못했습니다.');
+    if (!lib || !lib.getDocument) throw new Error('PDF 분석 엔진을 초기화하지 못했어요.');
     const buf = await file.arrayBuffer();
     const doc = await openPdfDoc(lib, new Uint8Array(buf));
     try {
@@ -2074,7 +2074,7 @@ async function indexPdfFile(file) {
       const meta = { name: file.name, totalPages: total, indexedAt: Date.now() };
       await savePdfIndexToDB(meta, pages);
       AI.pdfProg = '';
-      AI.pdfMsg = `${file.name} (${total}쪽) 색인을 완료했습니다.`;
+      AI.pdfMsg = `${file.name} (${total}쪽) 색인을 마쳤어요.`;
     } finally {
       try { await doc.destroy(); } catch (e) {}
     }
@@ -2088,7 +2088,7 @@ async function indexPdfFile(file) {
 
 async function exportPdfIndex() {
   const pages = (await loadPdfPages()).filter(x => typeof x.p === 'number');
-  if (!AI.pdfMeta || !pages.length) { AI.pdfMsg = '내보낼 기본서 색인이 없습니다.'; renderCurrentPanel(); return; }
+  if (!AI.pdfMeta || !pages.length) { AI.pdfMsg = '내보낼 기본서 색인이 없어요.'; renderCurrentPanel(); return; }
   const payload = JSON.stringify({ v: 1, meta: AI.pdfMeta, pages: pages.map(x => [x.p, x.label, x.sec, x.text]) });
   const blob = new Blob([payload], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -2096,7 +2096,7 @@ async function exportPdfIndex() {
   a.href = url; a.download = '기본서-색인.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  AI.pdfMsg = '색인 파일(기본서-색인.json)을 저장했습니다. 다른 기기에서 바로 불러올 수 있습니다.';
+  AI.pdfMsg = '색인 파일(기본서-색인.json)을 저장했어요. 다른 기기에서 바로 불러올 수 있어요.';
   renderCurrentPanel();
 }
 
@@ -2465,11 +2465,11 @@ async function fetchGeminiModels(force) {
     }
     const sorted = sortGeminiModelEntries(Array.from(found.entries()));
     if (!sorted.length) {
-      AI.modelsMsg = '사용 가능한 generateContent 모델을 찾지 못했습니다.';
+      AI.modelsMsg = '사용할 수 있는 모델을 찾지 못했어요.';
       return AI_MODELS_LIVE;
     }
     saveAiModelsCache(sorted, sig);
-    AI.modelsMsg = `API에서 사용 가능한 모델 ${sorted.length}개를 불러왔습니다.`;
+    AI.modelsMsg = `사용할 수 있는 모델 ${sorted.length}개를 불러왔어요.`;
     return sorted;
   } catch (err) {
     AI.modelsMsg = '모델 목록 조회 실패: ' + String(err && err.message ? err.message : err);
@@ -2519,7 +2519,7 @@ function pickFallbackAiModel(curMdl, triedSet, preferJson) {
 let AI_LIVE_MODELS_AUTO_TRIED = false;
 async function callGemini({ parts, systemText, model, jsonMode, kind, _fallback, _retry, _tried, _noJson, _noSys }) {
   const key = (AI_CFG.apiKey || '').trim();
-  if (!key) throw new Error('Gemini API 키가 설정되지 않았습니다.');
+  if (!key) throw new Error('Gemini API 키가 설정되지 않았어요.');
   let mdl = model || AI_CFG.model || 'gemini-2.5-flash';
   if (!isUsableTextAiModel(mdl)) mdl = pickFallbackAiModel(mdl, _tried, !!jsonMode) || 'gemini-2.5-flash';
   const tried = _tried instanceof Set ? _tried : new Set();
@@ -2567,7 +2567,7 @@ async function callGemini({ parts, systemText, model, jsonMode, kind, _fallback,
       await sleep(2500);
       return callGemini({ parts, systemText, model: mdl, jsonMode, kind, _fallback, _retry: rt + 1, _tried: tried, _noJson, _noSys });
     }
-    throw new Error(err.message === 'TIMEOUT_ERR' ? 'AI 응답이 5분 이상 지연되어 종료되었습니다. 다시 시도해 주시기 바랍니다.' : 'AI 서버 연결이 불안정합니다. 다시 시도해 주시기 바랍니다.');
+    throw new Error(err.message === 'TIMEOUT_ERR' ? 'AI 응답이 5분 이상 늦어져 종료했어요. 다시 시도해 주세요.' : 'AI 서버 연결이 불안정해요. 다시 시도해 주세요.');
   }
   let j = null;
   try { j = JSON.parse(res.text); } catch (e) {}
@@ -2618,13 +2618,13 @@ async function callGemini({ parts, systemText, model, jsonMode, kind, _fallback,
     }
     const detail = errMsg ? ` (${errMsg.slice(0, 100)})` : '';
     if (/api[\s_]*key|permission|credential|unauthenticated/i.test(errMsg)) {
-      throw new Error('API 키 인증에 실패했습니다.' + detail);
+      throw new Error('API 키 인증에 실패했어요.' + detail);
     }
     throw new Error('AI 요청 오류' + (detail || ': HTTP 400'));
   }
   if (res.status === 401 || res.status === 403) {
     const detail = j && j.error && j.error.message ? ` (${j.error.message.slice(0, 80)})` : '';
-    throw new Error('API 키 인증에 실패했습니다.' + detail);
+    throw new Error('API 키 인증에 실패했어요.' + detail);
   }
   if (res.status === 429) {
     const errObj = j && j.error ? j.error : {};
@@ -2656,16 +2656,16 @@ async function callGemini({ parts, systemText, model, jsonMode, kind, _fallback,
     const isTok = /Token|TPM/i.test(combined);
     const waitTxt = retrySec > 0 ? ` (약 ${retrySec}초 후 재시도 가능)` : '';
     if (isDay && !isMin) {
-      throw new Error(`[일일 한도 초과] ${mdl} 모델의 하루 무료 호출 한도를 모두 사용했습니다. 다른 모델로 변경하거나 초기화 후 이용해 주시기 바랍니다.`);
+      throw new Error(`[일일 한도 초과] ${mdl} 모델의 하루 무료 호출 한도를 모두 사용했어요. 다른 모델로 바꾸거나 초기화 후 이용해 주세요.`);
     }
     if (isMin) {
       const kind = isTok ? '분당 토큰 한도' : '분당 요청 한도';
-      throw new Error(`[분당 한도 초과] ${mdl} 모델의 ${kind}를 초과했습니다.${waitTxt || ' 1분 정도 후 다시 시도해 주시기 바랍니다.'}`);
+      throw new Error(`[분당 한도 초과] ${mdl} 모델의 ${kind}를 초과했어요.${waitTxt || ' 1분 정도 후 다시 시도해 주세요.'}`);
     }
     if (isDay) {
-      throw new Error(`[일일 한도 초과] ${mdl} 모델의 일일 한도를 초과했습니다. 다른 모델로 변경하거나 초기화 후 이용해 주시기 바랍니다.`);
+      throw new Error(`[일일 한도 초과] ${mdl} 모델의 일일 한도를 초과했어요. 다른 모델로 바꾸거나 초기화 후 이용해 주세요.`);
     }
-    throw new Error(`[한도 초과] API 요청 한도를 초과했습니다.${waitTxt || ' 잠시 후 다시 시도해 주시기 바랍니다.'}`);
+    throw new Error(`[한도 초과] API 요청 한도를 초과했어요.${waitTxt || ' 잠시 후 다시 시도해 주세요.'}`);
   }
   if (res.status !== 200) {
     const detail = j && j.error && j.error.message ? j.error.message.slice(0, 100) : `HTTP ${res.status}`;
@@ -2679,9 +2679,9 @@ async function callGemini({ parts, systemText, model, jsonMode, kind, _fallback,
   try { if (j && j.usageMetadata) recordAiUsage(mdl, j.usageMetadata, kind || (jsonMode ? 'sim' : 'ans')); } catch (e) {}
   if (!text) {
     if (finishReason === 'SAFETY' || finishReason === 'RECITATION') {
-      throw new Error(`AI 응답이 안전/정책 필터(${finishReason})로 차단되었습니다.`);
+      throw new Error(`AI 응답이 안전/정책 필터(${finishReason})로 차단됐어요.`);
     }
-    throw new Error('AI가 빈 응답을 반환했습니다. 다시 시도해 주시기 바랍니다.');
+    throw new Error('AI가 빈 응답을 돌려줬어요. 다시 시도해 주세요.');
   }
   return text;
 }
@@ -2954,7 +2954,7 @@ async function generateAiAnswer(artId, opts) {
   }
   const seq = ++AI.seq;
   AI.artId = artId; AI.busy = true; AI.err = ''; AI.openRefIdx = -1;
-  AI.status = refineInst ? '수정 요청을 반영하고 있습니다...' : '게시글과 기본서 내용을 분석하고 있습니다...';
+  AI.status = refineInst ? '수정 요청을 반영하고 있어요...' : '게시글과 교재 내용을 분석하고 있어요...';
   renderSimPanel();
 
   try {
@@ -3053,7 +3053,7 @@ async function generateAiAnswer(artId, opts) {
     let refs = [];
     const extraCnt = Array.isArray(AI.extraBooks) ? AI.extraBooks.length : 0;
     if (AI.pdfMeta || extraCnt > 0) {
-      AI.status = extraCnt > 0 ? `기본서·추가 교재(${extraCnt}권)에서 관련 근거를 찾고 있습니다...` : '기본서 PDF에서 관련 근거를 찾고 있습니다...';
+      AI.status = extraCnt > 0 ? `참고 교재(${extraCnt + (AI.pdfMeta ? 1 : 0)}권)에서 관련 근거를 찾고 있어요...` : '기본서 PDF에서 관련 근거를 찾고 있어요...';
       renderSimPanel();
       const subQText = detectedSubQs.map(q => `${q.topic} ${q.detail || ''}`).join(' ');
       const domToks = extractDomainTerms(sub + ' ' + body + ' ' + subQText);
@@ -5271,7 +5271,7 @@ async function loadSimilar(artId, force) {
       await sleep(700);
       if (!alive() || seq !== SIM.seq) return;
       const dom2 = domArticleInfo();
-      if (!dom2.sub) { SIM.busy = false; SIM.ok = true; SIM.err = '제목을 읽지 못했습니다.'; renderSimPanel(); return; }
+      if (!dom2.sub) { SIM.busy = false; SIM.ok = true; SIM.err = '제목을 읽지 못했어요.'; renderSimPanel(); return; }
       return loadSimilar(artId, true);
     }
     SIM.sub = sub; SIM.body = body; SIM.imgs = imgs;
@@ -5740,9 +5740,18 @@ function renderAiCfgHTML() {
   const mdlOptsAns = buildMdlOpts(getModelFor('ans'));
   const mdlOptsRev = buildMdlOpts(getModelFor('rev'));
   const mdlCntTxt = AI_MODELS_LIVE.length ? ` (${AI_MODELS_LIVE.length}개)` : '';
-  const pdfSt = AI.pdfMeta
-    ? `<span class="kcs-ai-ok">등록됨 · ${esc(AI.pdfMeta.name)} (${esc(Number(AI.pdfMeta.totalPages) || 0)}쪽)</span>`
-    : `<span class="kcs-ai-no">미등록 (등록 시 기본서 근거 자동 인용)</span>`;
+  const extraBooks = Array.isArray(AI.extraBooks) ? AI.extraBooks : [];
+  const totalBookCnt = (AI.pdfMeta ? 1 : 0) + extraBooks.length;
+  const bookRows = [];
+  if (AI.pdfMeta) {
+    bookRows.push(`<div class="kcs-ai-exrow is-main"><span class="kcs-ai-exbadge">기본서</span><span class="kcs-ai-exname" title="${esc(AI.pdfMeta.name)}">${esc(AI.pdfMeta.name)} (${esc(Number(AI.pdfMeta.totalPages) || 0)}쪽)</span><span class="kcs-ai-exacts"><button type="button" class="kcs-ai-exbtn" data-act="ai-pdf-pick"${AI.pdfBusy ? ' disabled' : ''}>변경</button><button type="button" class="kcs-ai-exdel" data-act="ai-pdf-del">삭제</button></span></div>`);
+  }
+  extraBooks.forEach(b => {
+    bookRows.push(`<div class="kcs-ai-exrow"><span class="kcs-ai-exbadge is-sub">추가</span><span class="kcs-ai-exname" title="${esc(b.name)}">${esc(b.name)} (${esc(Number(b.totalPages) || 0)}쪽)</span><button type="button" class="kcs-ai-exdel" data-act="ai-pdf-extra-del" data-book-id="${esc(b.key)}">삭제</button></div>`);
+  });
+  const booksHtml = bookRows.length
+    ? `<div class="kcs-ai-exlist">${bookRows.join('')}</div>`
+    : '<div class="kcs-st" style="margin-top:2px">아직 등록된 교재가 없어요. PDF를 추가하면 답변할 때 교재 근거를 자동으로 참고해요.</div>';
   const hasSavedKey = !!(AI_CFG.apiKey && AI_CFG.apiKey.trim());
   const keyPh = hasSavedKey ? '저장된 키 있음 (변경 시 새 키 입력)' : 'AIza...';
   return `<div class="kcs-ai-cfg">
@@ -5777,20 +5786,15 @@ function renderAiCfgHTML() {
     <div class="kcs-row"><button type="button" class="kcs-btn pri" data-act="ai-cfg-save">설정 저장</button></div>
     ${AI.cfgMsg ? `<div class="kcs-st" style="margin-top:5px">${esc(AI.cfgMsg)}</div>` : ''}
     <div class="kcs-ai-pdfbox">
-      <div class="kcs-ai-lb" style="margin-bottom:4px">기본서 PDF / JSON 색인</div>
-      <div class="kcs-st" style="margin-bottom:6px">${pdfSt}</div>
-      ${AI.pdfProg ? `<div class="kcs-ai-prog">${esc(AI.pdfProg)}</div>` : ''}
-      <div class="kcs-row" style="margin-top:4px">
-        <button type="button" class="kcs-btn pri" data-act="ai-pdf-pick"${AI.pdfBusy ? ' disabled' : ''}>${AI.pdfMeta ? 'PDF 다시 등록' : '기본서 PDF 등록'}</button>
-        ${AI.pdfMeta ? '<button type="button" class="kcs-btn" data-act="ai-pdf-export">JSON 백업</button><button type="button" class="kcs-btn" data-act="ai-pdf-del">삭제</button>' : ''}
-        <button type="button" class="kcs-btn" data-act="ai-pdf-import"${AI.pdfBusy ? ' disabled' : ''}>JSON 불러오기</button>
+      <div class="kcs-ai-exhead">
+        <span>참고 교재 (${totalBookCnt}권)</span>
+        <button type="button" class="kcs-ai-lb-btn" data-act="${AI.pdfMeta ? 'ai-pdf-extra-pick' : 'ai-pdf-pick'}"${AI.pdfBusy ? ' disabled' : ''}>+ 교재 추가 (PDF)</button>
       </div>
-      <div class="kcs-ai-exbox">
-        <div class="kcs-ai-exhead">
-          <span>추가 교재 (${(AI.extraBooks && AI.extraBooks.length) || 0}권)</span>
-          <button type="button" class="kcs-ai-lb-btn" data-act="ai-pdf-extra-pick"${AI.pdfBusy ? ' disabled' : ''}>+ 교재 추가 (PDF)</button>
-        </div>
-        ${(AI.extraBooks && AI.extraBooks.length) ? `<div class="kcs-ai-exlist">${AI.extraBooks.map(b => `<div class="kcs-ai-exrow"><span class="kcs-ai-exname" title="${esc(b.name)}">${esc(b.name)} (${esc(Number(b.totalPages) || 0)}쪽)</span><button type="button" class="kcs-ai-exdel" data-act="ai-pdf-extra-del" data-book-id="${esc(b.key)}">삭제</button></div>`).join('')}</div>` : '<div class="kcs-st" style="margin-top:2px">추가 등록된 교재가 없습니다.</div>'}
+      ${AI.pdfProg ? `<div class="kcs-ai-prog">${esc(AI.pdfProg)}</div>` : ''}
+      ${booksHtml}
+      <div class="kcs-row" style="margin-top:7px;gap:6px">
+        ${AI.pdfMeta ? '<button type="button" class="kcs-btn" data-act="ai-pdf-export">JSON 백업</button>' : ''}
+        <button type="button" class="kcs-btn" data-act="ai-pdf-import"${AI.pdfBusy ? ' disabled' : ''}>JSON 불러오기</button>
       </div>
       ${AI.pdfMsg ? `<div class="kcs-st" style="margin-top:5px">${esc(AI.pdfMsg)}</div>` : ''}
     </div>
@@ -5863,17 +5867,17 @@ function renderSimPanel() {
     if (!AI_CFG.apiKey) {
       contentHTML = `<div class="kcs-ai-onboard">
         <div class="kcs-ai-ob-tit">기본서 기반 AI 답변 초안 도우미</div>
-        <div class="kcs-st">1. <b>AI 설정</b>에서 Gemini API 키를 한 번 입력합니다.<br>2. <b>기본서.pdf</b>(또는 JSON 색인)를 등록하면 버튼 한 번으로 질문·첨부 사진·기본서 해설·유사글 기존 답변을 종합해 <b>~습니다</b> 말투로 초안을 작성합니다.</div>
+        <div class="kcs-st">1. <b>AI 설정</b>에서 Gemini API 키를 한 번 입력해 주세요.<br>2. <b>기본서.pdf</b>(또는 JSON 색인)를 등록하면 버튼 한 번으로 질문·첨부 사진·교재 해설·유사글 기존 답변을 종합해 <b>~습니다</b> 말투로 초안을 작성해 줘요.</div>
         <div class="kcs-row" style="margin-top:10px">
           <button type="button" class="kcs-btn pri" data-act="ai-cfg-open">AI · 기본서 설정 열기</button>
         </div>
       </div>`;
     } else if (AI.busy) {
-      contentHTML = `<div class="kcs-sim-empty">${esc(AI.status || 'AI 답변 초안을 작성하고 있습니다...')}</div>`;
+      contentHTML = `<div class="kcs-sim-empty">${esc(AI.status || 'AI 답변 초안을 작성하고 있어요...')}</div>`;
     } else if (AI.err) {
       contentHTML = `<div class="kcs-sim-empty kcs-er">${esc(AI.err)}<div class="kcs-row" style="justify-content:center;margin-top:8px"><button type="button" class="kcs-btn pri" data-act="ai-run">다시 시도</button><button type="button" class="kcs-btn" data-act="ai-cfg-open">AI 설정</button></div></div>`;
     } else if (!AI.draft) {
-      const readyDesc = 'Google Gemini 로 답변을 생성합니다. 오류가 있을 수 있으니 반드시 검토 후 작성하세요.';
+      const readyDesc = 'Google Gemini로 답변을 생성해요. 오류가 있을 수 있으니 꼭 검토한 뒤 작성해 주세요.';
       contentHTML = `<div class="kcs-ai-ready">
         <div class="kcs-st" style="margin-bottom:9px">${readyDesc}</div>
         <button type="button" class="kcs-ai-genbtn" data-act="ai-run">✦ AI 답변 생성</button>
@@ -5926,11 +5930,11 @@ function renderSimPanel() {
     const aiToggleHTML = `<label class="kcs-tg kcs-sim-aitg" title="끄면 AI 호출 없이 동일 출처 문항 및 핵심 유사 내용 질문만 표시합니다"><span class="kcs-sim-aitxt"><svg class="kcs-ai-spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C12.9 7.3 16.7 11.1 22 12C16.7 12.9 12.9 16.7 12 22C11.1 16.7 7.3 12.9 2 12C7.3 11.1 11.1 7.3 12 2Z"/></svg>AI 분석${!AI_CFG.apiKey ? ' <em class="kcs-sim-nokey">(키 미등록)</em>' : ''}</span><input type="checkbox" data-ai-opt="aiSearch"${AI_CFG.aiSearch ? ' checked' : ''}><span class="kcs-sw"></span></label>`;
     let bodyHTML = '';
     if (SIM.busy && !simTotalCount) {
-      bodyHTML = `<div class="kcs-sim-empty">${SIM.aiBusy ? 'AI가 질문 쟁점을 분석하여 유사 질문을 찾고 있습니다...' : '제목과 본문을 분석해 유사 질문을 찾고 있습니다...'}</div>`;
+      bodyHTML = `<div class="kcs-sim-empty">${SIM.aiBusy ? 'AI가 질문 쟁점을 분석해 유사 질문을 찾고 있어요...' : '제목과 본문을 분석해 유사 질문을 찾고 있어요...'}</div>`;
     } else if (SIM.err) {
       bodyHTML = `<div class="kcs-sim-empty">${esc(SIM.err)}</div>`;
     } else if (!simTotalCount) {
-      bodyHTML = `<div class="kcs-sim-empty">${SIM.aiBusy ? 'AI가 질문 쟁점을 정밀 분석하고 있습니다...' : (SIM.indexing ? `과거 글을 불러오며 찾는 중입니다... (${dbCount.toLocaleString('ko-KR')}건)` : (SIM.aiRanked ? 'AI 정밀 분석 결과, 동일 쟁점의 유사 질문이 없습니다.' : '비슷한 이전 질문을 찾지 못했습니다.'))}</div>`;
+      bodyHTML = `<div class="kcs-sim-empty">${SIM.aiBusy ? 'AI가 질문 쟁점을 정밀 분석하고 있어요...' : (SIM.indexing ? `과거 글을 불러오며 찾고 있어요... (${dbCount.toLocaleString('ko-KR')}건)` : (SIM.aiRanked ? 'AI로 분석해 봤지만 같은 쟁점의 유사 질문이 없어요.' : '비슷한 이전 질문을 찾지 못했어요.'))}</div>`;
     } else {
       const renderSimRow = it => {
         const simId = /^\d+$/.test(String(it.id || '')) ? String(it.id) : '';
@@ -5947,7 +5951,7 @@ function renderSimPanel() {
       };
       if (simVisibleGroups.length >= 2) {
         const gLim = SIM.showLimit || 8;
-        bodyHTML = `<div class="kcs-sim-list">${simVisibleGroups.map((g, gi) => `<div class="kcs-sim-grp"><div class="kcs-sim-gh"><b>${esc(fmtQLabel(g.label, gi))}</b><span>${esc(g.topic)}</span><em style="margin-left:auto;font-style:normal;flex:none">${g.items.length}건</em></div>${g.items.length ? g.items.slice(0, gLim).map(renderSimRow).join('') : '<div class="kcs-sim-empty">유사한 글이 없습니다.</div>'}</div>`).join('')}</div>`;
+        bodyHTML = `<div class="kcs-sim-list">${simVisibleGroups.map((g, gi) => `<div class="kcs-sim-grp"><div class="kcs-sim-gh"><b>${esc(fmtQLabel(g.label, gi))}</b><span>${esc(g.topic)}</span><em style="margin-left:auto;font-style:normal;flex:none">${g.items.length}건</em></div>${g.items.length ? g.items.slice(0, gLim).map(renderSimRow).join('') : '<div class="kcs-sim-empty">유사한 글이 없어요.</div>'}</div>`).join('')}</div>`;
       } else {
         const lim = SIM.showLimit || 8;
         const visItems = simVisibleItems.slice(0, lim);
@@ -6538,13 +6542,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6584,7 +6588,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6720,7 +6724,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.8';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.9';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6769,7 +6773,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6785,7 +6789,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6797,7 +6801,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.8';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.9';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -8244,8 +8248,14 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 @media (max-width:420px){.kcs-ai-mdl-grid{grid-template-columns:1fr}}
 .kcs-ai-exbox{margin-top:10px;padding-top:9px;border-top:1px solid rgba(15,23,42,.07)}
 .kcs-ai-exhead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:#333d4b;margin-bottom:4px}
-.kcs-ai-exlist{display:flex;flex-direction:column;gap:4px;margin-top:4px}
-.kcs-ai-exrow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(15,23,42,.035);border-radius:8px;padding:5px 8px;font-size:11.5px;color:#333d4b}
+.kcs-ai-exlist{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.kcs-ai-exrow{display:flex;align-items:center;justify-content:space-between;gap:7px;background:rgba(15,23,42,.035);border-radius:10px;padding:6px 9px;font-size:11.5px;color:#333d4b}
+.kcs-ai-exrow.is-main{background:#eef4ff;color:#191f28}
+.kcs-ai-exbadge{flex:none;font-size:10px;font-weight:700;padding:1.5px 6px;border-radius:5px;background:#3182f6;color:#fff;line-height:1.35}
+.kcs-ai-exbadge.is-sub{background:rgba(15,23,42,.08);color:#4e5968}
+.kcs-ai-exacts{flex:none;display:inline-flex;align-items:center;gap:2px}
+.kcs-ai-exbtn{flex:none;border:0;background:transparent;color:#3182f6;font-size:11px;font-weight:600;padding:2px 5px;border-radius:5px;cursor:pointer}
+.kcs-ai-exbtn:hover{background:rgba(49,130,246,.12)}
 .kcs-ai-exname{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kcs-ai-exdel{flex:none;border:0;background:transparent;color:#8b95a1;font-size:11px;font-weight:600;padding:2px 5px;border-radius:5px;cursor:pointer}
 .kcs-ai-exdel:hover{background:rgba(224,62,62,.1);color:#c92a2a}
@@ -21908,7 +21918,7 @@ document.addEventListener('click', e => {
     if (mRev) AI_CFG.modelRev = mRev.value;
     if (mti) AI_CFG.mentText = mti.value.trim();
     saveAiCfg();
-    AI.cfgMsg = '설정을 저장했습니다.';
+    AI.cfgMsg = '설정을 저장했어요.';
     renderCurrentPanel();
     if (AI_CFG.apiKey && (aiKeySig(AI_CFG.apiKey) !== prevSig || !AI_MODELS_LIVE.length)) fetchGeminiModels(true);
     const curId = curArtId();
@@ -21916,11 +21926,11 @@ document.addEventListener('click', e => {
   }
   else if (a === 'ai-pdf-pick') { pdfInput.click(); }
   else if (a === 'ai-pdf-extra-pick') { extraPdfInput.click(); }
-  else if (a === 'ai-pdf-extra-del') { const bid = b.getAttribute('data-book-id') || ''; if (bid && confirm('이 추가 교재를 삭제하시겠습니까?')) deleteExtraPdf(bid); }
+  else if (a === 'ai-pdf-extra-del') { const bid = b.getAttribute('data-book-id') || ''; if (bid && confirm('이 추가 교재를 삭제할까요?')) deleteExtraPdf(bid); }
   else if (a === 'ai-pdf-export') { exportPdfIndex(); }
   else if (a === 'ai-pdf-import') { idxInput.click(); }
-  else if (a === 'ai-pdf-del') { if (confirm('저장된 기본서 PDF 색인을 삭제하시겠습니까?')) clearPdfIndex(); }
-  else if (a === 'ai-cache-clear') { if (confirm('저장된 AI 유사 질문·답변 캐시를 모두 비우시겠습니까?')) { clearAiCacheAll(); AI.cfgMsg = 'AI 분석 캐시를 비웠습니다.'; renderCurrentPanel(); } }
+  else if (a === 'ai-pdf-del') { if (confirm('저장된 기본서 PDF 색인을 삭제할까요?')) clearPdfIndex(); }
+  else if (a === 'ai-cache-clear') { if (confirm('저장된 AI 유사 질문·답변 캐시를 모두 비울까요?')) { clearAiCacheAll(); AI.cfgMsg = 'AI 분석 캐시를 비웠어요.'; renderCurrentPanel(); } }
   else if (a === 'ai-run') { const aid = curArtId(); if (aid) generateAiAnswer(aid, {}); }
   else if (a === 'ai-refine') {
     const ri = panel.querySelector('#kcs-ai-refine');
