@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.8.4
+// @version      2.8.5
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -113,7 +113,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.4';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.5';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -3234,7 +3234,7 @@ function insertDraftToComment(text) {
     } else {
       autoGrowTa(kaaTa);
       try { kaaTa.focus({ preventScroll: true }); } catch (e) { kaaTa.focus(); }
-      if (MOBILE || window.innerWidth <= 900) { try { kaaTa.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+      if (!MOBILE && window.innerWidth <= 900) { try { kaaTa.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
     }
     return true;
   }
@@ -6468,13 +6468,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.5';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.8.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.5';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6514,7 +6514,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.8.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.5';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6650,7 +6650,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.4';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.5';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6699,7 +6699,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.5';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6715,7 +6715,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.5';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6727,7 +6727,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.4';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.5';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -7371,7 +7371,7 @@ input[type="date"].kcs-id{-webkit-appearance:none;appearance:none;min-height:30p
 }
 
 /* ===== 전면 리디자인 전용 UI (#kcs-app) — 토스/애플 미니멀 + 깔끔한 줄형 게시판 ===== */
-html[data-kcs-app="list"],html[data-kcs-app="list"] body{overflow:hidden!important;background:#fff!important}
+html[data-kcs-app="list"],html[data-kcs-app="list"] body{overflow:hidden!important;overflow-anchor:none!important;background:#fff!important}
 html[data-kcs-app="list"] body > :not(#kcs-app):not(#kcs-art-app):not(#kcs-panel):not(#kcs-lb):not(#kcs-sdd):not(#kcs-author-modal):not(#kcs-upd-modal):not(#kcs-ptr):not(#kcs-today-pop):not(#kcs-cmt-tip):not(.kcs-helper-ifr):not(input[type="file"]):not(style):not(script),
 html[data-kcs-app="art"] body > :not(#kcs-app):not(#kcs-art-app):not(#kcs-panel):not(#kcs-lb):not(#kcs-sdd):not(#kcs-author-modal):not(#kcs-upd-modal):not(#kcs-ptr):not(#kcs-today-pop):not(#kcs-cmt-tip):not(.kcs-helper-ifr):not(input[type="file"]):not(style):not(script){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 #kcs-app{display:none!important;position:fixed!important;inset:0!important;z-index:2147481000!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;background:#f4f6f9!important;color:#191f28;font:13.5px/1.45 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-0.03em;padding-bottom:96px}
@@ -7989,7 +7989,7 @@ html[data-kcs-app="list"] #kcs-app{display:block!important}
 }
 
 /* ===== 게시글 전용 화면 (#kcs-art-app) — 시안 1안 (2단 분할 스튜디오) ===== */
-html[data-kcs-app="art"],html[data-kcs-app="art"] body{overflow:hidden!important;background:#eff2f7!important}
+html[data-kcs-app="art"],html[data-kcs-app="art"] body{overflow:hidden!important;overflow-anchor:none!important;background:#eff2f7!important}
 html[data-kcs-app="art"][data-kcs-scroll-bg="1"],html[data-kcs-app="art"][data-kcs-scroll-bg="1"] body{overflow-y:auto!important}
 html[data-kcs-app="art"][data-kcs-scroll-bg="1"] body > :not(#kcs-app):not(#kcs-art-app):not(#kcs-panel):not(#kcs-lb):not(#kcs-sdd):not(#kcs-author-modal):not(#kcs-upd-modal):not(#kcs-ptr):not(#kcs-today-pop):not(#kcs-cmt-tip):not(.kcs-helper-ifr):not(input[type="file"]):not(style):not(script){visibility:visible!important;pointer-events:auto!important;opacity:0.01!important}
 #kcs-art-app{display:none!important;position:fixed!important;inset:0!important;z-index:2147481000!important;overflow:hidden!important;overflow-anchor:none!important;background:#f8f9fb!important;color:#191f28;font:14px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-0.03em;padding-bottom:0}
@@ -9110,31 +9110,48 @@ function syncArtEdgeBg() {
 window.__kcsArtUserScrolled = false;
 window.__kcsArtGuardUntil = 0;
 window.__kcsAmLockY = null;
-let _artEdgeRaf = 0, _artTouchStartY = null;
+window.__kcsMobAllowedY = 0;
+window.__kcsMobUserScrollUntil = 0;
+let _artEdgeRaf = 0, _artTouchStartY = null, _mobTouchMoved = false;
 const _isInAm = e => !!(e && e.target && e.target.closest && e.target.closest('#kcs-author-modal'));
 const _onArtTouchStart = e => {
   if (_isInAm(e) || ROOT.getAttribute('data-kcs-am-open') === '1') return;
-  if (window.__kcsArtUserScrolled) return;
-  if (ROOT.getAttribute('data-kcs-app') === 'art' && e.touches && e.touches.length === 1) {
+  if (e.touches && e.touches.length === 1) {
     _artTouchStartY = e.touches[0].clientY;
+    _mobTouchMoved = false;
   }
 };
 const _onArtTouchMove = e => {
   if (_isInAm(e) || ROOT.getAttribute('data-kcs-am-open') === '1') return;
-  if (window.__kcsArtUserScrolled || _artTouchStartY === null) return;
-  if (ROOT.getAttribute('data-kcs-app') === 'art' && e.touches && e.touches.length === 1) {
-    if (Math.abs(e.touches[0].clientY - _artTouchStartY) > 6) {
-      window.__kcsArtUserScrolled = true;
+  if (_artTouchStartY === null || !e.touches || e.touches.length !== 1) return;
+  if (Math.abs(e.touches[0].clientY - _artTouchStartY) > 10) {
+    _mobTouchMoved = true;
+    const mode = ROOT.getAttribute('data-kcs-app');
+    if (mode === 'art') window.__kcsArtUserScrolled = true;
+    if (MOBILE && (mode === 'art' || mode === 'list')) {
+      window.__kcsMobUserScrollUntil = Date.now() + 1500;
     }
   }
 };
+const _onArtTouchEnd = () => {
+  if (_mobTouchMoved) {
+    _mobTouchMoved = false;
+    if (MOBILE) window.__kcsMobUserScrollUntil = Date.now() + 2600;
+  }
+  _artTouchStartY = null;
+};
 const _onArtWheel = e => {
   if (_isInAm(e) || ROOT.getAttribute('data-kcs-am-open') === '1') return;
-  if (window.__kcsArtUserScrolled) return;
-  if (ROOT.getAttribute('data-kcs-app') === 'art') window.__kcsArtUserScrolled = true;
+  const mode = ROOT.getAttribute('data-kcs-app');
+  if (mode === 'art') window.__kcsArtUserScrolled = true;
+  if (MOBILE && (mode === 'art' || mode === 'list')) {
+    window.__kcsMobUserScrollUntil = Date.now() + 1200;
+  }
 };
 window.addEventListener('touchstart', _onArtTouchStart, { passive: true, capture: true });
 window.addEventListener('touchmove', _onArtTouchMove, { passive: true, capture: true });
+window.addEventListener('touchend', _onArtTouchEnd, { passive: true, capture: true });
+window.addEventListener('touchcancel', _onArtTouchEnd, { passive: true, capture: true });
 window.addEventListener('wheel', _onArtWheel, { passive: true, capture: true });
 const _forceArtTop = () => {
   try { window.scrollTo(0, 0); } catch (e) {}
@@ -9151,6 +9168,24 @@ const _onWinScroll = () => {
     return;
   }
   const mode = ROOT.getAttribute('data-kcs-app');
+  if (MOBILE && (mode === 'art' || mode === 'list') && !ROOT.hasAttribute('data-kcs-scroll-bg')) {
+    const yNow = window.scrollY || document.documentElement.scrollTop || 0;
+    const ae = document.activeElement;
+    const typing = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable));
+    if (yNow === 0) {
+      window.__kcsMobAllowedY = 0;
+    } else if (typing || Date.now() < (window.__kcsMobUserScrollUntil || 0)) {
+      window.__kcsMobAllowedY = yNow;
+    } else {
+      const targetY = window.__kcsMobAllowedY || 0;
+      if (Math.abs(yNow - targetY) > 1) {
+        try { window.scrollTo(0, targetY); } catch (e) {}
+        try { if (document.documentElement) document.documentElement.scrollTop = targetY; } catch (e) {}
+        if (mode === 'art') syncArtEdgeBg();
+        return;
+      }
+    }
+  }
   if (mode === 'art') {
     const y = window.scrollY || document.documentElement.scrollTop || 0;
     if (y > 0 && !window.__kcsArtUserScrolled && Date.now() < (window.__kcsArtGuardUntil || 0)) {
@@ -9176,6 +9211,8 @@ window.addEventListener('scroll', _onWinScroll, { passive: true });
 onCleanup(() => {
   window.removeEventListener('touchstart', _onArtTouchStart, true);
   window.removeEventListener('touchmove', _onArtTouchMove, true);
+  window.removeEventListener('touchend', _onArtTouchEnd, true);
+  window.removeEventListener('touchcancel', _onArtTouchEnd, true);
   window.removeEventListener('wheel', _onArtWheel, true);
   window.removeEventListener('scroll', _onWinScroll);
 });
@@ -15083,6 +15120,8 @@ async function loadArtDetail(artId, force) {
   if (!force) {
     window.__kcsArtUserScrolled = false;
     window.__kcsArtGuardUntil = Date.now() + 5000;
+    window.__kcsMobAllowedY = 0;
+    window.__kcsMobUserScrollUntil = 0;
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
     const resetArtScroll = () => {
       if (window.__kcsArtUserScrolled) return;
@@ -21514,7 +21553,7 @@ document.addEventListener('click', e => {
       ART.cmtRevOpen = false;
       renderArtApp(true);
       const ta = document.getElementById('kcs-art-cmt');
-      if (ta) { autoGrowTa(ta); ta.focus(); }
+      if (ta) { autoGrowTa(ta); try { ta.focus({ preventScroll: true }); } catch (err) { ta.focus(); } }
       return;
     }
     if (b.dataset.kaa === 'clear-rev-panel') {
@@ -21533,7 +21572,7 @@ document.addEventListener('click', e => {
     if (b.dataset.kaaEdit !== undefined) {
       e.preventDefault(); e.stopPropagation();
       const target = ART.comments.find(x => x.cid === b.dataset.kaaEdit);
-      if (target) { clearEditCmtState(); ART.editId = target.cid; ART.editDraft = target.txt; ART.editOrigImg = target.img || ''; renderArtApp(true); const et = document.getElementById('kcs-edit-cmt'); if (et) { autoGrowTa(et); et.focus(); } }
+      if (target) { clearEditCmtState(); ART.editId = target.cid; ART.editDraft = target.txt; ART.editOrigImg = target.img || ''; renderArtApp(true); const et = document.getElementById('kcs-edit-cmt'); if (et) { autoGrowTa(et); try { et.focus({ preventScroll: true }); } catch (err) { et.focus(); } } }
       return;
     }
     if (b.dataset.kaaLike !== undefined) { e.preventDefault(); e.stopPropagation(); toggleCommentLike(b.dataset.kaaLike); return; }
@@ -21652,7 +21691,7 @@ document.addEventListener('click', e => {
       appRoot.classList.toggle('ka-ms-open', msOpen);
       const msBtn = appRoot.querySelector('#ka-msearch-btn');
       if (msBtn) msBtn.classList.toggle('on', msOpen);
-      if (APP.mobSearchOpen) setTimeout(() => { const inp = document.getElementById('ka-sinput'); if (inp) inp.focus(); }, 20);
+      if (APP.mobSearchOpen) setTimeout(() => { const inp = document.getElementById('ka-sinput'); if (inp) try { inp.focus({ preventScroll: true }); } catch (err) { inp.focus(); } }, 20);
       else closeSearchDropdown();
     } else if (ka === 'refresh') {
       if (refreshing) return;
@@ -21665,13 +21704,13 @@ document.addEventListener('click', e => {
       const open = artRoot.classList.toggle('ka-ms-open');
       const mb = artRoot.querySelector('#kaa-msearch-btn');
       if (mb) mb.classList.toggle('on', open);
-      if (open) { const inp = document.getElementById('kaa-sinput'); if (inp) inp.focus(); }
+      if (open) { const inp = document.getElementById('kaa-sinput'); if (inp) try { inp.focus({ preventScroll: true }); } catch (err) { inp.focus(); } }
       else closeSearchDropdown();
     } else if (ka === 'do-art-search') {
       const inp = document.getElementById('kaa-sinput');
       if (isNarrow() && !artRoot.classList.contains('ka-ms-open')) {
         artRoot.classList.add('ka-ms-open');
-        setTimeout(() => { if (inp) inp.focus(); }, 20);
+        setTimeout(() => { if (inp) try { inp.focus({ preventScroll: true }); } catch (err) { inp.focus(); } }, 20);
         return;
       }
       openSearchDropdown(inp ? inp.value : '', 'kaa-sinput', true);
