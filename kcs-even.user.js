@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.8.6
+// @version      2.8.7
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -113,7 +113,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.6';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.7';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6468,13 +6468,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.8.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6514,7 +6514,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.8.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6650,7 +6650,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.6';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.7';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6699,7 +6699,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6715,7 +6715,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6727,7 +6727,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.6';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.7';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -13002,62 +13002,72 @@ function openAuthorModal(nick, memberKey, opts) {
   }
   if (!nick && !mk) return;
   if (document.body && !document.body.contains(amEl)) document.body.appendChild(amEl);
+  window.__kcsAmOpenedAt = Date.now();
   if (typeof window.__kcsAmLockY !== 'number') {
     window.__kcsAmLockY = window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0;
   }
   ROOT.setAttribute('data-kcs-am-open', '1');
   try { amEl.scrollTop = 0; } catch (e) {}
-  if (!AM_BRIDGE || AM_BRIDGE.closed || !mk || AM_BRIDGE.mk !== mk) amStopBridge();
-  AM.seq++;
-  const seq = AM.seq;
-  AM.open = true;
-  AM.isMe = isMe;
-  AM.nick = nick || '';
-  AM.memberKey = mk;
-  AM.tab = initTab;
-  AM.page = 1;
-  AM.query = '';
-  AM.err = '';
-  AM.items = [];
-  AM.totalCount = undefined;
-  AM.hasNext = false;
-  AM.repBusy = !!AM.memberKey;
-  const _wc = WRITER_CACHE[(AM.memberKey || AM.nick) + ':firstArt4'] || (AM.nick ? WRITER_CACHE[AM.nick + ':firstArt4'] : null);
-  const _wMatch = !!(!isMe && ART.wStat && (!AM.memberKey || ART.wStat.memberKey === AM.memberKey));
-  const _initArt = (_wMatch && ART.wStat.count > 0)
-    ? ART.wStat.count
-    : (_wc && _wc.count > 0 ? _wc.count : undefined);
-  const _artMatch = !!(!isMe && ART.data && (
-    (AM.memberKey && (ART.data.memberKey === AM.memberKey || (ART.wStat && ART.wStat.memberKey === AM.memberKey)))
-    || (AM.nick && ART.data.nick === AM.nick && (!AM.memberKey || !ART.data.memberKey || ART.data.memberKey === AM.memberKey))
-  ));
-  const _artLv = (_artMatch && ART.data.level) ? ART.data.level : '';
-  const _amCached = amGetCache(AM.nick, AM.memberKey);
-  const _initImg = cleanProfileImgUrl(
-    (opts && opts.img)
-    || (isMe && st.u && st.u.myProf && st.u.myProf.img)
-    || (_artMatch && ART.data.ava)
-    || (_wc && _wc.img)
-    || (_amCached && _amCached.prof && _amCached.prof.img)
-    || ''
-  );
-  AM.prof = {
-    nick: AM.nick,
-    memberKey: AM.memberKey,
-    img: _initImg,
-    level: _artLv,
-    levelExact: !!_artLv,
-    joinLabel: (_wMatch && ART.wStat.joinLabel) || (_wc && _wc.joinLabel) || '',
-    joinExact: !!((_wMatch && ART.wStat.joinLabel && ART.wStat.joinExact) || (_wc && _wc.joinLabel && _wc.joinExact)),
-    joinFinal: !!((_wMatch && (ART.wStat.joinFinal || ART.wStat.joinExact)) || (_wc && (_wc.joinFinal || _wc.joinExact))),
-    art: _initArt,
-    artExact: !!((_wMatch && ART.wStat.artExact && ART.wStat.count !== undefined) || (_wc && _wc.artExact && _wc.count !== undefined))
-  };
-  amEl.innerHTML = '';
-  renderAuthorModal();
-  if (mk) amEnsureBridge(mk, AM.nick, { initialTab: initTab });
-  loadAuthorModalProfile(seq);
-  loadAuthorModalList(seq);
+  try {
+    if (!AM_BRIDGE || AM_BRIDGE.closed || !mk || AM_BRIDGE.mk !== mk) amStopBridge();
+    AM.seq++;
+    const seq = AM.seq;
+    AM.open = true;
+    AM.isMe = isMe;
+    AM.nick = nick || '';
+    AM.memberKey = mk;
+    AM.tab = initTab;
+    AM.page = 1;
+    AM.query = '';
+    AM.err = '';
+    AM.items = [];
+    AM.totalCount = undefined;
+    AM.hasNext = false;
+    AM.repBusy = !!AM.memberKey;
+    const _wc = WRITER_CACHE[(AM.memberKey || AM.nick) + ':firstArt4'] || (AM.nick ? WRITER_CACHE[AM.nick + ':firstArt4'] : null);
+    const _wMatch = !!(!isMe && ART.wStat && (!AM.memberKey || ART.wStat.memberKey === AM.memberKey));
+    const _initArt = (_wMatch && ART.wStat.count > 0)
+      ? ART.wStat.count
+      : (_wc && _wc.count > 0 ? _wc.count : undefined);
+    const _artMatch = !!(!isMe && ART.data && (
+      (AM.memberKey && (ART.data.memberKey === AM.memberKey || (ART.wStat && ART.wStat.memberKey === AM.memberKey)))
+      || (AM.nick && ART.data.nick === AM.nick && (!AM.memberKey || !ART.data.memberKey || ART.data.memberKey === AM.memberKey))
+    ));
+    const _artLv = (_artMatch && ART.data.level) ? ART.data.level : '';
+    const _amCached = amGetCache(AM.nick, AM.memberKey);
+    const _initImg = cleanProfileImgUrl(
+      (opts && opts.img)
+      || (isMe && st.u && st.u.myProf && st.u.myProf.img)
+      || (_artMatch && ART.data.ava)
+      || (_wc && _wc.img)
+      || (_amCached && _amCached.prof && _amCached.prof.img)
+      || ''
+    );
+    AM.prof = {
+      nick: AM.nick,
+      memberKey: AM.memberKey,
+      img: _initImg,
+      level: _artLv,
+      levelExact: !!_artLv,
+      joinLabel: (_wMatch && ART.wStat.joinLabel) || (_wc && _wc.joinLabel) || '',
+      joinExact: !!((_wMatch && ART.wStat.joinLabel && ART.wStat.joinExact) || (_wc && _wc.joinLabel && _wc.joinExact)),
+      joinFinal: !!((_wMatch && (ART.wStat.joinFinal || ART.wStat.joinExact)) || (_wc && (_wc.joinFinal || _wc.joinExact))),
+      art: _initArt,
+      artExact: !!((_wMatch && ART.wStat.artExact && ART.wStat.count !== undefined) || (_wc && _wc.artExact && _wc.count !== undefined))
+    };
+    amEl.innerHTML = '';
+    renderAuthorModal();
+    if (mk) {
+      try { amEnsureBridge(mk, AM.nick, { initialTab: initTab }); } catch (e) {}
+    }
+    Promise.resolve(loadAuthorModalProfile(seq)).catch(() => {});
+    Promise.resolve(loadAuthorModalList(seq)).catch(() => {});
+  } catch (e) {
+    AM.open = false;
+    amEl.classList.remove('on');
+    ROOT.removeAttribute('data-kcs-am-open');
+    window.__kcsAmLockY = null;
+  }
 }
 function openMyProfile(initialTab) {
   ensureMyProfFix();
@@ -13093,7 +13103,11 @@ amEl.addEventListener('touchmove', e => {
   if (!canScrollY && !canScrollX) e.preventDefault();
 }, { passive: false });
 amEl.addEventListener('click', e => {
-  if (e.target === amEl) { closeAuthorModal(); return; }
+  if (e.target === amEl) {
+    if (Date.now() - (window.__kcsAmOpenedAt || 0) < 400) return;
+    closeAuthorModal();
+    return;
+  }
   const x = e.target.closest('[data-am="close"]');
   if (x) { e.preventDefault(); closeAuthorModal(); return; }
   const tabBtn = e.target.closest('[data-am-tab]');
