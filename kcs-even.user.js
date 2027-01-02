@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.8.2
+// @version      2.8.3
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -113,7 +113,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.2';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.3';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6468,13 +6468,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.3';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.3';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6514,7 +6514,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.3';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6650,7 +6650,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.2';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.3';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6699,7 +6699,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.3';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6715,7 +6715,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.3';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6727,7 +6727,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.8.2';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.3';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -8293,21 +8293,22 @@ button.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 .kcs-am-x:hover,.kcs-am-x-mob:hover{background:#e5e8eb;color:#191f28}
 .kcs-am-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 20px;transition:opacity .14s ease;position:relative}
 .kcs-am-list.busy{opacity:.48;pointer-events:none}
-.kcs-am-row{display:flex;flex-direction:column;gap:4px;padding:14px 6px;margin:0 -6px;border-bottom:1px solid #f2f4f7;text-decoration:none;color:#191f28;border-radius:10px;transition:background-color .12s}
+#kcs-author-modal a.kcs-am-row,#kcs-author-modal a.kcs-am-row:hover,#kcs-author-modal a.kcs-am-row:focus,#kcs-author-modal a.kcs-am-ext,#kcs-author-modal a.kcs-am-ext:hover{text-decoration:none!important}
+.kcs-am-row{display:flex;flex-direction:column;gap:4px;padding:11px 8px;margin:0 -8px;border-bottom:1px solid #f2f4f7;text-decoration:none;color:#191f28;border-radius:10px;transition:background-color .12s}
 .kcs-am-row:last-child{border-bottom:0}
 .kcs-am-row:hover{background:#f8f9fb}
-.kcs-am-row.cur{background:#f4f8ff;padding:14px 10px;margin:0 -10px}
+.kcs-am-row.cur{background:#f4f8ff;padding:11px 10px;margin:0 -10px}
+.kcs-am-line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;width:100%}
+.kcs-am-line-l{display:flex;align-items:center;gap:7px;flex:1;min-width:0}
 .kcs-am-row-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:11px;line-height:1.35}
-.kcs-am-hd-grp{display:inline-flex;align-items:center;gap:6px;min-width:0}
-.kcs-am-hd{display:inline-block;max-width:160px;overflow:hidden;text-overflow:ellipsis;padding:2px 7px;border-radius:5px;background:#f2f4f6;color:#4e5968;font-size:10.5px;font-weight:600;flex:none;white-space:nowrap}
+.kcs-am-hd-grp{display:inline-flex;align-items:center;gap:5px;flex:none;min-width:0}
+.kcs-am-hd{display:inline-block;max-width:140px;overflow:hidden;text-overflow:ellipsis;padding:2px 7px;border-radius:5px;background:#f2f4f6;color:#4e5968;font-size:10.5px;font-weight:600;flex:none;white-space:nowrap;line-height:1.35}
 .kcs-am-hd.cur{background:transparent;color:#1b64da;font-weight:700;padding:0;font-size:11px}
-.kcs-am-hd-sp{flex:none}
-.kcs-am-meta{font-size:11px;color:#8b95a1;white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.kcs-am-meta{font-size:11.5px;color:#8b95a1;white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
 .kcs-am-cmtc{color:#1b64da;font-weight:700}
-.kcs-am-tit{font-size:14px;font-weight:600;color:#191f28;line-height:1.45;min-width:0}
-.kcs-am-tittxt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.kcs-am-tittxt{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:600;color:#191f28;line-height:1.4}
 .kcs-am-snip{font-size:12px;color:#6b7684;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
-.kcs-am-row.cmt-row{gap:5px}
+.kcs-am-row.cmt-row{gap:5px;padding:13px 8px}
 .kcs-am-cmtbody{font-size:13.5px;font-weight:600;line-height:1.5;color:#191f28;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .kcs-am-orig{display:flex;align-items:center;gap:5px;min-width:0;font-size:11.5px;color:#6b7684}
 .kcs-am-orig-tag{display:inline-block;padding:1.5px 6px;border-radius:5px;background:#f2f4f6;color:#6b7684;font-size:10.5px;font-weight:600;flex:none}
@@ -8348,11 +8349,15 @@ button.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
   .kcs-am-inp{width:100%;height:34px;font-size:var(--kcs-inp-fs,16px)}
   .kcs-am-inp:focus{width:100%}
   .kcs-am-x{display:none}
-  .kcs-am-list{padding:0 18px}
-  .kcs-am-row{padding:12px 4px;margin:0 -4px}
-  .kcs-am-row.cur{padding:12px 8px;margin:0 -8px}
-  .kcs-am-tit{font-size:13.5px}
-  .kcs-am-hd{max-width:110px}
+  .kcs-am-list{padding:0 16px}
+  .kcs-am-row{padding:11px 4px;margin:0 -4px}
+  .kcs-am-row.cur{padding:11px 8px;margin:0 -8px}
+  .kcs-am-line{gap:8px}
+  .kcs-am-line-l{gap:5px}
+  .kcs-am-tittxt{font-size:13px}
+  .kcs-am-hd{max-width:82px;font-size:10px;padding:1.5px 5px}
+  .kcs-am-hd.cur{font-size:10px}
+  .kcs-am-meta{font-size:10.5px}
   .kcs-am-pager{padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px))}
 }
 
@@ -10121,18 +10126,19 @@ function renderAuthorModal() {
       }
       const metaParts = [];
       if (it.ts) metaParts.push(esc(sddFmtDate(it.ts)));
-      if (it.read !== undefined) metaParts.push(`조회 ${esc(String(it.read))}`);
       if (hasCmt) metaParts.push(`<b class="kcs-am-cmtc">댓글 ${cmtNum}</b>`);
       const snipHtml = (AM.tab === 'replies' && it.snip) ? `<div class="kcs-am-snip">↳ ${esc(it.snip)}</div>` : '';
       const rowHdHtml = isCur
         ? `<span class="kcs-am-hd-grp"><span class="kcs-am-hd cur">현재 글</span>${tagTxt ? `<span class="kcs-am-hd">${esc(tagTxt)}</span>` : ''}</span>`
-        : (tagTxt ? `<span class="kcs-am-hd">${esc(tagTxt)}</span>` : '<span class="kcs-am-hd-sp"></span>');
+        : (tagTxt ? `<span class="kcs-am-hd">${esc(tagTxt)}</span>` : '');
       return `<a class="kcs-am-row${isCur ? ' cur' : ''}" href="${sddArtHref(it.id)}" target="_blank" rel="noopener">
-        <div class="kcs-am-row-top">
-          ${rowHdHtml}
-          <span class="kcs-am-meta">${metaParts.join(' · ')}</span>
+        <div class="kcs-am-line">
+          <div class="kcs-am-line-l">
+            ${rowHdHtml}
+            <span class="kcs-am-tittxt">${qNorm ? sddHighlight(dispSub, AM.query) : esc(dispSub)}</span>
+          </div>
+          ${metaParts.length ? `<span class="kcs-am-meta">${metaParts.join(' · ')}</span>` : ''}
         </div>
-        <div class="kcs-am-tit"><span class="kcs-am-tittxt">${qNorm ? sddHighlight(dispSub, AM.query) : esc(dispSub)}</span></div>
         ${snipHtml}
       </a>`;
     }).join('');
