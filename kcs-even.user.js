@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.7.13
+// @version      2.8.0
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -113,7 +113,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.7.13';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.8.0';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6468,13 +6468,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.0';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.0';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6514,7 +6514,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.0';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6650,7 +6650,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.7.13';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.8.0';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6699,7 +6699,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.0';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6715,7 +6715,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.0';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6727,7 +6727,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.7.13';
+  const cur = normVerStr(SCRIPT_VER) || '2.8.0';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -8246,84 +8246,111 @@ a.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 button.kaa-wstat{border:0;cursor:pointer;font-family:inherit}
 button.kaa-wstat:hover{background:#eaf2ff;color:#1b64da}
 
-/* 작성자 이력 모달 (4안 · 2단 분할 프로필 모달) */
-#kcs-author-modal{display:none;position:fixed;inset:0;z-index:2147483450;background:rgba(15,23,42,.38);align-items:center;justify-content:center;padding:20px;box-sizing:border-box;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#191f28}
+/* 작성자 이력 모달 (2안 · 토스 히어로 스탯형) */
+#kcs-author-modal{display:none;position:fixed;inset:0;z-index:2147483450;background:rgba(15,23,42,.36);align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#191f28;letter-spacing:-0.025em}
 #kcs-author-modal.on{display:flex}
 #kcs-author-modal *{box-sizing:border-box}
-.kcs-am-box{width:860px;max-width:100%;height:580px;max-height:calc(100vh - 40px);background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:20px;box-shadow:0 24px 60px rgba(15,23,42,.18),0 4px 14px rgba(15,23,42,.06);display:grid;grid-template-columns:236px 1fr;overflow:hidden}
-.kcs-am-left{background:#fafbfc;border-right:1px solid #f0f2f5;padding:20px 16px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;min-width:0}
-.kcs-am-prof{display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%}
-.kcs-am-ava{position:relative;overflow:hidden;order:1;width:44px;height:44px;border-radius:50%;background:#eef1f5;color:#6b7684;font-size:17px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.kcs-am-prof-body{order:3;flex:1 0 100%;min-width:0}
-.kcs-am-prof .kcs-am-ext{order:2;margin-left:auto}
-.kcs-am-nick-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
-.kcs-am-nick{font-size:20px;font-weight:700;line-height:1.25;letter-spacing:-0.04em;color:#191f28;word-break:break-word}
-.kcs-am-badge{display:inline-block;padding:2px 8px;border-radius:6px;background:#eaf2ff;color:#1b64da;font-size:11px;font-weight:700;line-height:1.35;flex:none;white-space:nowrap}
-.kcs-am-sub{font-size:11px;color:#6b7684;margin-top:5px;line-height:1.45;word-break:break-word}
-.kcs-am-sec{border-top:1px solid #e9ecf0;padding-top:10px;display:flex;flex-direction:column;gap:2px}
-.kcs-am-stats-rest{display:flex;flex-direction:column}
-.kcs-am-stat{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#333d4b;padding:4px 0}
-.kcs-am-stat b{font-weight:700;color:#191f28}
-.kcs-am-stat b.blue{color:#1b64da}
-.kcs-am-ext{display:inline-flex;align-items:center;justify-content:center;padding:4px 9px;border-radius:8px;background:#fff;border:1px solid rgba(15,23,42,.12);font-size:11px;font-weight:600;color:#333d4b;text-decoration:none;white-space:nowrap;flex:none;transition:background-color .14s,border-color .14s}
-.kcs-am-ext:hover{background:#f2f4f6;border-color:rgba(15,23,42,.2);color:#191f28}
+.kcs-am-box{width:860px;max-width:100%;height:560px;max-height:calc(100vh - 48px);background:#fff;border:0;border-radius:22px;box-shadow:0 22px 54px rgba(15,23,42,.16),0 4px 14px rgba(15,23,42,.06);display:grid;grid-template-columns:244px 1fr;overflow:hidden}
+.kcs-am-grip{display:none}
+.kcs-am-left{background:#f8fafc;border-right:0;padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;scrollbar-width:none;min-width:0}
+.kcs-am-left::-webkit-scrollbar,.kcs-am-list::-webkit-scrollbar,.kcs-am-tabs::-webkit-scrollbar{display:none}
+.kcs-am-prof{display:flex;flex-wrap:wrap;align-items:center;gap:12px;width:100%}
+.kcs-am-ava{position:relative;overflow:hidden;width:48px;height:48px;border-radius:16px;background:#eaf2ff;color:#1b64da;font-size:18px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+#kcs-author-modal .kcs-am-ava img{border-radius:inherit}
+#kcs-author-modal .kcs-am-ava.has-img{box-shadow:inset 0 0 0 1px rgba(15,23,42,.06)}
+.kcs-am-prof-body{flex:1;min-width:0}
+.kcs-am-nick-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.kcs-am-nick{font-size:17px;font-weight:700;line-height:1.25;letter-spacing:-0.03em;color:#191f28;word-break:break-word}
+.kcs-am-badge{display:inline-block;padding:0;border-radius:0;background:transparent;color:#3182f6;font-size:11.5px;font-weight:600;line-height:1.35;white-space:nowrap}
+.kcs-am-sub{flex:1 0 100%;font-size:12px;color:#8b95a1;margin-top:2px;line-height:1.4;word-break:break-word}
+.kcs-am-mob-acts{display:none}
+.kcs-am-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.kcs-am-tile{border:0;border-radius:16px;background:#fff;padding:12px;box-shadow:0 1px 3px rgba(15,23,42,.05);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;min-width:0;font-family:inherit;transition:background-color .14s,transform .12s}
+.kcs-am-tile.is-btn{cursor:pointer}
+.kcs-am-tile.is-btn:hover{background:#f2f6ff}
+.kcs-am-tile.is-hi,.kcs-am-tile.is-hi:hover{background:#eaf2ff;box-shadow:none}
+.kcs-am-tile-l{font-size:11px;font-weight:500;color:#8b95a1;line-height:1.3;white-space:nowrap}
+.kcs-am-tile-v{font-size:18px;font-weight:700;color:#191f28;line-height:1.2;font-variant-numeric:tabular-nums}
+.kcs-am-tile.is-hi .kcs-am-tile-l{color:#1b64da;font-weight:600}
+.kcs-am-tile.is-hi .kcs-am-tile-v{color:#1b64da}
+.kcs-am-tile.is-dim .kcs-am-tile-v{color:#9aa3b2}
+.kcs-am-left-foot{margin-top:auto;padding-top:6px}
+.kcs-am-ext{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap;flex:none;transition:background-color .14s,color .14s}
+.kcs-am-ext-pc{width:100%;padding:10px 12px;border-radius:16px;background:#fff;border:0;box-shadow:0 1px 3px rgba(15,23,42,.06);font-size:12.5px;font-weight:600;color:#333d4b}
+.kcs-am-ext-pc:hover{background:#eef3f9;color:#191f28}
+.kcs-am-ext-mob{display:none}
 .kcs-am-right{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff}
-.kcs-am-rh{padding:13px 16px;border-bottom:1px solid #f0f2f5;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex:none}
-.kcs-am-tabs{display:inline-flex;align-items:center;gap:2px;background:#f2f4f6;padding:3px;border-radius:10px;flex:none;flex-wrap:wrap;max-width:100%}
-.kcs-am-tab{border:0;background:transparent;padding:5px 9px;border-radius:7px;font-size:12px;font-weight:600;color:#6b7684;cursor:pointer;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:4px;line-height:1.3;font-family:inherit;transition:background-color .12s,color .12s}
+.kcs-am-rh{padding:16px 24px 0;border-bottom:1px solid #f1f3f6;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex:none}
+.kcs-am-tabs{display:flex;align-items:center;gap:22px;background:transparent;padding:0;border-radius:0;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.kcs-am-tab{border:0;border-bottom:2px solid transparent;background:transparent;padding:0 0 12px;border-radius:0;font-size:14px;font-weight:600;color:#8b95a1;cursor:pointer;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:4px;line-height:1.3;font-family:inherit;transition:color .12s,border-color .12s}
 .kcs-am-tab:hover{color:#191f28}
-.kcs-am-tab.on{background:#fff;color:#191f28;font-weight:700;box-shadow:0 1px 3px rgba(15,23,42,.1)}
-.kcs-am-rtools{display:flex;align-items:center;gap:8px;min-width:0;flex:1;justify-content:flex-end}
-.kcs-am-inp{height:31px;width:100%;max-width:184px;min-width:96px;border:1px solid rgba(15,23,42,.12);border-radius:9px;background:#f7f8fa;padding:0 10px;font-size:12px;color:#191f28;outline:none;font-family:inherit;transition:border-color .14s,background-color .14s}
+.kcs-am-tab.on{background:transparent;color:#191f28;font-weight:700;border-bottom-color:#191f28;box-shadow:none}
+.kcs-am-rtools{display:flex;align-items:center;gap:8px;padding-bottom:10px;min-width:0;flex:none;justify-content:flex-end}
+.kcs-am-inp{height:32px;width:184px;border:0;border-radius:12px;background:#f4f6f9;padding:0 12px;font-size:12.5px;color:#191f28;outline:none;font-family:inherit;transition:background-color .14s,box-shadow .14s}
 .kcs-am-inp::placeholder{color:#8b95a1}
-.kcs-am-inp:focus{background:#fff;border-color:#3182f6}
-.kcs-am-x{width:31px;height:31px;border-radius:9px;border:0;background:#f2f4f6;color:#4e5968;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;transition:background-color .12s,color .12s}
-.kcs-am-x:hover{background:#e5e8eb;color:#191f28}
-.kcs-am-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;transition:opacity .14s ease;position:relative}
+.kcs-am-inp:focus{background:#fff;box-shadow:0 0 0 2px rgba(49,130,246,.28)}
+.kcs-am-x,.kcs-am-x-mob{width:32px;height:32px;border-radius:12px;border:0;background:#f4f6f9;color:#4e5968;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;font-family:inherit;transition:background-color .12s,color .12s}
+.kcs-am-x:hover,.kcs-am-x-mob:hover{background:#e5e8eb;color:#191f28}
+.kcs-am-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 24px;transition:opacity .14s ease;position:relative}
 .kcs-am-list.busy{opacity:.48;pointer-events:none}
-.kcs-am-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 18px;border-bottom:1px solid rgba(15,23,42,.06);font-size:13px;text-decoration:none;color:#191f28;transition:background-color .12s}
+.kcs-am-row{display:flex;flex-direction:column;gap:4px;padding:14px 6px;margin:0 -6px;border-bottom:1px solid #f2f4f7;text-decoration:none;color:#191f28;border-radius:10px;transition:background-color .12s}
+.kcs-am-row:last-child{border-bottom:0}
 .kcs-am-row:hover{background:#f8f9fb}
-.kcs-am-row.cur{background:#f5f9ff}
-.kcs-am-row-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.kcs-am-tit{display:flex;align-items:center;gap:5px;min-width:0;font-weight:600;color:#191f28}
-.kcs-am-tittxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.kcs-am-hd{display:inline-block;max-width:140px;overflow:hidden;text-overflow:ellipsis;padding:1px 6px;border-radius:5px;background:rgba(15,23,42,.06);color:#4e5968;font-size:11px;font-weight:600;flex:none;white-space:nowrap}
-.kcs-am-hd.cur{background:#eaf2ff;color:#1b64da}
-.kcs-am-cmt{display:inline-block;padding:0 6px;border-radius:999px;background:#eaf2ff;color:#1b64da;font-size:10.5px;font-weight:700;flex:none;line-height:1.5}
-.kcs-am-snip{font-size:11.5px;color:#6b7684;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kcs-am-row.cmt-row{align-items:flex-start;padding:12px 18px}
-.kcs-am-cmtbody{font-size:13px;font-weight:500;line-height:1.5;color:#191f28;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
-.kcs-am-orig{display:flex;align-items:center;gap:5px;min-width:0;margin-top:4px;font-size:11.5px;color:#6b7684}
-.kcs-am-orig-tag{display:inline-block;padding:1px 5px;border-radius:4px;background:rgba(15,23,42,.05);color:#6b7684;font-size:10.5px;font-weight:600;flex:none}
+.kcs-am-row.cur{background:#f4f8ff;padding:14px 10px;margin:0 -10px}
+.kcs-am-row-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:11px;line-height:1.35}
+.kcs-am-hd{display:inline-block;max-width:160px;overflow:hidden;text-overflow:ellipsis;padding:2px 7px;border-radius:5px;background:#f2f4f6;color:#4e5968;font-size:10.5px;font-weight:600;flex:none;white-space:nowrap}
+.kcs-am-hd.cur{background:transparent;color:#1b64da;font-weight:700;padding:0;font-size:11px}
+.kcs-am-hd-sp{flex:none}
+.kcs-am-meta{font-size:11px;color:#8b95a1;white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.kcs-am-cmtc{color:#1b64da;font-weight:700}
+.kcs-am-tit{font-size:14px;font-weight:600;color:#191f28;line-height:1.45;min-width:0}
+.kcs-am-tittxt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.kcs-am-snip{font-size:12px;color:#6b7684;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.kcs-am-row.cmt-row{gap:5px}
+.kcs-am-cmtbody{font-size:13.5px;font-weight:600;line-height:1.5;color:#191f28;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.kcs-am-orig{display:flex;align-items:center;gap:5px;min-width:0;font-size:11.5px;color:#6b7684}
+.kcs-am-orig-tag{display:inline-block;padding:1.5px 6px;border-radius:5px;background:#f2f4f6;color:#6b7684;font-size:10.5px;font-weight:600;flex:none}
 .kcs-am-orig-tit{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.kcs-am-meta{font-size:11.5px;color:#8b95a1;white-space:nowrap;flex:none}
-.kcs-am-empty{padding:44px 20px;text-align:center;font-size:13px;color:#8b95a1;line-height:1.6}
-.kcs-am-pager{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px 16px;border-top:1px solid #f0f2f5;flex:none;background:#fff}
-.kcs-am-pg{min-width:28px;height:28px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;font-weight:600;color:#6b7684;border:1px solid rgba(15,23,42,.12);background:#fff;cursor:pointer;font-family:inherit;transition:background-color .12s,color .12s}
+.kcs-am-empty{padding:48px 20px;text-align:center;font-size:13px;color:#8b95a1;line-height:1.6}
+.kcs-am-pager{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 24px;border-top:1px solid #f1f3f6;flex:none;background:#fff}
+.kcs-am-pg{min-width:28px;height:28px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;font-weight:600;color:#4e5968;border:0;background:transparent;cursor:pointer;font-family:inherit;transition:background-color .12s,color .12s}
 .kcs-am-pg:hover:not(:disabled){background:#f2f4f6;color:#191f28}
-.kcs-am-pg.on{background:#3182f6;border-color:#3182f6;color:#fff}
+.kcs-am-pg.on{background:#3182f6;color:#fff;font-weight:700}
 .kcs-am-pg:disabled{opacity:.4;cursor:default}
 
-/* 작성자 이력 모달 모바일 반응형 */
+/* 작성자 이력 모달 모바일 반응형 (하단 시트) */
 @media (max-width:720px){
-  #kcs-author-modal{padding:10px}
-  .kcs-am-box{display:flex;flex-direction:column;width:100%;height:86vh;max-height:86vh;border-radius:18px}
-  .kcs-am-left{flex:none;border-right:0;border-bottom:1px solid #f0f2f5;padding:12px 14px;gap:10px;overflow-y:visible}
-  .kcs-am-prof{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px}
-  .kcs-am-ava{order:0;width:38px;height:38px;font-size:15px}
-  .kcs-am-prof-body{order:0;flex:1;min-width:0}
-  .kcs-am-prof .kcs-am-ext{order:0;margin-left:auto;flex:none}
-  .kcs-am-nick{font-size:17px}
-  .kcs-am-sec{padding-top:8px;display:flex;flex-direction:column;gap:6px}
-  .kcs-am-stats-rest{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 14px}
-  .kcs-am-stat{padding:0;gap:5px;font-size:12px}
-  .kcs-am-ext{padding:5px 10px;font-size:11.5px;border-radius:8px}
-  .kcs-am-rh{flex-wrap:wrap;padding:10px 12px;gap:8px}
-  .kcs-am-tabs{flex:none}
-  .kcs-am-rtools{flex:1;min-width:160px}
-  .kcs-am-inp{max-width:none;min-width:0}
-  .kcs-am-row{padding:10px 14px;gap:8px}
-  .kcs-am-hd{max-width:100px}
+  #kcs-author-modal{align-items:flex-end;padding:0}
+  .kcs-am-box{display:flex;flex-direction:column;width:100%;height:88vh;height:88dvh;max-height:88vh;max-height:88dvh;border-radius:26px 26px 0 0}
+  .kcs-am-grip{display:block;width:36px;height:4px;border-radius:999px;background:#e5e8eb;margin:10px auto 6px;flex:none}
+  .kcs-am-left{flex:none;background:#fff;padding:6px 18px 12px;gap:12px;overflow-y:visible}
+  .kcs-am-prof{flex-wrap:nowrap;align-items:center;gap:10px}
+  .kcs-am-ava{width:38px;height:38px;border-radius:12px;font-size:15px}
+  .kcs-am-prof-body{flex:1;min-width:0}
+  .kcs-am-nick-row{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:5px}
+  .kcs-am-nick{font-size:15.5px}
+  .kcs-am-badge{font-size:11px}
+  .kcs-am-sub{flex:none;font-size:11px;margin-top:1px}
+  .kcs-am-mob-acts{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto}
+  .kcs-am-ext-mob{display:inline-flex;padding:5px 9px;border-radius:999px;background:#f4f6f9;color:#4e5968;font-size:11px;font-weight:600}
+  .kcs-am-x-mob{width:30px;height:30px;border-radius:999px;font-size:13px}
+  .kcs-am-tiles{grid-template-columns:repeat(4,1fr);gap:6px}
+  .kcs-am-tile{border-radius:12px;background:#f4f6f9;box-shadow:none;padding:8px 4px;align-items:center;text-align:center;flex-direction:column-reverse;gap:2px}
+  .kcs-am-tile-v{font-size:14px}
+  .kcs-am-tile-l{font-size:10px;color:#6b7684}
+  .kcs-am-left-foot{display:none}
+  .kcs-am-rh{flex-direction:column;align-items:stretch;padding:0 18px;gap:0;border-bottom:1px solid #f0f2f5}
+  .kcs-am-tabs{gap:18px}
+  .kcs-am-tab{font-size:13px;padding:4px 0 10px}
+  .kcs-am-rtools{padding:8px 0 10px;flex:none}
+  .kcs-am-inp{width:100%;height:34px;font-size:var(--kcs-inp-fs,16px)}
+  .kcs-am-x{display:none}
+  .kcs-am-list{padding:0 18px}
+  .kcs-am-row{padding:12px 4px;margin:0 -4px}
+  .kcs-am-row.cur{padding:12px 8px;margin:0 -8px}
+  .kcs-am-tit{font-size:13.5px}
+  .kcs-am-hd{max-width:110px}
+  .kcs-am-pager{padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px))}
 }
 
 /* 작성자 이력 모달 다크모드 */
@@ -8732,7 +8759,8 @@ html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18
 #kcs-art-app .kaa-top-search .ka-search{background:rgba(255,255,255,.86)!important;-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important;border:0!important;box-shadow:0 6px 18px rgba(15,23,42,.10),0 2px 5px rgba(15,23,42,.04)!important}
 #kcs-art-app .kaa-top-search .ka-search:focus-within,#kcs-art-app.ka-ms-open .kaa-top-search .ka-search{background:rgba(255,255,255,.96)!important}
 .kaa-cmt-box.kcs-docked{background:rgba(244,248,253,.94)!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;border-top:0!important;box-shadow:0 -10px 30px rgba(15,23,42,.12)!important}
-#kcs-today-pop,#kcs-author-modal .kcs-am-box{background:rgba(255,255,255,.96)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 18px 44px rgba(15,23,42,.16),0 2px 8px rgba(15,23,42,.05)!important}
+#kcs-today-pop{background:rgba(255,255,255,.96)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 18px 44px rgba(15,23,42,.16),0 2px 8px rgba(15,23,42,.05)!important}
+#kcs-author-modal .kcs-am-box{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 22px 54px rgba(15,23,42,.16),0 4px 14px rgba(15,23,42,.06)!important}
 #kcs-today-pop .kcs-tp-row{background:rgba(255,255,255,.72)!important}
 #kcs-today-pop .kcs-tp-row:hover{background:rgba(255,255,255,.92)!important}
 #kcs-app .ka-sync-pop,#kcs-app .ka-prof-pop,#kcs-upd-modal .kcs-upd-box{background:rgba(255,255,255,.95)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 16px 38px rgba(15,23,42,.13),0 2px 8px rgba(15,23,42,.05)!important}
@@ -9919,42 +9947,54 @@ function renderAuthorModal() {
   const subParts = [];
   if (joinReady && p.joinLabel) subParts.push(p.joinLabel);
   else if (joinLoading) subParts.push('가입일 로딩 중…');
+  else if (p.joinLabel) subParts.push(p.joinLabel);
   if (p.prevNick && p.prevNick !== nick) subParts.push(`古 ${p.prevNick}`);
 
-  const joinTxt = joinReady
-    ? (p.joinLabel ? p.joinLabel.replace(/\s*가입$/, '') : '-')
-    : (joinLoading ? '로딩 중…' : (p.joinLabel ? p.joinLabel.replace(/\s*가입$/, '') : '-'));
-  const visitTxt = p.visit !== undefined ? `${p.visit.toLocaleString('ko-KR')}회` : (AM.profBusy ? '불러오는 중…' : '-');
-  const artTxt = artCnt !== undefined ? `${artCnt.toLocaleString('ko-KR')}개` : (AM.profBusy ? '불러오는 중…' : '-');
-  const subTxt = p.sub !== undefined ? `${p.sub.toLocaleString('ko-KR')}명` : (AM.profBusy ? '불러오는 중…' : '-');
-  const extBtnHtml = memUrl ? `<a class="kcs-am-ext" href="${memUrl}" target="_blank" rel="noopener">네이버 프로필 ↗</a>` : '';
-  const restStats = [];
-  restStats.push(`<div class="kcs-am-stat"><span>가입일</span><b class="${joinReady && p.joinLabel ? 'blue' : ''}">${esc(joinTxt)}</b></div>`);
-  restStats.push(`<div class="kcs-am-stat"><span>방문</span><b class="${p.visit !== undefined ? 'blue' : ''}">${visitTxt}</b></div>`);
-  restStats.push(`<div class="kcs-am-stat"><span>작성글</span><b class="${artCnt !== undefined ? 'blue' : ''}">${artTxt}</b></div>`);
-  restStats.push(`<div class="kcs-am-stat"><span>구독멤버</span><b class="${p.sub !== undefined ? 'blue' : ''}">${subTxt}</b></div>`);
-  if (AM.isMe) {
-    const cmtTxt = cmtCnt !== undefined ? `${cmtCnt.toLocaleString('ko-KR')}개` : '-';
-    restStats.push(`<div class="kcs-am-stat"><span>작성댓글</span><b class="${cmtCnt !== undefined ? 'blue' : ''}">${cmtTxt}</b></div>`);
+  const visitNum = p.visit !== undefined ? p.visit.toLocaleString('ko-KR') : (AM.profBusy ? '…' : '-');
+  const artNum = artCnt !== undefined ? artCnt.toLocaleString('ko-KR') : (AM.profBusy ? '…' : '-');
+  const repNum = repCnt !== undefined ? repCnt.toLocaleString('ko-KR') : (AM.repBusy ? '…' : '-');
+  const subNum = p.sub !== undefined ? p.sub.toLocaleString('ko-KR') : (AM.profBusy ? '…' : '-');
+  const tileHtml = (lbl, val, opts) => {
+    const hi = !!(opts && opts.hi);
+    const tab = opts && opts.tab;
+    const isDim = val === '-' || val === '…';
+    const cls = `kcs-am-tile${hi ? ' is-hi' : ''}${isDim ? ' is-dim' : ''}${tab ? ' is-btn' : ''}`;
+    const inner = `<span class="kcs-am-tile-l">${esc(lbl)}</span><b class="kcs-am-tile-v">${esc(val)}</b>`;
+    return tab
+      ? `<button type="button" class="${cls}" data-am-tab="${tab}">${inner}</button>`
+      : `<div class="${cls}">${inner}</div>`;
+  };
+  const tiles = [];
+  tiles.push(tileHtml('방문', visitNum));
+  tiles.push(tileHtml('작성글', artNum, { hi: AM.tab === 'articles', tab: 'articles' }));
+  if (AM.isMe || repCnt !== undefined || AM.repBusy) {
+    tiles.push(tileHtml('댓글단 글', repNum, { hi: AM.tab === 'replies', tab: 'replies' }));
   }
-  const repTxt = repCnt !== undefined ? `${repCnt.toLocaleString('ko-KR')}개` : (AM.repBusy ? '불러오는 중…' : '-');
-  if (AM.isMe || repCnt !== undefined || AM.repBusy) restStats.push(`<div class="kcs-am-stat"><span>댓글단 글</span><b class="${repCnt !== undefined ? 'blue' : ''}">${repTxt}</b></div>`);
+  tiles.push(tileHtml('구독멤버', subNum));
   if (AM.isMe) {
-    const likeTxt = likeCnt !== undefined ? `${likeCnt.toLocaleString('ko-KR')}${likeHasMoreUnknown ? '+' : ''}개` : '-';
-    restStats.push(`<div class="kcs-am-stat"><span>좋아요한 글</span><b class="${likeCnt !== undefined ? 'blue' : ''}">${likeTxt}</b></div>`);
+    const cmtNum = cmtCnt !== undefined ? cmtCnt.toLocaleString('ko-KR') : '-';
+    const likeNum = likeCnt !== undefined ? `${likeCnt.toLocaleString('ko-KR')}${likeHasMoreUnknown ? '+' : ''}` : '-';
+    tiles.push(tileHtml('작성댓글', cmtNum, { hi: AM.tab === 'comments', tab: 'comments' }));
+    tiles.push(tileHtml('좋아요한 글', likeNum, { hi: AM.tab === 'likes', tab: 'likes' }));
     if (sentLikeCnt !== undefined) {
-      restStats.push(`<div class="kcs-am-stat"><span>보낸 좋아요</span><b class="blue">${sentLikeCnt.toLocaleString('ko-KR')}개</b></div>`);
+      tiles.push(tileHtml('보낸 좋아요', sentLikeCnt.toLocaleString('ko-KR')));
     }
   }
+  const extPcHtml = memUrl ? `<div class="kcs-am-left-foot"><a class="kcs-am-ext kcs-am-ext-pc" href="${memUrl}" target="_blank" rel="noopener">네이버 프로필 보기 ↗</a></div>` : '';
+  const extMobHtml = memUrl ? `<a class="kcs-am-ext kcs-am-ext-mob" href="${memUrl}" target="_blank" rel="noopener">프로필 ↗</a>` : '';
   const leftInnerHtml = `<div class="kcs-am-prof">
           ${renderAvaHtml('kcs-am-ava', nick, p.img || '')}
           <div class="kcs-am-prof-body">
             <div class="kcs-am-nick-row"><span class="kcs-am-nick">${esc(nick)}</span>${p.level ? `<span class="kcs-am-badge">${esc(p.level)}</span>` : ''}</div>
             ${subParts.length ? `<div class="kcs-am-sub">${esc(subParts.join(' · '))}</div>` : ''}
           </div>
-          ${extBtnHtml}
+          <div class="kcs-am-mob-acts">
+            ${extMobHtml}
+            <button type="button" class="kcs-am-x-mob" data-am="close" title="닫기">✕</button>
+          </div>
         </div>
-        <div class="kcs-am-sec"><div class="kcs-am-stats-rest">${restStats.join('')}</div></div>`;
+        <div class="kcs-am-tiles">${tiles.join('')}</div>
+        ${extPcHtml}`;
 
   /* 검색어 필터 적용 */
   const qNorm = AM.query.trim().toLowerCase();
@@ -9992,7 +10032,7 @@ function renderAuthorModal() {
       const isCur = ART.id && String(it.id) === String(ART.id);
       const tagTxt = isCur ? '현재 글' : (it.hd || it.menuName || '');
       const cmtNum = Number(it.cmt);
-      const cmtPill = (Number.isFinite(cmtNum) && cmtNum > 0 && cmtNum < 100000) ? `<span class="kcs-am-cmt">${cmtNum}</span>` : '';
+      const hasCmt = Number.isFinite(cmtNum) && cmtNum > 0 && cmtNum < 100000;
       if (AM.tab === 'comments') {
         const rawCmtTxt = it.snip || '(내용 없음)';
         const dateStr = fmtAmRowDate(it.ts, true);
@@ -10002,32 +10042,31 @@ function renderAuthorModal() {
           origSub = (cachedSub && !amIsSameAsSnip(cachedSub, rawCmtTxt)) ? cachedSub : (it._titleTried ? `게시글 #${it.id}` : '원문 제목 불러오는 중…');
         }
         const cmtBodyTxt = amStripTrailingTitle(rawCmtTxt, origSub);
+        const origMeta = [esc(dateStr)];
+        if (hasCmt) origMeta.push(`<b class="kcs-am-cmtc">댓글 ${cmtNum}</b>`);
         return `<a class="kcs-am-row cmt-row${isCur ? ' cur' : ''}" href="${sddArtHref(it.id)}" target="_blank" rel="noopener">
-          <div class="kcs-am-row-l">
-            <div class="kcs-am-cmtbody">${qNorm ? sddHighlight(cmtBodyTxt, AM.query) : esc(cmtBodyTxt)}</div>
-            <div class="kcs-am-orig">
-              ${isCur ? '<span class="kcs-am-hd cur">현재 글</span>' : '<span class="kcs-am-orig-tag">원문</span>'}
-              <span class="kcs-am-orig-tit">${qNorm ? sddHighlight(origSub, AM.query) : esc(origSub)}</span>
-              ${cmtPill}
-            </div>
+          <div class="kcs-am-row-top">
+            ${isCur ? '<span class="kcs-am-hd cur">현재 글</span>' : '<span class="kcs-am-orig-tag">원문</span>'}
+            <span class="kcs-am-meta">${origMeta.filter(Boolean).join(' · ')}</span>
           </div>
-          <span class="kcs-am-meta">${esc(dateStr)}</span>
+          <div class="kcs-am-cmtbody">${qNorm ? sddHighlight(cmtBodyTxt, AM.query) : esc(cmtBodyTxt)}</div>
+          <div class="kcs-am-orig">
+            <span class="kcs-am-orig-tit">${qNorm ? sddHighlight(origSub, AM.query) : esc(origSub)}</span>
+          </div>
         </a>`;
       }
       const metaParts = [];
-      if (it.ts) metaParts.push(sddFmtDate(it.ts));
-      if (it.read !== undefined) metaParts.push(String(it.read));
+      if (it.ts) metaParts.push(esc(sddFmtDate(it.ts)));
+      if (it.read !== undefined) metaParts.push(`조회 ${esc(String(it.read))}`);
+      if (hasCmt) metaParts.push(`<b class="kcs-am-cmtc">댓글 ${cmtNum}</b>`);
       const snipHtml = (AM.tab === 'replies' && it.snip) ? `<div class="kcs-am-snip">↳ ${esc(it.snip)}</div>` : '';
       return `<a class="kcs-am-row${isCur ? ' cur' : ''}" href="${sddArtHref(it.id)}" target="_blank" rel="noopener">
-        <div class="kcs-am-row-l">
-          <div class="kcs-am-tit">
-            ${tagTxt ? `<span class="kcs-am-hd${isCur ? ' cur' : ''}">${esc(tagTxt)}</span>` : ''}
-            <span class="kcs-am-tittxt">${qNorm ? sddHighlight(it.sub, AM.query) : esc(it.sub)}</span>
-            ${cmtPill}
-          </div>
-          ${snipHtml}
+        <div class="kcs-am-row-top">
+          ${tagTxt ? `<span class="kcs-am-hd${isCur ? ' cur' : ''}">${esc(tagTxt)}</span>` : '<span class="kcs-am-hd-sp"></span>'}
+          <span class="kcs-am-meta">${metaParts.join(' · ')}</span>
         </div>
-        <span class="kcs-am-meta">${esc(metaParts.join(' · '))}</span>
+        <div class="kcs-am-tit"><span class="kcs-am-tittxt">${qNorm ? sddHighlight(it.sub, AM.query) : esc(it.sub)}</span></div>
+        ${snipHtml}
       </a>`;
     }).join('');
   }
@@ -10093,6 +10132,7 @@ function renderAuthorModal() {
   }
 
   amEl.innerHTML = `<div class="kcs-am-box" role="dialog" aria-modal="true" aria-label="작성자 이력">
+    <div class="kcs-am-grip" aria-hidden="true"></div>
     <div class="kcs-am-left">${leftInnerHtml}</div>
     <div class="kcs-am-right">
       <div class="kcs-am-rh">
