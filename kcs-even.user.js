@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         감정평가실무 질문 답변
 // @namespace    kcs-even
-// @version      2.6.77
+// @version      2.6.78
 // @description  네이버 카페 [실무]유도은 게시판을 토스/애플 미니멀 전용 화면으로 전면 리디자인하고, 짝수 필터·정산·기본서 PDF 기반 AI 답변·AI 유사 질문 검색을 제공합니다.
 // @match        https://cafe.naver.com/f-e/cafes/26860714/*
 // @match        https://cafe.naver.com/ca-fe/cafes/26860714/*
@@ -76,7 +76,7 @@ if (IS_BOOT_TARGET) {
   (ROOT || document.head).appendChild(bs);
   bootClearTm = setTimeout(clearBootSplash, 5000);
 }
-const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.77';
+const SCRIPT_VER = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || (typeof GM !== 'undefined' && GM && GM.info && GM.info.script && GM.info.script.version) || '2.6.78';
 /* 새로고침 시 기존 네이버 카페 화면이 0.5초 깜빡이지 않도록 document-start(0ms)에 즉시 미니멀 로딩 애니메이션으로 가림 */
 const BOOT_MOB_VP = (() => {
   try {
@@ -6386,13 +6386,13 @@ function updFetchRaw(url, extraHeaders) {
   });
 }
 function hasNewScriptVer() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.77';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.78';
   const best = bestVerOf();
   return cmpVer(cur, best) < 0;
 }
 function syncUpdateButtons() {
   const hasNew = hasNewScriptVer();
-  const cur = normVerStr(SCRIPT_VER) || '2.6.77';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.78';
   const best = bestVerOf();
   const tip = hasNew ? `새 버전 v${best} 업데이트 가능 (현재 v${cur})` : `업데이트 · 버전 확인 (현재 v${cur})`;
   document.querySelectorAll('[data-ka="open-update"]').forEach(btn => {
@@ -6432,7 +6432,7 @@ function renderUpdateModal() {
   if (!el) return;
   if (!UPD.open) { el.classList.remove('on'); return; }
   el.classList.add('on');
-  const cur = normVerStr(SCRIPT_VER) || '2.6.77';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.78';
   const isNew = !!(UPD.remoteVer && cmpVer(cur, UPD.remoteVer) < 0);
   const titleTxt = UPD.busy
     ? '버전 확인 중…'
@@ -6568,7 +6568,7 @@ async function fetchLatestScriptSource() {
     throw new Error(`스크립트 다운로드 실패 (HTTP ${(r && r.status) || 0})`);
   }
   const vm = r.text.match(/^\s*\/\/\s*@version\s+([^\s]+)/m);
-  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.77';
+  const ver = (vm && normVerStr(vm[1])) || UPD.remoteVer || normVerStr(SCRIPT_VER) || '2.6.78';
   if (ver) UPD.remoteVer = ver;
   return { text: r.text, ver };
 }
@@ -6617,7 +6617,7 @@ async function copyLatestScript() {
 setTimeout(() => { if (alive()) checkScriptUpdate(false); }, 1800);
 
 function bestVerOf() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.77';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.78';
   const known = normVerStr(st.u && st.u.syncVer);
   const rem = normVerStr(UPD && UPD.remoteVer);
   let best = cur;
@@ -6633,7 +6633,7 @@ const svRem = text => {
   } catch (e) { return ''; }
 };
 function mergeSv(rsv) {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.77';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.78';
   const prev = normVerStr(st.u && st.u.syncVer);
   let best = cur;
   if (prev && cmpVer(prev, best) > 0) best = prev;
@@ -6645,7 +6645,7 @@ function mergeSv(rsv) {
   return false;
 }
 function verBadgeState() {
-  const cur = normVerStr(SCRIPT_VER) || '2.6.77';
+  const cur = normVerStr(SCRIPT_VER) || '2.6.78';
   const best = bestVerOf();
   if (cmpVer(cur, best) < 0) {
     return {
@@ -8559,6 +8559,7 @@ html[data-kcs-even] body,
 }
 
 /* ===== v2.4.3: 1안 클리어 프로스트 리퀴드 글래스 (스크롤 60fps 최적화 · 저채도 · 외곽선 없음) ===== */
+html[data-kcs-app="orig"] #kcs-app,html[data-kcs-app="orig"] #kcs-art-app{display:none!important}
 html[data-kcs-app="list"],html[data-kcs-app="list"] body{background:#f1f4f8!important}
 html[data-kcs-app="list"] #kcs-app{background:radial-gradient(640px circle at 18% 8%,rgba(115,158,214,.125),transparent 62%),radial-gradient(660px circle at 88% 92%,rgba(92,182,158,.10),transparent 62%),radial-gradient(520px circle at 6% 52%,rgba(162,148,208,.085),transparent 60%),linear-gradient(135deg,#eff2f7 0%,#f5f6f9 50%,#eff4f3 100%)!important}
 .ka-pc-menu-btn,.ka-pc-side-scrim{display:none}
@@ -17040,7 +17041,7 @@ function renderArtApp(force) {
   if (!st.u.appUI || !aid) {
     closeCmtDock(false);
     cancelArtLoadCountUp();
-    if (ROOT.getAttribute('data-kcs-app') === 'art') ROOT.removeAttribute('data-kcs-app');
+    if (ROOT.getAttribute('data-kcs-app') === 'art') ROOT.setAttribute('data-kcs-app', 'orig');
     if (panel.parentElement && panel.parentElement.id === 'kaa-panel-dock' && document.body) document.body.appendChild(panel);
     return;
   }
@@ -19696,7 +19697,7 @@ async function hydrateBoardCardPreviews(ids) {
 const SLOT_KEYS = { prof: '', menus: '', board: '', mbar: '', mbadge: '' };
 function renderAppBoard(force) {
   if (!st.u.appUI || !(MENU_LIST_RE.test(location.pathname) && !curArtId())) {
-    if (ROOT.getAttribute('data-kcs-app') === 'list') ROOT.removeAttribute('data-kcs-app');
+    if (ROOT.getAttribute('data-kcs-app') === 'list') ROOT.setAttribute('data-kcs-app', 'orig');
     if (panel.parentElement && (panel.parentElement.id === 'ka-panel-dock' || panel.parentElement.id === 'ka-msum-slot') && document.body) document.body.appendChild(panel);
     return;
   }
@@ -20631,7 +20632,7 @@ function renderPanel(cnt, tot, cOK) {
 function markArticleClean() {
   const aid = curArtId();
   if (!st.u.appUI || !aid) {
-    if (ROOT.getAttribute('data-kcs-app') === 'art') ROOT.removeAttribute('data-kcs-app');
+    if (ROOT.getAttribute('data-kcs-app') === 'art') ROOT.setAttribute('data-kcs-app', 'orig');
     if (panel.parentElement && panel.parentElement.id === 'kaa-panel-dock' && document.body) document.body.appendChild(panel);
     return;
   }
@@ -20643,7 +20644,7 @@ function run() {
   const on = (MENU_LIST_RE.test(location.pathname) && !curArtId());
   panel.style.display = '';
   if (!on) {
-    if (ROOT.getAttribute('data-kcs-app') === 'list') ROOT.removeAttribute('data-kcs-app');
+    if (ROOT.getAttribute('data-kcs-app') === 'list') ROOT.setAttribute('data-kcs-app', 'orig');
     if (panel.parentElement && (panel.parentElement.id === 'ka-panel-dock' || panel.parentElement.id === 'ka-msum-slot') && document.body) document.body.appendChild(panel);
     listOn = false;
     const aid = curArtId();
@@ -20658,18 +20659,18 @@ function run() {
       else renderSimPanel();
       return;
     }
-    if (ROOT.getAttribute('data-kcs-app') === 'art') ROOT.removeAttribute('data-kcs-app');
+    if (ROOT.getAttribute('data-kcs-app') === 'art') ROOT.setAttribute('data-kcs-app', 'orig');
     SIM.id = ''; SIM.ok = false; SIM.busy = false;
     panel.classList.remove('kcs-restore');
     panel.style.display = 'none';
     return;
   }
 
-  if (ROOT.getAttribute('data-kcs-app') === 'art') ROOT.removeAttribute('data-kcs-app');
+  if (ROOT.getAttribute('data-kcs-app') === 'art') ROOT.setAttribute('data-kcs-app', 'orig');
   SIM.id = ''; SIM.ok = false; SIM.busy = false;
   panel.classList.remove('kcs-mini', 'kcs-sim'); panel._k = '';
   if (!st.u.appUI) {
-    if (ROOT.getAttribute('data-kcs-app') === 'list') ROOT.removeAttribute('data-kcs-app');
+    if (ROOT.getAttribute('data-kcs-app') === 'list') ROOT.setAttribute('data-kcs-app', 'orig');
     renderNativeRestoreToggle();
     return;
   }
@@ -21168,8 +21169,15 @@ document.addEventListener('click', e => {
       renderPanel();
     } else if (ka === 'toggle-ui') {
       closeMobDrawer();
+      if (appRoot) appRoot.classList.remove('ka-pc-side-open');
+      const mb = document.getElementById('ka-pc-menu-btn');
+      if (mb) { mb.classList.remove('on'); mb.setAttribute('aria-expanded', 'false'); }
       st.u.appUI = !st.u.appUI; saveLocal();
-      if (!st.u.appUI) { moreOpen = false; closeTodayPop(); }
+      if (!st.u.appUI) {
+        moreOpen = false; closeTodayPop();
+        if (typeof clearBootSplash === 'function') clearBootSplash();
+        ROOT.setAttribute('data-kcs-app', 'orig');
+      }
       if (st.u.appUI && (MENU_LIST_RE.test(location.pathname) && !curArtId())) loadAppPage(APP.page, false);
       if (curArtId()) { if (st.u.appUI) loadArtDetail(curArtId(), false); renderArtApp(true); }
       renderAppBoard(true); scan();
@@ -21742,14 +21750,14 @@ guardIv = setInterval(() => {
       }
     }
   } else if (on && !st.u.appUI) {
-    if (ROOT.getAttribute('data-kcs-app') === 'list') ROOT.removeAttribute('data-kcs-app');
+    if (ROOT.getAttribute('data-kcs-app') === 'list') ROOT.setAttribute('data-kcs-app', 'orig');
     if (!panel.isConnected || panel.parentElement !== document.body || !panel.classList.contains('kcs-restore') || !panel.innerHTML) {
       renderNativeRestoreToggle();
     }
   } else if (aid) {
     syncNoAiForCurrentRoute();
     if (!st.u.appUI) {
-      if (ROOT.getAttribute('data-kcs-app') === 'art') ROOT.removeAttribute('data-kcs-app');
+      if (ROOT.getAttribute('data-kcs-app') === 'art') ROOT.setAttribute('data-kcs-app', 'orig');
       if (!panel.isConnected || panel.parentElement !== document.body || !panel.classList.contains('kcs-restore') || !panel.innerHTML) {
         renderNativeRestoreToggle();
       }
